@@ -71,3 +71,29 @@ dev/hotplug.sh list
 ```
 
 Not testable nested: real DPMS, brightness, lid switch, suspend, the GPU/HDMI path.
+
+## Autostart (systemd user service)
+
+`dist/myde.service` runs the shell under systemd with `Restart=on-failure`
+(max 5 restarts per 30 s). It is **not** installed by anything in this repo.
+Only one shell should own the notification service and the bar, so stop
+Caelestia first.
+
+```sh
+mkdir -p ~/.config/systemd/user
+ln -sf "$PWD/dist/myde.service" ~/.config/systemd/user/myde.service
+systemctl --user daemon-reload
+systemctl --user enable --now myde.service     # start now and at every login
+journalctl --user -u myde -f                   # logs
+systemctl --user disable --now myde.service    # back out
+```
+
+The unit assumes the repo is at `~/Projects/myde`; edit `ExecStart` otherwise. It needs
+`WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP` in the systemd user environment (Hyprland's
+`exec-once = systemctl --user import-environment` or `dbus-update-activation-environment --systemd`).
+
+## Lockscreen
+
+`qs ipc call session lock`, the power-menu button, or `loginctl lock-session` lock every screen
+(PAM `login` service). In the nested session (`MYDE_DEV=1`) `qs ipc call session unlockDev`
+unlocks without a password; it does nothing outside dev mode.
