@@ -100,6 +100,46 @@ ColumnLayout {
         }
     }
 
+    // Brightness
+    Rectangle {
+        visible: Brightness.available
+        Layout.fillWidth: true
+        Layout.preferredHeight: 48
+        radius: 14
+        color: Theme.surface
+
+        RowLayout {
+            anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
+            spacing: 12
+            Icon { name: Brightness.level < 0.5 ? "brightness_5" : "brightness_7" }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 8
+                radius: 4
+                color: "#2f3238"
+                Rectangle {
+                    width: parent.width * Brightness.level
+                    height: parent.height
+                    radius: 4
+                    color: Theme.accent
+                }
+                MouseArea {
+                    anchors { fill: parent; topMargin: -10; bottomMargin: -10 }
+                    onPressed: mouse => Brightness.set(mouse.x / width)
+                    onPositionChanged: mouse => { if (pressed) Brightness.set(mouse.x / width) }
+                    onWheel: wheel => Brightness.set(Brightness.level + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
+                }
+            }
+            Text {
+                Layout.preferredWidth: 30
+                horizontalAlignment: Text.AlignRight
+                text: Math.round(Brightness.level * 100)
+                color: Theme.muted
+                font { family: Theme.fontNum; pixelSize: 12 }
+            }
+        }
+    }
+
     // Battery
     Rectangle {
         visible: UPower.displayDevice?.isPresent ?? false

@@ -16,3 +16,4 @@ Launcher 1.0 Launcher.qml
 NotifCenter 1.0 NotifCenter.qml
 singleton Osd 1.0 Osd.qml
 OsdWindow 1.0 OsdWindow.qml
+singleton Brightness 1.0 Brightness.qml
