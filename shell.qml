@@ -15,6 +15,9 @@ ShellRoot {
         }
     }
 
+    // Session lock (all screens, PAM).
+    Lock { id: sessionLock }
+
     // Single notification stack (not per screen).
     Toasts {}
 
@@ -29,6 +32,8 @@ ShellRoot {
     IpcHandler {
         target: "session"
         function lock(): void { Session.lock() }
+        // Nested session only: unlock without a password.
+        function unlockDev(): void { sessionLock.devUnlock() }
         function suspend(): void { Session.suspend() }
         function reboot(): void { Session.reboot() }
         function shutdown(): void { Session.shutdown() }

@@ -15,7 +15,9 @@ Singleton {
         Quickshell.execDetached(cmd)
     }
 
-    function lock() { run("lock", ["loginctl", "lock-session"]) }
+    // Locking is handled in-process by Lock.qml, and is safe in the nested session too.
+    signal lockRequested()
+    function lock() { lockRequested() }
     function suspend() { run("suspend", ["systemctl", "suspend"]) }
     function reboot() { run("reboot", ["systemctl", "reboot"]) }
     function shutdown() { run("shutdown", ["systemctl", "poweroff"]) }
