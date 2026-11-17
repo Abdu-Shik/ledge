@@ -27,6 +27,8 @@ Scope {
     // Left edge drawer: app launcher
     Launcher { screen: root.screen }
 
+    OsdWindow { screen: root.screen }
+
     // Right edge drawer: notification center
     NotifCenter { screen: root.screen }
 

@@ -41,6 +41,13 @@ ShellRoot {
         function close(): void { Popups.close() }
     }
 
+    // qs ipc call osd volume|brightness  (call after changing it from a keybind)
+    IpcHandler {
+        target: "osd"
+        function volume(): void { Osd.showVolume() }
+        function brightness(): void { Osd.showBrightness() }
+    }
+
     // qs ipc call notifs clear | dnd true|false
     IpcHandler {
         target: "notifs"
