@@ -38,7 +38,7 @@ PanelWindow {
     color: "transparent"
     implicitHeight: dockHeight
     mask: Region { item: shown ? pill : (Fullscreen.active ? null : strip) }
-    WlrLayershell.namespace: "myde-dock"
+    WlrLayershell.namespace: "ledge-dock"
 
     Item {
         id: strip

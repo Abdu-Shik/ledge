@@ -1,9 +1,9 @@
 -- Nested Hyprland config for developing the shell.
--- Started by dev/run-nested.sh, which sets MYDE_DIR.
+-- Started by dev/run-nested.sh, which sets LEDGE_DIR.
 --
 -- The host session grabs SUPER binds, so this config uses ALT as the modifier.
 
-local dir   = os.getenv("MYDE_DIR") or (os.getenv("HOME") .. "/Projects/myde")
+local dir   = os.getenv("LEDGE_DIR") or (os.getenv("HOME") .. "/Projects/myde")
 local shell = "qs -p " .. dir .. "/shell.qml"
 
 hl.monitor({

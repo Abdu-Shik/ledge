@@ -1,5 +1,5 @@
 [Unit]
-Description=myde desktop shell (Quickshell)
+Description=ledge desktop shell (Quickshell)
 PartOf=graphical-session.target
 After=graphical-session.target
 ConditionEnvironment=WAYLAND_DISPLAY

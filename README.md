@@ -1,4 +1,4 @@
-# myde
+# ledge
 
 A Quickshell desktop shell for Hyprland: three black notches (workspaces in the
 top-left corner, a clock island in the center, status in the top-right corner)
@@ -57,7 +57,7 @@ qs ipc -p shell.qml call notifs clear
 qs ipc -p shell.qml call notifs dnd true
 ```
 
-`MYDE_DEV=1` (set by `dev/run-nested.sh`) makes the lock/suspend/restart/shut down
+`LEDGE_DEV=1` (set by `dev/run-nested.sh`) makes the lock/suspend/restart/shut down
 buttons only log, so testing can never act on the real machine.
 
 ### Fake monitor hotplug
@@ -74,18 +74,18 @@ Not testable nested: real DPMS, brightness, lid switch, suspend, the GPU/HDMI pa
 
 ## Autostart (systemd user service)
 
-`dist/myde.service` runs the shell under systemd with `Restart=on-failure`
+`dist/ledge.service` runs the shell under systemd with `Restart=on-failure`
 (max 5 restarts per 30 s). It is **not** installed by anything in this repo.
 Only one shell should own the notification service and the bar, so stop
 Caelestia first.
 
 ```sh
 mkdir -p ~/.config/systemd/user
-ln -sf "$PWD/dist/myde.service" ~/.config/systemd/user/myde.service
+ln -sf "$PWD/dist/ledge.service" ~/.config/systemd/user/ledge.service
 systemctl --user daemon-reload
-systemctl --user enable --now myde.service     # start now and at every login
-journalctl --user -u myde -f                   # logs
-systemctl --user disable --now myde.service    # back out
+systemctl --user enable --now ledge.service     # start now and at every login
+journalctl --user -u ledge -f                   # logs
+systemctl --user disable --now ledge.service    # back out
 ```
 
 The unit assumes the repo is at `~/Projects/myde`; edit `ExecStart` otherwise. It needs
@@ -95,5 +95,5 @@ The unit assumes the repo is at `~/Projects/myde`; edit `ExecStart` otherwise. I
 ## Lockscreen
 
 `qs ipc call session lock`, the power-menu button, or `loginctl lock-session` lock every screen
-(PAM `login` service). In the nested session (`MYDE_DEV=1`) `qs ipc call session unlockDev`
+(PAM `login` service). In the nested session (`LEDGE_DEV=1`) `qs ipc call session unlockDev`
 unlocks without a password; it does nothing outside dev mode.

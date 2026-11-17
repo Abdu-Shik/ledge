@@ -28,7 +28,7 @@ PanelWindow {
     implicitWidth: drawerWidth
     // Closed: only a thin strip on the screen edge catches the pointer.
     mask: Region { item: shown ? panel : (Fullscreen.active ? null : strip) }
-    WlrLayershell.namespace: "myde-launcher"
+    WlrLayershell.namespace: "ledge-launcher"
     WlrLayershell.keyboardFocus: pinned ? WlrKeyboardFocus.Exclusive
         : (shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 

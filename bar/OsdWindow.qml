@@ -15,7 +15,7 @@ PanelWindow {
     implicitHeight: 52
     visible: pill.opacity > 0.01
     mask: Region {}
-    WlrLayershell.namespace: "myde-osd"
+    WlrLayershell.namespace: "ledge-osd"
 
     Rectangle {
         id: pill

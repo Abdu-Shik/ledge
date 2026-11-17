@@ -2,10 +2,10 @@ pragma Singleton
 import Quickshell
 import QtQuick
 
-// Session actions. In dev mode (MYDE_DEV=1, set by dev/run-nested.sh) they only
+// Session actions. In dev mode (LEDGE_DEV=1, set by dev/run-nested.sh) they only
 // log, so testing in the nested session can never lock or suspend the real machine.
 Singleton {
-    readonly property bool dev: Quickshell.env("MYDE_DEV") === "1"
+    readonly property bool dev: Quickshell.env("LEDGE_DEV") === "1"
 
     function run(label, cmd) {
         if (dev) {

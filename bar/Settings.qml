@@ -18,7 +18,7 @@ PanelWindow {
     color: "transparent"
     visible: shown || fade.running
     mask: Region { item: shown ? scrim : null }
-    WlrLayershell.namespace: "myde-settings"
+    WlrLayershell.namespace: "ledge-settings"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 

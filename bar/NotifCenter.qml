@@ -24,7 +24,7 @@ PanelWindow {
     color: "transparent"
     implicitWidth: drawerWidth
     mask: Region { item: shown ? panel : (Fullscreen.active ? null : strip) }
-    WlrLayershell.namespace: "myde-notifs"
+    WlrLayershell.namespace: "ledge-notifs"
     WlrLayershell.keyboardFocus: pinned ? WlrKeyboardFocus.Exclusive
         : (shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
