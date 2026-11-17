@@ -8,12 +8,13 @@ Rectangle {
     property string label
     property bool confirm: false
     property bool armed: false
+    property int size: 36
     signal activated()
 
-    Layout.preferredHeight: 36
-    implicitWidth: armed ? 36 + armedText.implicitWidth + 10 : 36
+    Layout.preferredHeight: size
+    implicitWidth: armed ? size + armedText.implicitWidth + 10 : size
     Layout.preferredWidth: implicitWidth
-    radius: 18
+    radius: size / 2
     color: armed ? Theme.attention : Theme.surface
     Behavior on implicitWidth { NumberAnimation { duration: 120 } }
 

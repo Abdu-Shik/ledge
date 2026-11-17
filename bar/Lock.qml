@@ -1,7 +1,9 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Pam
+import Quickshell.Services.UPower
 import QtQuick
 import QtQuick.Layouts
 
@@ -11,8 +13,21 @@ Scope {
     id: root
 
     readonly property bool locked: lock.locked
+    readonly property string user: Quickshell.env("USER") ?? ""
 
-    function lock_() { lock.locked = true }
+    // Attempt limiting: three wrong passwords lock input for 30 s.
+    readonly property int maxAttempts: 3
+    readonly property int waitSeconds: 30
+    property int fails: 0
+    property int waitLeft: 0
+
+    // Active keyboard layout as a short badge ("US"), refreshed on layout switches.
+    property string layoutBadge: ""
+
+    function lock_() {
+        lock.locked = true
+        layoutReader.running = true
+    }
 
     // Dev mode only: unlock without a password so the nested session can be recovered.
     function devUnlock() { if (Session.dev) lock.locked = false }
@@ -32,17 +47,48 @@ Scope {
         }
     }
 
+    Process {
+        id: layoutReader
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const kb = JSON.parse(text).keyboards.find(k => k.main) ?? JSON.parse(text).keyboards[0]
+                    const name = kb?.active_keymap ?? ""
+                    const m = name.match(/\(([^)]+)\)/)      // "English (US)" -> "US"
+                    root.layoutBadge = (m ? m[1] : name.slice(0, 2)).toUpperCase()
+                } catch (e) {
+                    root.layoutBadge = ""
+                }
+            }
+        }
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) { if (root.locked && event.name === "activelayout") layoutReader.running = true }
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.waitLeft > 0
+        onTriggered: {
+            root.waitLeft -= 1
+            if (root.waitLeft === 0) { root.fails = 0; pam.error = "" }
+        }
+    }
+
     PamContext {
         id: pam
         config: "login"
-        user: Quickshell.env("USER")
+        user: root.user
 
         property string password: ""
         property string error: ""
         property bool busy: false
 
         function submit(pw) {
-            if (busy || pw === "") return
+            if (busy || pw === "" || root.waitLeft > 0) return
             password = pw
             error = ""
             busy = true
@@ -59,9 +105,17 @@ Scope {
             busy = false
             password = ""
             if (result === PamResult.Success) {
+                root.fails = 0
                 lock.locked = false
+                return
+            }
+            root.fails += 1
+            if (root.fails >= root.maxAttempts) {
+                root.waitLeft = root.waitSeconds
+                error = ""
             } else {
-                error = result === PamResult.MaxTries ? "Too many attempts" : "Wrong password"
+                const left = root.maxAttempts - root.fails
+                error = "Wrong password — " + left + (left === 1 ? " attempt" : " attempts") + " before " + root.waitSeconds + " s wait"
             }
         }
     }
@@ -74,69 +128,167 @@ Scope {
                 id: surface
                 color: Theme.bg
 
-                SystemClock { id: clock; precision: SystemClock.Seconds }
+                SystemClock { id: clock; precision: SystemClock.Minutes }
+
+                readonly property string statusText: root.waitLeft > 0
+                    ? "Too many attempts — try again in " + root.waitLeft + " s"
+                    : (pam.busy ? "Checking…" : pam.error)
+                readonly property bool statusIsError: root.waitLeft > 0 || (pam.error !== "" && !pam.busy)
 
                 // Whatever happens, keep the field focused so typing always lands in it.
                 Component.onCompleted: field.forceActiveFocus()
+                TapHandler { onTapped: field.forceActiveFocus() }
 
+                // Clock + date
                 ColumnLayout {
-                    anchors.centerIn: parent
+                    anchors { top: parent.top; topMargin: parent.height / 6; horizontalCenter: parent.horizontalCenter }
                     spacing: 6
-
                     Text {
                         Layout.alignment: Qt.AlignHCenter
                         text: Qt.formatDateTime(clock.date, "HH:mm")
                         color: Theme.text
-                        font { family: Theme.fontNum; pixelSize: 96; weight: Font.DemiBold }
+                        font { family: Theme.fontNum; pixelSize: 132; weight: Font.Medium; letterSpacing: -4 }
+                        lineHeight: 1
+                        lineHeightMode: Text.ProportionalHeight
                     }
                     Text {
                         Layout.alignment: Qt.AlignHCenter
                         text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
-                        color: Theme.muted
-                        font { family: Theme.font; pixelSize: 18 }
+                        color: "#c7ccd4"
+                        font { family: Theme.font; pixelSize: 18; weight: Font.Medium }
+                    }
+                }
+
+                // Unlock form
+                ColumnLayout {
+                    anchors { top: parent.top; topMargin: parent.height / 6 + 132 + 6 + 24 + 120; horizontalCenter: parent.horizontalCenter }
+                    spacing: 14
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 72
+                        Layout.preferredHeight: 72
+                        radius: 36
+                        color: "#23272f"
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.user.slice(0, 1).toUpperCase()
+                            color: Theme.text
+                            font { family: Theme.fontNum; pixelSize: 26; weight: Font.DemiBold }
+                        }
+                    }
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.user
+                        color: Theme.text
+                        font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold }
                     }
 
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.topMargin: 40
-                        implicitWidth: 300
-                        implicitHeight: 48
+                        Layout.preferredWidth: 320
+                        Layout.preferredHeight: 48
                         radius: 24
                         color: Theme.surface
-                        border.width: pam.error !== "" ? 2 : 0
-                        border.color: Theme.attention
-                        opacity: pam.busy ? 0.6 : 1
+                        border.width: 2
+                        border.color: surface.statusIsError ? Theme.attention : Theme.accent
+                        opacity: pam.busy || root.waitLeft > 0 ? 0.6 : 1
 
-                        TextInput {
-                            id: field
-                            anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
-                            verticalAlignment: TextInput.AlignVCenter
-                            horizontalAlignment: TextInput.AlignHCenter
-                            echoMode: TextInput.Password
-                            passwordCharacter: "•"
-                            color: Theme.text
-                            enabled: !pam.busy
-                            font { family: Theme.font; pixelSize: 18 }
-                            onAccepted: { pam.submit(text); text = "" }
-                            onTextChanged: if (text !== "") pam.error = ""
+                        RowLayout {
+                            anchors { fill: parent; leftMargin: 18; rightMargin: 5 }
+                            spacing: 10
 
-                            Text {
-                                anchors.centerIn: parent
-                                visible: field.text === "" && !pam.busy
-                                text: "Password"
-                                color: Theme.muted
-                                font: field.font
+                            TextInput {
+                                id: field
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                echoMode: TextInput.Password
+                                passwordCharacter: "•"
+                                color: Theme.text
+                                enabled: !pam.busy && root.waitLeft === 0
+                                clip: true
+                                font { family: Theme.font; pixelSize: 16; weight: Font.Medium; letterSpacing: 3 }
+                                onAccepted: { pam.submit(text); text = "" }
+                                onTextChanged: if (text !== "" && root.waitLeft === 0) pam.error = ""
+
+                                Text {
+                                    visible: field.text === ""
+                                    text: "Password"
+                                    color: Theme.muted
+                                    font { family: Theme.font; pixelSize: 16; weight: Font.Medium }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: 36
+                                Layout.preferredHeight: 36
+                                radius: 18
+                                color: Theme.accent
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: "arrow_forward"
+                                    color: "#0b120c"
+                                    font.pixelSize: 20
+                                }
+                                TapHandler { onTapped: { pam.submit(field.text); field.text = "" } }
                             }
                         }
                     }
 
                     Text {
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredHeight: 20
-                        text: pam.busy ? "Checking…" : pam.error
-                        color: pam.error !== "" ? Theme.attention : Theme.muted
+                        Layout.preferredHeight: 18
+                        text: surface.statusText
+                        color: surface.statusIsError ? "#f6a6a0" : Theme.muted
                         font { family: Theme.font; pixelSize: 13 }
                     }
+                }
+
+                // Bottom left: battery, layout, hidden notifications
+                RowLayout {
+                    anchors { left: parent.left; leftMargin: 32; bottom: parent.bottom; bottomMargin: 28 }
+                    spacing: 14
+
+                    RowLayout {
+                        visible: UPower.displayDevice?.isPresent ?? false
+                        spacing: 6
+                        Icon { name: UPower.onBattery ? "battery_5_bar" : "battery_charging_full"; color: "#c7ccd4" }
+                        Text {
+                            readonly property real p: UPower.displayDevice?.percentage ?? 0
+                            text: Math.round(p <= 1 ? p * 100 : p) + "%"
+                            color: "#c7ccd4"
+                            font { family: Theme.font; pixelSize: 13 }
+                        }
+                    }
+                    Rectangle {
+                        visible: root.layoutBadge !== ""
+                        Layout.preferredHeight: 22
+                        Layout.preferredWidth: badge.implicitWidth + 16
+                        radius: 6
+                        color: Theme.surface
+                        Text {
+                            id: badge
+                            anchors.centerIn: parent
+                            text: root.layoutBadge
+                            color: "#c7ccd4"
+                            font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+                        }
+                    }
+                    Text {
+                        visible: Notifs.count > 0
+                        text: Notifs.count + (Notifs.count === 1 ? " notification" : " notifications") + " hidden"
+                        color: Theme.muted
+                        font { family: Theme.font; pixelSize: 13 }
+                    }
+                }
+
+                // Bottom right: suspend, restart, shut down (second click confirms)
+                RowLayout {
+                    anchors { right: parent.right; rightMargin: 28; bottom: parent.bottom; bottomMargin: 20 }
+                    spacing: 8
+                    SessionButton { size: 44; icon: "bedtime"; label: "Suspend"; confirm: true; onActivated: Session.suspend() }
+                    SessionButton { size: 44; icon: "restart_alt"; label: "Restart"; confirm: true; onActivated: Session.reboot() }
+                    SessionButton { size: 44; icon: "power_settings_new"; label: "Shut down"; confirm: true; onActivated: Session.shutdown() }
                 }
             }
         }
