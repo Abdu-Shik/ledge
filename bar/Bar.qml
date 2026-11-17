@@ -29,6 +29,9 @@ Scope {
 
     OsdWindow { screen: root.screen }
 
+    // Bottom edge drawer: dock
+    Dock { screen: root.screen }
+
     // Right edge drawer: notification center
     NotifCenter { screen: root.screen }
 
