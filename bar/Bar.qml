@@ -29,6 +29,9 @@ Scope {
 
     OsdWindow { screen: root.screen }
 
+    // Settings window (Displays)
+    Settings { screen: root.screen }
+
     // Bottom edge drawer: dock
     Dock { screen: root.screen }
 

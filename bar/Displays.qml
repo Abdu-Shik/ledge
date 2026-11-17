@@ -1,0 +1,181 @@
+pragma Singleton
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import QtQuick
+
+// Display configuration: reads the live monitor state from Hyprland, keeps an editable draft,
+// applies it with hl.monitor{} through `hyprctl eval`, and reverts after 15 s unless kept.
+// Changes are NOT written to any config file, so they last until Hyprland restarts.
+Singleton {
+    id: root
+
+    // Edited configuration, one entry per monitor:
+    // { name, desc, builtin, modes: [{w,h,hz}], w, h, hz, scale, transform, x, y, vrr, tenBit, disabled, mirror }
+    property var draft: []
+    property string mode: "extend"          // "extend" | "mirror" | "external" | "builtin"
+    property string selected: ""            // monitor name shown in the detail section
+
+    // "Keep these settings?" state
+    property bool confirming: false
+    property int countdown: 0
+    property var previous: []               // config to return to if not kept
+    readonly property int revertSeconds: 15
+
+    // Live state as last read from Hyprland (what Revert returns to).
+    property var live: []
+
+    // ---- reading ----------------------------------------------------------------------------
+    // `hyprctl monitors all -j` is used because Quickshell's monitor list leaves out screens that
+    // are mirrored or switched off, and we need those to switch them back on.
+
+    function parseModes(list) {
+        const out = []
+        for (const m of list ?? []) {
+            const r = m.match(/^(\d+)x(\d+)@([\d.]+)Hz$/)
+            if (r) out.push({ w: parseInt(r[1]), h: parseInt(r[2]), hz: parseFloat(r[3]) })
+        }
+        return out
+    }
+
+    function isBuiltin(name) { return /^(eDP|LVDS|DSI)/i.test(name) }
+
+    function parseAll(json) {
+        let arr
+        try { arr = JSON.parse(json) } catch (e) { return [] }
+        const byId = {}
+        for (const o of arr) byId[String(o.id)] = o
+        return arr.map(o => {
+            const modes = parseModes(o.availableModes)
+            return {
+                name: o.name,
+                desc: [o.make, o.model].filter(x => x).join(" ") || (o.description ?? ""),
+                builtin: isBuiltin(o.name),
+                modes,
+                w: o.width || modes[0]?.w || 1920, h: o.height || modes[0]?.h || 1080,
+                hz: o.refreshRate || modes[0]?.hz || 60,
+                scale: o.scale ?? 1,
+                transform: o.transform ?? 0,
+                x: o.x ?? 0, y: o.y ?? 0,
+                vrr: !!o.vrr,
+                tenBit: (o.currentFormat ?? "").indexOf("2101010") >= 0,
+                disabled: !!o.disabled,
+                mirror: (o.mirrorOf ?? "none") === "none" ? "" : (byId[String(o.mirrorOf)]?.name ?? "")
+            }
+        })
+    }
+
+    function modeOf(cfgs) {
+        if (cfgs.some(c => c.mirror !== "")) return "mirror"
+        const off = cfgs.filter(c => c.disabled)
+        if (off.length > 0) return off.every(c => c.builtin) ? "external" : "builtin"
+        return "extend"
+    }
+
+    // Read the live state; with `adopt` also replace the draft with it (opening the page, Reset).
+    property bool adopt: false
+    function load(adoptDraft) {
+        adopt = adoptDraft ?? true
+        reader.running = true
+    }
+    Process {
+        id: reader
+        command: ["hyprctl", "monitors", "all", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const cfgs = root.parseAll(text)
+                if (cfgs.length === 0) return
+                root.live = cfgs
+                if (!root.adopt) return
+                root.draft = cfgs.map(c => Object.assign({}, c))
+                root.mode = root.modeOf(cfgs)
+                if (!cfgs.find(c => c.name === root.selected))
+                    root.selected = (cfgs.find(c => !c.builtin && !c.disabled) ?? cfgs[0]).name
+            }
+        }
+    }
+
+    // ---- editing ----------------------------------------------------------------------------
+
+    function find(name) { return draft.find(c => c.name === name) ?? null }
+
+    function edit(name, changes) {
+        draft = draft.map(c => c.name === name ? Object.assign({}, c, changes) : c)
+    }
+
+    // Logical size (what the monitor occupies in the layout).
+    function logical(c) {
+        const swap = c.transform % 2 === 1
+        return { w: (swap ? c.h : c.w) / c.scale, h: (swap ? c.w : c.h) / c.scale }
+    }
+
+    function setMode(m) {
+        mode = m
+        const next = draft.map(c => Object.assign({}, c, { disabled: false, mirror: "" }))
+        const external = next.find(c => !c.builtin) ?? next[0]
+        if (m === "external") next.forEach(c => { if (c.builtin && next.length > 1) c.disabled = true })
+        else if (m === "builtin") next.forEach(c => { if (!c.builtin && next.some(x => x.builtin)) c.disabled = true })
+        else if (m === "mirror") next.forEach(c => { if (c !== external) { c.mirror = external.name; c.x = external.x; c.y = external.y } })
+        if (m === "extend" || m === "external" || m === "builtin") {
+            // Lay enabled screens out left to right, built-in first, unless they already do not overlap.
+            const on = next.filter(c => !c.disabled).sort((a, b) => a.x - b.x)
+            let x = 0
+            const overlapping = on.some((a, i) => on.some((b, j) => i < j && a.x < b.x + logical(b).w && b.x < a.x + logical(a).w
+                                                                      && a.y < b.y + logical(b).h && b.y < a.y + logical(a).h))
+            if (overlapping || m !== "extend") for (const c of on) { c.x = x; c.y = 0; x += Math.round(logical(c).w) }
+        }
+        draft = next
+    }
+
+    // ---- applying ---------------------------------------------------------------------------
+
+    function ruleFor(c, mirrorTarget) {
+        const q = s => JSON.stringify(s)
+        if (c.disabled) return `hl.monitor({ output = ${q(c.name)}, disabled = true })`
+        const mode = `${c.w}x${c.h}@${Number(c.hz).toFixed(2)}`
+        let r = `hl.monitor({ output = ${q(c.name)}, mode = ${q(mode)}, position = ${q(Math.round(c.x) + "x" + Math.round(c.y))}, `
+              + `scale = ${c.scale}, transform = ${c.transform}, vrr = ${c.vrr ? 1 : 0}, bitdepth = ${c.tenBit ? 10 : 8}`
+        r += `, mirror = ${q(c.mirror)}`   // an empty string clears an earlier mirror
+        return r + " })"
+    }
+
+    function run(cfgs) {
+        // Enable monitors first so a mirror target exists, then the rest.
+        const order = [...cfgs].sort((a, b) => (a.disabled ? 1 : 0) - (b.disabled ? 1 : 0))
+        Quickshell.execDetached(["hyprctl", "eval", order.map(c => ruleFor(c)).join("; ")])
+        refreshTimer.restart()
+    }
+    Timer { id: refreshTimer; interval: 700; onTriggered: { Hyprland.refreshMonitors(); root.load(false) } }
+
+    function apply() {
+        if (confirming || draft.length === 0) return
+        previous = live
+        run(draft)
+        countdown = revertSeconds
+        confirming = true
+    }
+
+    function keep() {
+        confirming = false
+        countdown = 0
+        load(true)
+    }
+
+    function revert() {
+        confirming = false
+        countdown = 0
+        run(previous)
+        loadAfter.restart()
+    }
+    Timer { id: loadAfter; interval: 900; onTriggered: root.load(true) }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.confirming
+        onTriggered: {
+            root.countdown -= 1
+            if (root.countdown <= 0) root.revert()
+        }
+    }
+}

@@ -53,6 +53,16 @@ ShellRoot {
         function clear(): void { Share.simulated = null }
     }
 
+    // qs ipc call displays mode <extend|mirror|external|builtin> | apply | keep | revert | dump
+    IpcHandler {
+        target: "displays"
+        function mode(m: string): void { Displays.setMode(m) }
+        function apply(): void { Displays.apply() }
+        function keep(): void { Displays.keep() }
+        function revert(): void { Displays.revert() }
+        function dump(): string { return JSON.stringify(Displays.draft.map(c => ({ n: c.name, w: c.w, h: c.h, x: c.x, y: c.y, off: c.disabled, mir: c.mirror, s: c.scale }))) }
+    }
+
     // qs ipc call osd volume|brightness  (call after changing it from a keybind)
     IpcHandler {
         target: "osd"

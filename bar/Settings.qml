@@ -1,0 +1,487 @@
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import QtQuick
+import QtQuick.Layouts
+
+// Settings window (Displays section). A full-screen overlay on the focused screen with a centred
+// panel; click outside or Esc closes it. Open with `qs ipc call popups toggle settings`.
+PanelWindow {
+    id: win
+
+    readonly property bool wanted: Popups.pinned === "settings"
+    readonly property bool focusedHere: (Hyprland.focusedMonitor?.name ?? "") === (screen?.name ?? "")
+    readonly property bool shown: wanted && focusedHere
+
+    anchors { top: true; bottom: true; left: true; right: true }
+    exclusionMode: ExclusionMode.Ignore
+    color: "transparent"
+    visible: shown || fade.running
+    mask: Region { item: shown ? scrim : null }
+    WlrLayershell.namespace: "myde-settings"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    onShownChanged: if (shown) Displays.load()
+
+    readonly property var cfg: Displays.find(Displays.selected)
+
+    readonly property var modeNames: [
+        { id: "extend", label: "Extend" },
+        { id: "mirror", label: "Mirror" },
+        { id: "external", label: "External only" },
+        { id: "builtin", label: "Built-in only" }
+    ]
+    readonly property var modeHints: ({
+        extend: "Drag screens to match their physical position.",
+        mirror: "All screens show the first external display’s image at its resolution.",
+        external: "Built-in panel is off.",
+        builtin: "External displays are off."
+    })
+    readonly property var scaleChoices: [1, 1.25, 1.5, 1.6, 1.75, 2]
+
+    function resolutions(c) {
+        const seen = {}, out = []
+        for (const m of c?.modes ?? []) {
+            const k = m.w + "×" + m.h
+            if (!seen[k]) { seen[k] = true; out.push({ label: k, w: m.w, h: m.h }) }
+        }
+        return out.sort((a, b) => b.w * b.h - a.w * a.h)
+    }
+    function rates(c) {
+        return (c?.modes ?? []).filter(m => m.w === c.w && m.h === c.h).map(m => m.hz).sort((a, b) => b - a)
+    }
+    function hzLabel(hz) { return (Math.abs(hz - Math.round(hz)) < 0.005 ? Math.round(hz) : hz.toFixed(2)) + " Hz" }
+    function scaleList(c) {
+        const l = [...scaleChoices]
+        if (c && l.indexOf(c.scale) < 0) l.push(c.scale)
+        return l.sort((a, b) => a - b)
+    }
+
+
+    // Click-outside catcher + dim
+    Rectangle {
+        id: scrim
+        anchors.fill: parent
+        color: Qt.rgba(0.02, 0.02, 0.03, 0.55)
+        opacity: win.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { id: fade; duration: 160 } }
+        TapHandler { onTapped: Popups.close() }
+    }
+
+    Rectangle {
+        id: panel
+        anchors.centerIn: parent
+        width: Math.min(1100, parent.width - 80)
+        height: Math.min(780, parent.height - 100)
+        radius: 18
+        color: Theme.surface
+        border.width: 1
+        border.color: "#2c313b"
+        opacity: win.shown ? 1 : 0
+        clip: true
+        focus: true
+        Keys.onEscapePressed: Popups.close()
+        // Swallow taps so they do not reach the scrim.
+        TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
+
+        RowLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            // Sidebar
+            Rectangle {
+                Layout.preferredWidth: 220
+                Layout.fillHeight: true
+                color: "#101214"
+                topLeftRadius: 18
+                bottomLeftRadius: 18
+
+                ColumnLayout {
+                    anchors { fill: parent; margins: 10; topMargin: 16 }
+                    spacing: 2
+                    Text {
+                        Layout.leftMargin: 12
+                        Layout.bottomMargin: 12
+                        text: "Settings"
+                        color: Theme.text
+                        font { family: Theme.fontNum; pixelSize: 16; weight: Font.DemiBold }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 40
+                        radius: 10
+                        color: "#23272f"
+                        Text {
+                            anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 12 }
+                            text: "Displays"
+                            color: Theme.text
+                            font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+                        }
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+            }
+
+            // Page
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 24
+                Layout.leftMargin: 28
+                Layout.rightMargin: 28
+                spacing: 18
+
+                Text {
+                    text: "Displays"
+                    color: Theme.text
+                    font { family: Theme.fontNum; pixelSize: 22; weight: Font.DemiBold }
+                }
+
+                // Mode
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 48
+                    radius: 12
+                    color: "#1e222a"
+                    RowLayout {
+                        anchors { fill: parent; margins: 4 }
+                        spacing: 4
+                        Repeater {
+                            model: win.modeNames
+                            Rectangle {
+                                required property var modelData
+                                readonly property bool on: Displays.mode === modelData.id
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.fillHeight: true
+                                radius: 9
+                                color: on ? "#2f3540" : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    color: parent.on ? Theme.text : Theme.muted
+                                    font { family: Theme.font; pixelSize: 13; weight: parent.on ? Font.DemiBold : Font.Medium }
+                                }
+                                TapHandler { onTapped: Displays.setMode(modelData.id) }
+                            }
+                        }
+                    }
+                }
+
+                // Arrangement canvas
+                Rectangle {
+                    id: canvas
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 260
+                    radius: 14
+                    color: "#121418"
+                    border.width: 1
+                    border.color: "#262a32"
+                    clip: true
+
+                    // Fit all screens (logical size) into the canvas.
+                    readonly property var rects: Displays.draft.map(c => {
+                        const l = Displays.logical(c)
+                        return { c, x: c.x, y: c.y, w: l.w, h: l.h }
+                    })
+                    readonly property real minX: Math.min(0, ...rects.map(r => r.x))
+                    readonly property real minY: Math.min(0, ...rects.map(r => r.y))
+                    readonly property real maxX: Math.max(1, ...rects.map(r => r.x + r.w))
+                    readonly property real maxY: Math.max(1, ...rects.map(r => r.y + r.h))
+                    readonly property real f: Math.min((width - 120) / (maxX - minX), (height - 80) / (maxY - minY), 0.2)
+                    readonly property real ox: (width - (maxX - minX) * f) / 2
+                    readonly property real oy: (height - (maxY - minY) * f) / 2 - 8
+
+                    Repeater {
+                        model: canvas.rects
+
+                        Rectangle {
+                            id: mon
+                            required property var modelData
+                            readonly property var c: modelData.c
+                            readonly property bool sel: Displays.selected === c.name
+
+                            width: modelData.w * canvas.f
+                            height: modelData.h * canvas.f
+                            radius: 10
+                            color: c.disabled ? "#15181d" : "#232833"
+                            border.width: 2
+                            border.color: sel ? Theme.accent : "#3a404c"
+                            opacity: c.disabled ? 0.6 : 1
+
+                            Binding on x { when: !drag.drag.active; value: canvas.ox + (modelData.x - canvas.minX) * canvas.f }
+                            Binding on y { when: !drag.drag.active; value: canvas.oy + (modelData.y - canvas.minY) * canvas.f }
+
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: 4
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: mon.c.name
+                                    color: Theme.text
+                                    font { family: Theme.fontNum; pixelSize: 13; weight: Font.DemiBold }
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: mon.c.disabled ? "Off" : (mon.c.mirror !== "" ? "Mirroring " + mon.c.mirror
+                                        : mon.c.w + "×" + mon.c.h + " · " + win.hzLabel(mon.c.hz) + " · ×" + mon.c.scale)
+                                    color: Theme.muted
+                                    font { family: Theme.font; pixelSize: 11 }
+                                }
+                            }
+
+                            MouseArea {
+                                id: drag
+                                anchors.fill: parent
+                                drag.target: Displays.mode === "extend" || Displays.mode !== "mirror" ? mon : null
+                                drag.threshold: 4
+                                onPressed: Displays.selected = mon.c.name
+                                onReleased: {
+                                    if (!drag.drag.active) return
+                                    // Back to logical coordinates, then snap edges to neighbours within 24 px.
+                                    let lx = (mon.x - canvas.ox) / canvas.f + canvas.minX
+                                    let ly = (mon.y - canvas.oy) / canvas.f + canvas.minY
+                                    for (const o of canvas.rects) {
+                                        if (o.c.name === mon.c.name) continue
+                                        const w = mon.modelData.w, h = mon.modelData.h
+                                        if (Math.abs(lx - (o.x + o.w)) < 24) lx = o.x + o.w
+                                        else if (Math.abs(lx + w - o.x) < 24) lx = o.x - w
+                                        if (Math.abs(ly - o.y) < 24) ly = o.y
+                                        else if (Math.abs(ly + h - (o.y + o.h)) < 24) ly = o.y + o.h - h
+                                    }
+                                    Displays.edit(mon.c.name, { x: Math.round(lx), y: Math.round(ly) })
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 14; bottomMargin: 10 }
+                        text: win.modeHints[Displays.mode] ?? ""
+                        color: Theme.muted
+                        font { family: Theme.font; pixelSize: 12 }
+                    }
+                }
+
+                // Selected display
+                ColumnLayout {
+                    visible: win.cfg !== null
+                    Layout.fillWidth: true
+                    spacing: 14
+                    opacity: win.cfg?.disabled ? 0.5 : 1
+                    enabled: !(win.cfg?.disabled ?? false)
+
+                    RowLayout {
+                        spacing: 10
+                        Text {
+                            text: win.cfg?.name ?? ""
+                            color: Theme.text
+                            font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold }
+                        }
+                        Text {
+                            text: (win.cfg?.builtin ? "Built-in" : "External") + (win.cfg?.desc ? " · " + win.cfg.desc : "")
+                            color: Theme.muted
+                            font { family: Theme.font; pixelSize: 12 }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        Select {
+                            label: "Resolution"
+                            readonly property var list: win.resolutions(win.cfg)
+                            options: list.map(r => r.label)
+                            index: list.findIndex(r => r.w === win.cfg?.w && r.h === win.cfg?.h)
+                            onPicked: i => {
+                                const r = list[i]
+                                // Keep the closest refresh rate that exists at the new resolution.
+                                const modes = win.cfg.modes.filter(m => m.w === r.w && m.h === r.h)
+                                const best = modes.sort((a, b) => Math.abs(a.hz - win.cfg.hz) - Math.abs(b.hz - win.cfg.hz))[0]
+                                Displays.edit(win.cfg.name, { w: r.w, h: r.h, hz: best?.hz ?? win.cfg.hz })
+                            }
+                        }
+                        Select {
+                            label: "Refresh rate"
+                            readonly property var list: win.rates(win.cfg)
+                            options: list.map(h => win.hzLabel(h))
+                            index: list.findIndex(h => Math.abs(h - (win.cfg?.hz ?? 0)) < 0.01)
+                            onPicked: i => Displays.edit(win.cfg.name, { hz: list[i] })
+                        }
+                        Select {
+                            label: "Scale"
+                            readonly property var list: win.scaleList(win.cfg)
+                            options: list.map(s => "×" + s)
+                            index: list.indexOf(win.cfg?.scale)
+                            onPicked: i => Displays.edit(win.cfg.name, { scale: list[i] })
+                        }
+                        Select {
+                            label: "Rotation"
+                            options: ["Normal", "90°", "180°", "270°"]
+                            index: win.cfg?.transform ?? 0
+                            onPicked: i => Displays.edit(win.cfg.name, { transform: i })
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        Repeater {
+                            model: [
+                                { key: "vrr", label: "Variable refresh (VRR)" },
+                                { key: "tenBit", label: "10-bit color" }
+                            ]
+                            Rectangle {
+                                required property var modelData
+                                readonly property bool on: win.cfg ? win.cfg[modelData.key] : false
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.preferredHeight: 48
+                                radius: 12
+                                color: "#1e222a"
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: modelData.label
+                                        color: Theme.text
+                                        font { family: Theme.font; pixelSize: 13; weight: Font.Medium }
+                                    }
+                                    Rectangle {
+                                        Layout.preferredWidth: 36
+                                        Layout.preferredHeight: 20
+                                        radius: 10
+                                        color: parent.parent.on ? Theme.accent : "#3a404c"
+                                        Rectangle {
+                                            y: 2
+                                            x: parent.parent.parent.on ? parent.width - width - 2 : 2
+                                            width: 16
+                                            height: 16
+                                            radius: 8
+                                            color: parent.parent.parent.on ? Theme.bg : "#c7ccd4"
+                                            Behavior on x { NumberAnimation { duration: 120 } }
+                                        }
+                                    }
+                                }
+                                TapHandler { onTapped: Displays.edit(win.cfg.name, { [modelData.key]: !parent.on }) }
+                            }
+                        }
+                        Item { Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: "Changes last until Hyprland restarts; they are not saved to your config."
+                        color: Theme.muted
+                        font { family: Theme.font; pixelSize: 12 }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+
+                // Footer
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Item { Layout.fillWidth: true }
+                    Rectangle {
+                        Layout.preferredHeight: 40
+                        Layout.preferredWidth: 78
+                        radius: 10
+                        color: "transparent"
+                        border.width: 1
+                        border.color: "#2c313b"
+                        Text { anchors.centerIn: parent; text: "Reset"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+                        TapHandler { onTapped: Displays.load() }
+                    }
+                    Rectangle {
+                        Layout.preferredHeight: 40
+                        Layout.preferredWidth: 84
+                        radius: 10
+                        color: Theme.accent
+                        Text { anchors.centerIn: parent; text: "Apply"; color: "#0b120c"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+                        TapHandler { onTapped: Displays.apply() }
+                    }
+                }
+            }
+        }
+
+        // "Keep these settings?" with automatic revert
+        Rectangle {
+            anchors.fill: parent
+            visible: Displays.confirming
+            color: Qt.rgba(0.02, 0.02, 0.03, 0.6)
+            TapHandler {}
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 420
+                height: dialogCol.implicitHeight + 48
+                radius: 18
+                color: "#1e222a"
+                border.width: 1
+                border.color: "#2c313b"
+
+                ColumnLayout {
+                    id: dialogCol
+                    anchors { fill: parent; margins: 24 }
+                    spacing: 14
+                    Text {
+                        text: "Keep these display settings?"
+                        color: Theme.text
+                        font { family: Theme.fontNum; pixelSize: 18; weight: Font.DemiBold }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        textFormat: Text.RichText
+                        text: "Reverting to the previous settings in <b><font color='" + Theme.accent + "'>" + Displays.countdown
+                              + " s</font></b>. If the screen went black, wait — nothing to press."
+                        color: "#c7ccd4"
+                        font { family: Theme.font; pixelSize: 13 }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 4
+                        radius: 2
+                        color: "#2f3540"
+                        Rectangle {
+                            width: parent.width * Displays.countdown / Displays.revertSeconds
+                            height: parent.height
+                            radius: 2
+                            color: Theme.accent
+                            Behavior on width { NumberAnimation { duration: 900 } }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Item { Layout.fillWidth: true }
+                        Rectangle {
+                            Layout.preferredHeight: 40
+                            Layout.preferredWidth: 80
+                            radius: 10
+                            color: "transparent"
+                            border.width: 1
+                            border.color: "#2c313b"
+                            Text { anchors.centerIn: parent; text: "Revert"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+                            TapHandler { onTapped: Displays.revert() }
+                        }
+                        Rectangle {
+                            Layout.preferredHeight: 40
+                            Layout.preferredWidth: 120
+                            radius: 10
+                            color: Theme.accent
+                            Text { anchors.centerIn: parent; text: "Keep changes"; color: "#0b120c"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+                            TapHandler { onTapped: Displays.keep() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -121,12 +121,11 @@ ColumnLayout {
             on: Notifs.quiet
             onToggled: Notifs.dnd = !Notifs.dnd
         }
-        // Display settings are not built yet, so this only reports the layout.
         Toggle {
             icon: "desktop_windows"
             title: "Displays"
             subtitle: root.displaysSubtitle
-            tappable: false
+            onToggled: Popups.toggle("settings")
         }
     }
 
