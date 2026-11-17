@@ -7,6 +7,8 @@ Singleton {
     property string pinned: ""
     // Height of the right-corner notch; toasts stack below it instead of covering its popup.
     property real rightExtent: 0
+    // Number of notification drawers currently open; toasts hide while this is above zero.
+    property int notifDrawers: 0
 
     function toggle(name) { pinned = (pinned === name) ? "" : name }
     function close() { pinned = "" }

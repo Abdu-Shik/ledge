@@ -12,6 +12,7 @@ PanelWindow {
     margins { top: Math.max(Theme.barHeight, Popups.rightExtent) + 12; right: 12 }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
+    visible: Popups.notifDrawers <= 0
     implicitWidth: 380
     implicitHeight: Math.max(1, stack.implicitHeight)
     mask: Region { item: stack }
