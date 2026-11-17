@@ -21,3 +21,4 @@ Dock 1.0 Dock.qml
 Lock 1.0 Lock.qml
 LevelBar 1.0 LevelBar.qml
 singleton Apps 1.0 Apps.qml
+singleton Fullscreen 1.0 Fullscreen.qml

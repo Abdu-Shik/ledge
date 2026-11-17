@@ -17,6 +17,8 @@ Singleton {
     // Edge drawers float between these insets from the top/bottom screen edges.
     readonly property int drawerInset: 120
     readonly property int drawerRadius: 24
+    // Pointer must rest this long (ms) on a screen edge before its drawer opens.
+    readonly property int edgeDwell: 150
 
     // Wallpaper shown in workspace thumbnails (dev/run-nested.sh sets it; empty = flat colour).
     readonly property string wallpaper: Quickshell.env("MYDE_WALLPAPER") ?? ""

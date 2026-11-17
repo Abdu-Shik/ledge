@@ -37,7 +37,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     implicitHeight: dockHeight
-    mask: Region { item: shown ? pill : strip }
+    mask: Region { item: shown ? pill : (Fullscreen.active ? null : strip) }
     WlrLayershell.namespace: "myde-dock"
 
     Item {
@@ -45,7 +45,15 @@ PanelWindow {
         // Spans the middle of the bottom edge (420 px in from each side on a 1440 px screen).
         height: win.stripHeight
         anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 420; rightMargin: 420 }
-        HoverHandler { onHoveredChanged: if (hovered) { closeTimer.stop(); win.hovered = true } }
+        // Open only after the pointer has rested on the edge, so a passing cursor does not trigger it.
+        HoverHandler {
+            enabled: !Fullscreen.active
+            onHoveredChanged: {
+                if (hovered) dwell.restart()
+                else dwell.stop()
+            }
+        }
+        Timer { id: dwell; interval: Theme.edgeDwell; onTriggered: { closeTimer.stop(); win.hovered = true } }
     }
 
     Rectangle {
