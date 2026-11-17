@@ -31,7 +31,7 @@ PanelWindow {
                 readonly property var n: modelData
                 readonly property bool critical: n.urgency === NotificationUrgency.Critical
                 // Decided once, when the notification arrives.
-                property bool shown: !Notifs.dnd || critical
+                property bool shown: !Notifs.quiet || critical
 
                 visible: shown
                 Layout.fillWidth: true

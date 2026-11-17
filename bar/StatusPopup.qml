@@ -115,10 +115,10 @@ ColumnLayout {
             onToggled: adapter.enabled = !adapter.enabled
         }
         Toggle {
-            icon: Notifs.dnd ? "notifications_off" : "notifications"
+            icon: Notifs.quiet ? "notifications_off" : "notifications"
             title: "Do not disturb"
-            subtitle: Notifs.dnd ? "On" : "Off"
-            on: Notifs.dnd
+            subtitle: Notifs.dnd ? "On" : (Share.active ? "Auto while sharing" : "Off")
+            on: Notifs.quiet
             onToggled: Notifs.dnd = !Notifs.dnd
         }
         // Display settings are not built yet, so this only reports the layout.

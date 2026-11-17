@@ -103,6 +103,14 @@ Scope {
 
             header: Item {
                 anchors.fill: parent
+                // Orange while the screen is being shared.
+                Rectangle {
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                    width: 8
+                    height: 8
+                    radius: 4
+                    color: Share.active ? Theme.attention : "transparent"
+                }
                 Text {
                     anchors.centerIn: parent
                     text: island.shown ? "Today" : Qt.formatDateTime(clock.date, "HH:mm")

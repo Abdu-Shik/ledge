@@ -207,6 +207,42 @@ ColumnLayout {
         }
     }
 
+    // Screen sharing banner
+    Rectangle {
+        visible: Share.active
+        Layout.fillWidth: true
+        Layout.preferredHeight: 50
+        radius: 14
+        color: "#2b2118"
+
+        RowLayout {
+            anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
+            spacing: 10
+            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.attention }
+            Text {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: Share.app + " is sharing " + Share.target
+                color: "#f6c08c"
+                font { family: Theme.font; pixelSize: 13 }
+            }
+            Rectangle {
+                Layout.preferredHeight: 30
+                Layout.preferredWidth: stopLabel.implicitWidth + 24
+                radius: 15
+                color: Theme.attention
+                Text {
+                    id: stopLabel
+                    anchors.centerIn: parent
+                    text: "Stop"
+                    color: "#2b1a08"
+                    font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+                }
+                TapHandler { onTapped: Share.stop() }
+            }
+        }
+    }
+
     // Latest notification
     Rectangle {
         id: latest

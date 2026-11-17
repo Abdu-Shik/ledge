@@ -9,6 +9,8 @@ Singleton {
     id: root
 
     property bool dnd: false
+    // Toasts stay silent for manual DND and automatically while a screen is being shared.
+    readonly property bool quiet: dnd || Share.active
     // Arrival time (ms since epoch) per notification id; the server does not provide one.
     property var arrived: ({})
     readonly property var all: server.trackedNotifications

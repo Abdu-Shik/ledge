@@ -46,6 +46,13 @@ ShellRoot {
         function close(): void { Popups.close() }
     }
 
+    // Dev mode only: qs ipc call share simulate <app> <target> | clear
+    IpcHandler {
+        target: "share"
+        function simulate(app: string, target: string): void { if (Session.dev) Share.simulated = { app, target } }
+        function clear(): void { Share.simulated = null }
+    }
+
     // qs ipc call osd volume|brightness  (call after changing it from a keybind)
     IpcHandler {
         target: "osd"
