@@ -14,6 +14,9 @@ Singleton {
     readonly property int barHeight: 34
     readonly property int radius: 20
     readonly property int ear: 14
+    // Edge drawers float between these insets from the top/bottom screen edges.
+    readonly property int drawerInset: 120
+    readonly property int drawerRadius: 24
 
     readonly property string font: "Inter"
     readonly property string fontNum: "Space Grotesk"

@@ -9,14 +9,14 @@ import QtQuick.Layouts
 PanelWindow {
     id: win
 
-    readonly property real drawerWidth: 380
+    readonly property real drawerWidth: 360
     readonly property real stripWidth: 4
     property bool hovered: false
     readonly property bool pinned: Popups.pinned === "launcher"
     readonly property bool shown: hovered || pinned
 
     anchors { top: true; bottom: true; left: true }
-    margins { top: Theme.barHeight }
+    margins { top: Theme.drawerInset - Theme.ear; bottom: Theme.drawerInset - Theme.ear }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     implicitWidth: drawerWidth
@@ -76,7 +76,8 @@ PanelWindow {
     Item {
         id: strip
         width: win.stripWidth
-        height: parent.height
+        y: Theme.ear
+        height: parent.height - 2 * Theme.ear
         HoverHandler { onHoveredChanged: if (hovered) { closeTimer.stop(); win.hovered = true } }
     }
 
@@ -97,14 +98,18 @@ PanelWindow {
         Timer { id: closeTimer; interval: 0; onTriggered: win.hovered = false }
 
         Rectangle {
-            anchors.fill: parent
+            id: body
+            anchors { fill: parent; topMargin: Theme.ear; bottomMargin: Theme.ear }
             color: Theme.bg
-            topRightRadius: Theme.radius
-            bottomRightRadius: Theme.radius
+            topRightRadius: Theme.drawerRadius
+            bottomRightRadius: Theme.drawerRadius
         }
+        // Concave fillets where the drawer meets the screen edge.
+        Ear { corner: "bottomLeft"; anchors { left: body.left; bottom: body.top } }
+        Ear { corner: "topLeft"; anchors { left: body.left; top: body.bottom } }
 
         ColumnLayout {
-            anchors { fill: parent; margins: 16; topMargin: 20 }
+            anchors { fill: parent; margins: 18; topMargin: 18 + Theme.ear; bottomMargin: 18 + Theme.ear }
             spacing: 12
 
             Rectangle {

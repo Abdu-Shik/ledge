@@ -46,23 +46,27 @@ PanelWindow {
 
     Item {
         id: strip
-        width: 240
+        // Spans the middle of the bottom edge (420 px in from each side on a 1440 px screen).
         height: win.stripHeight
-        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+        anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 420; rightMargin: 420 }
         HoverHandler { onHoveredChanged: if (hovered) { closeTimer.stop(); win.hovered = true } }
     }
 
     Rectangle {
         id: pill
-        width: row.implicitWidth + 28
+        width: Math.max(480, row.implicitWidth + 28)
         height: win.dockHeight
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
         anchors.bottomMargin: win.shown ? 0 : -height
         visible: anchors.bottomMargin > -height + 1
         color: Theme.bg
-        topLeftRadius: Theme.radius
-        topRightRadius: Theme.radius
+        topLeftRadius: Theme.drawerRadius
+        topRightRadius: Theme.drawerRadius
         Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+        // Concave fillets where the dock meets the bottom edge.
+        Ear { corner: "bottomRight"; anchors { right: parent.left; bottom: parent.bottom } }
+        Ear { corner: "bottomLeft"; anchors { left: parent.right; bottom: parent.bottom } }
 
         HoverHandler {
             onHoveredChanged: {
