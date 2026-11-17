@@ -24,6 +24,9 @@ Scope {
         mask: Region {}
     }
 
+    // Left edge drawer: app launcher
+    Launcher { screen: root.screen }
+
     // LEFT: workspaces
     PanelWindow {
         screen: root.screen
