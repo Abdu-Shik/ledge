@@ -20,3 +20,4 @@ singleton Brightness 1.0 Brightness.qml
 Dock 1.0 Dock.qml
 Lock 1.0 Lock.qml
 LevelBar 1.0 LevelBar.qml
+singleton Apps 1.0 Apps.qml

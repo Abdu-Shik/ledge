@@ -4,43 +4,39 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
-// Bottom edge drawer: pinned apps + running windows. Hover the bottom edge (or
-// `qs ipc call popups toggle dock`) to raise it. Click focuses a window, or launches a pinned app.
+// Bottom edge drawer: pinned apps + other running apps. Hover the bottom edge (or
+// `qs ipc call popups toggle dock`) to raise it. Click focuses a window (cycling if the app has
+// several) or launches the app; middle click launches a new instance.
 PanelWindow {
     id: win
-
-    // Desktop entry ids (without .desktop) shown even when not running.
-    property var pinned: ["foot"]
 
     readonly property real dockHeight: 72
     readonly property real stripHeight: 4
     property bool hovered: false
     readonly property bool shown: hovered || Popups.pinned === "dock"
 
-    // One item per app: pinned first, then other running apps. Windows grouped by appId.
+    // One item per app: pinned first, then other running apps. Windows are grouped by desktop entry.
     readonly property var items: {
-        const lower = s => (s || "").toLowerCase()
-        const byApp = {}
+        const byKey = {}
         for (const t of ToplevelManager.toplevels.values) {
-            const k = lower(t.appId)
-            if (!byApp[k]) byApp[k] = []
-            byApp[k].push(t)
+            const e = DesktopEntries.heuristicLookup(t.appId)
+            const k = e ? e.id : (t.appId || "").toLowerCase()
+            if (!byKey[k]) byKey[k] = { entry: e, id: k, windows: [] }
+            byKey[k].windows.push(t)
         }
         const out = []
-        for (const id of pinned) {
-            const k = lower(id)
-            out.push({ id, entry: DesktopEntries.heuristicLookup(id), windows: byApp[k] || [] })
-            delete byApp[k]
+        for (const e of Apps.dock) {
+            out.push({ entry: e, id: e.id, windows: byKey[e.id]?.windows ?? [] })
+            delete byKey[e.id]
         }
-        for (const k of Object.keys(byApp))
-            out.push({ id: k, entry: DesktopEntries.heuristicLookup(k), windows: byApp[k] })
+        for (const k of Object.keys(byKey)) out.push(byKey[k])
         return out
     }
 
     anchors { bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    implicitHeight: dockHeight + 40   // room above the pill for hover labels
+    implicitHeight: dockHeight
     mask: Region { item: shown ? pill : strip }
     WlrLayershell.namespace: "myde-dock"
 
@@ -78,7 +74,7 @@ PanelWindow {
 
         RowLayout {
             id: row
-            anchors { centerIn: parent; verticalCenterOffset: -2 }
+            anchors.centerIn: parent
             spacing: 8
 
             Repeater {
@@ -89,39 +85,44 @@ PanelWindow {
                     required property var modelData
                     readonly property var windows: modelData.windows
                     readonly property bool running: windows.length > 0
-                    readonly property bool focused: windows.some(w => w.activated)
-                    implicitWidth: 48
-                    implicitHeight: 52
 
-                    Rectangle {
-                        anchors { fill: parent; bottomMargin: 6 }
-                        radius: 14
-                        color: appHover.hovered ? Theme.surface : "transparent"
-                        Behavior on color { ColorAnimation { duration: 100 } }
-                    }
+                    implicitWidth: 52
+                    implicitHeight: 62
 
-                    IconImage {
-                        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 7 }
-                        implicitSize: 30
-                        source: Quickshell.iconPath(app.modelData.entry?.icon ?? app.modelData.id, "application-x-executable")
-                    }
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 5
 
-                    // Running / focused indicator
-                    Rectangle {
-                        visible: app.running
-                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-                        width: app.focused ? 14 : 5
-                        height: 4
-                        radius: 2
-                        color: app.focused ? Theme.accent : Theme.muted
-                        Behavior on width { NumberAnimation { duration: 120 } }
+                        Item { Layout.fillHeight: true }
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: 44
+                            Layout.preferredHeight: 44
+                            radius: 12
+                            color: appHover.hovered ? "#262a30" : "#1d2024"
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            IconImage {
+                                anchors.centerIn: parent
+                                implicitSize: 28
+                                source: Quickshell.iconPath(app.modelData.entry?.icon ?? app.modelData.id, "application-x-executable")
+                            }
+                        }
+                        // Running indicator; always takes its space so icons do not jump.
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: 5
+                            Layout.preferredHeight: 5
+                            radius: 3
+                            color: app.running ? Theme.accent : "transparent"
+                        }
+                        Item { Layout.fillHeight: true }
                     }
 
                     HoverHandler { id: appHover }
                     TapHandler {
                         onTapped: {
                             if (app.running) {
-                                // Cycle through this app's windows: focus the one after the active one.
                                 const i = app.windows.findIndex(w => w.activated)
                                 app.windows[(i + 1) % app.windows.length].activate()
                             } else if (app.modelData.entry) {
@@ -132,23 +133,6 @@ PanelWindow {
                     TapHandler {
                         acceptedButtons: Qt.MiddleButton
                         onTapped: if (app.modelData.entry) app.modelData.entry.execute()
-                    }
-
-                    // Tooltip-ish label
-                    Rectangle {
-                        visible: appHover.hovered
-                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: 4 }
-                        width: label.implicitWidth + 16
-                        height: 24
-                        radius: 12
-                        color: Theme.surface
-                        Text {
-                            id: label
-                            anchors.centerIn: parent
-                            text: app.modelData.entry?.name ?? app.modelData.id
-                            color: Theme.text
-                            font { family: Theme.font; pixelSize: 12 }
-                        }
                     }
                 }
             }

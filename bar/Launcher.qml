@@ -1,11 +1,13 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
-// Left edge drawer: app launcher. Hover the left screen edge (or `qs ipc call popups toggle launcher`)
-// to slide it out; type to fuzzy-search, Up/Down to pick, Enter to launch, Esc to close.
+// Left edge drawer: search, pinned apps, clipboard history. Hover the left screen edge (or
+// `qs ipc call popups toggle launcher`) to slide it out. Typing replaces the browse view with
+// fuzzy results: Up/Down to pick, Enter to launch, Esc to close.
 PanelWindow {
     id: win
 
@@ -14,6 +16,10 @@ PanelWindow {
     property bool hovered: false
     readonly property bool pinned: Popups.pinned === "launcher"
     readonly property bool shown: hovered || pinned
+    readonly property bool searching: field.text.trim() !== ""
+
+    // Recent text clips from cliphist: [{ id, text }]
+    property var clips: []
 
     anchors { top: true; bottom: true; left: true }
     margins { top: Theme.drawerInset - Theme.ear; bottom: Theme.drawerInset - Theme.ear }
@@ -46,10 +52,9 @@ PanelWindow {
 
     function search(text) {
         const q = text.trim().toLowerCase()
-        const apps = DesktopEntries.applications.values.filter(e => !e.noDisplay)
-        if (q === "")
-            return apps.sort((a, b) => a.name.localeCompare(b.name))
-        return apps
+        if (q === "") return []
+        return DesktopEntries.applications.values
+            .filter(e => !e.noDisplay)
             .map(e => ({ e, s: Math.max(score(q, e.name), score(q, e.genericName || "") - 2, score(q, e.id || "") - 4) }))
             .filter(r => r.s >= 0)
             .sort((a, b) => b.s - a.s)
@@ -62,6 +67,11 @@ PanelWindow {
         close()
     }
 
+    function copyClip(id) {
+        Quickshell.execDetached(["sh", "-c", "cliphist decode \"$1\" | wl-copy", "_", id])
+        close()
+    }
+
     function close() {
         Popups.close()
         hovered = false
@@ -69,8 +79,27 @@ PanelWindow {
     }
 
     onShownChanged: {
-        if (shown) field.forceActiveFocus()
+        if (shown) { field.forceActiveFocus(); clipReader.running = true }
         else field.text = ""
+    }
+
+    Process {
+        id: clipReader
+        command: ["cliphist", "list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = []
+                for (const line of text.split("\n")) {
+                    const tab = line.indexOf("\t")
+                    if (tab < 0) continue
+                    const body = line.slice(tab + 1).trim()
+                    if (body === "" || body.startsWith("[[ binary data")) continue
+                    out.push({ id: line.slice(0, tab), text: body })
+                    if (out.length >= 4) break
+                }
+                win.clips = out
+            }
+        }
     }
 
     Item {
@@ -110,17 +139,18 @@ PanelWindow {
 
         ColumnLayout {
             anchors { fill: parent; margins: 18; topMargin: 18 + Theme.ear; bottomMargin: 18 + Theme.ear }
-            spacing: 12
+            spacing: 14
 
+            // Search
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 40
-                radius: 14
+                implicitHeight: 44
+                radius: 12
                 color: Theme.surface
 
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                    spacing: 8
+                    anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
+                    spacing: 10
                     Icon { name: "search"; color: Theme.muted }
                     TextInput {
                         id: field
@@ -129,11 +159,11 @@ PanelWindow {
                         selectionColor: Theme.accent
                         selectedTextColor: Theme.bg
                         clip: true
-                        font { family: Theme.font; pixelSize: 14 }
+                        font { family: Theme.font; pixelSize: 14; weight: Font.Medium }
                         onTextChanged: { list.currentIndex = 0; list.positionViewAtBeginning() }
                         Keys.onEscapePressed: win.close()
-                        Keys.onReturnPressed: win.launch(list.model[list.currentIndex])
-                        Keys.onEnterPressed: win.launch(list.model[list.currentIndex])
+                        Keys.onReturnPressed: if (win.searching) win.launch(list.model[list.currentIndex])
+                        Keys.onEnterPressed: if (win.searching) win.launch(list.model[list.currentIndex])
                         Keys.onDownPressed: list.currentIndex = Math.min(list.currentIndex + 1, list.count - 1)
                         Keys.onUpPressed: list.currentIndex = Math.max(list.currentIndex - 1, 0)
 
@@ -147,14 +177,122 @@ PanelWindow {
                 }
             }
 
+            // Browse view: pinned apps + clipboard
+            ColumnLayout {
+                visible: !win.searching
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 14
+
+                Text {
+                    text: "Pinned"
+                    color: Theme.muted
+                    font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 4
+                    columnSpacing: 10
+                    rowSpacing: 10
+
+                    Repeater {
+                        model: Apps.pinned
+
+                        Item {
+                            id: tile
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.preferredHeight: 74
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 12
+                                color: tileHover.hovered ? Theme.surface : "transparent"
+                            }
+                            ColumnLayout {
+                                anchors { fill: parent; topMargin: 8; bottomMargin: 6; leftMargin: 2; rightMargin: 2 }
+                                spacing: 6
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: 44
+                                    Layout.preferredHeight: 44
+                                    radius: 12
+                                    color: "#1d2024"
+                                    IconImage {
+                                        anchors.centerIn: parent
+                                        implicitSize: 28
+                                        source: Quickshell.iconPath(tile.modelData.icon, "application-x-executable")
+                                    }
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    elide: Text.ElideRight
+                                    text: tile.modelData.name
+                                    color: Theme.text
+                                    font { family: Theme.font; pixelSize: 11; weight: Font.Medium }
+                                }
+                            }
+                            HoverHandler { id: tileHover }
+                            TapHandler { onTapped: win.launch(tile.modelData) }
+                        }
+                    }
+                }
+
+                Text {
+                    visible: win.clips.length > 0
+                    text: "Clipboard"
+                    color: Theme.muted
+                    font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+                }
+
+                ColumnLayout {
+                    visible: win.clips.length > 0
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Repeater {
+                        model: win.clips
+
+                        Rectangle {
+                            id: clip
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 38
+                            radius: 10
+                            color: clipHover.hovered ? "#1d2024" : Theme.surface
+
+                            Text {
+                                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                textFormat: Text.PlainText
+                                text: clip.modelData.text.replace(/\s+/g, " ")
+                                color: "#d5d9de"
+                                font { family: "JetBrains Mono"; pixelSize: 12 }
+                            }
+                            HoverHandler { id: clipHover }
+                            TapHandler { onTapped: win.copyClip(clip.modelData.id) }
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+            }
+
+            // Search results
             ListView {
                 id: list
+                visible: win.searching
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
-                model: win.shown ? win.search(field.text) : []
+                model: win.searching ? win.search(field.text) : []
                 currentIndex: 0
                 highlightMoveDuration: 80
 
@@ -165,7 +303,7 @@ PanelWindow {
                     readonly property bool current: ListView.isCurrentItem
                     width: ListView.view.width
                     height: 46
-                    radius: 14
+                    radius: 12
                     color: current ? Theme.surface : (hover.hovered ? Qt.rgba(1, 1, 1, 0.04) : "transparent")
 
                     HoverHandler { id: hover }
