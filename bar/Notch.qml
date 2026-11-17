@@ -41,8 +41,8 @@ Item {
             }
         }
     }
-    // Grace period so the cursor can cross small gaps without closing.
-    Timer { id: closeTimer; interval: 250; onTriggered: root.open = false }
+    // Closes as soon as the pointer leaves (no grace period).
+    Timer { id: closeTimer; interval: 0; onTriggered: root.open = false }
 
     Ear {
         visible: root.leftEar

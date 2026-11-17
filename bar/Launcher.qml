@@ -94,7 +94,7 @@ PanelWindow {
                 else closeTimer.restart()
             }
         }
-        Timer { id: closeTimer; interval: 250; onTriggered: win.hovered = false }
+        Timer { id: closeTimer; interval: 0; onTriggered: win.hovered = false }
 
         Rectangle {
             anchors.fill: parent
