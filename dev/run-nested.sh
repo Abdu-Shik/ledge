@@ -7,6 +7,7 @@ export MYDE_DIR
 
 # Wallpaper for the nested session (hyprpaper needs an absolute path).
 WALLPAPER="${WALLPAPER:-$MYDE_DIR/assets/wallpaper.jpg}"
+export MYDE_WALLPAPER="$WALLPAPER"
 export HYPRPAPER_CONF="${XDG_RUNTIME_DIR:-/tmp}/myde-hyprpaper.conf"
 printf 'wallpaper {\n    monitor =\n    path = %s\n    fit_mode = cover\n}\n' "$WALLPAPER" > "$HYPRPAPER_CONF"
 

@@ -3,157 +3,249 @@ import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
 
-RowLayout {
+// Clock + week strip, media card, latest notification.
+ColumnLayout {
     id: root
     width: parent.width
-    spacing: 16
+    spacing: 12
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    // Date + month calendar
-    ColumnLayout {
+    RowLayout {
         Layout.fillWidth: true
-        Layout.alignment: Qt.AlignTop
-        spacing: 6
+        spacing: 16
 
-        Text {
-            text: Qt.formatDateTime(clock.date, "HH:mm")
-            color: Theme.text
-            font { family: Theme.fontNum; pixelSize: 44; weight: Font.Medium }
-        }
-        Text {
-            text: Qt.formatDate(clock.date, "dddd, d MMMM")
-            color: Theme.muted
-            font { family: Theme.font; pixelSize: 13 }
-        }
-
-        GridLayout {
-            id: cal
-            Layout.topMargin: 6
+        // Time, date, current week
+        ColumnLayout {
             Layout.fillWidth: true
-            columns: 7
-            columnSpacing: 2
-            rowSpacing: 2
+            Layout.alignment: Qt.AlignTop
+            spacing: 8
 
-            readonly property int year: clock.date.getFullYear()
-            readonly property int month: clock.date.getMonth()
-            readonly property int offset: (new Date(year, month, 1).getDay() + 6) % 7   // Monday first
-            readonly property int days: new Date(year, month + 1, 0).getDate()
+            Text {
+                text: Qt.formatDateTime(clock.date, "HH:mm")
+                color: Theme.text
+                font { family: Theme.fontNum; pixelSize: 46; weight: Font.Medium; letterSpacing: -1 }
+                lineHeight: 1
+                lineHeightMode: Text.ProportionalHeight
+            }
+            Text {
+                text: Qt.formatDate(clock.date, "dddd, d MMMM")
+                color: Theme.muted
+                font { family: Theme.font; pixelSize: 13 }
+            }
 
-            Repeater {
-                model: ["M", "T", "W", "T", "F", "S", "S"]
-                Text {
-                    required property string modelData
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.minimumWidth: 0
-                    horizontalAlignment: Text.AlignHCenter
-                    text: modelData
-                    color: Theme.muted
-                    font { family: Theme.fontNum; pixelSize: 11 }
+            GridLayout {
+                id: week
+                Layout.topMargin: 4
+                Layout.fillWidth: true
+                columns: 7
+                columnSpacing: 2
+                rowSpacing: 2
+
+                // Monday of the current week.
+                readonly property date monday: {
+                    const d = new Date(clock.date)
+                    d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+                    return d
+                }
+
+                Repeater {
+                    model: ["M", "T", "W", "T", "F", "S", "S"]
+                    Text {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.minimumWidth: 0
+                        horizontalAlignment: Text.AlignHCenter
+                        text: modelData
+                        color: Theme.muted
+                        font { family: Theme.fontNum; pixelSize: 11; weight: Font.Medium }
+                    }
+                }
+                Repeater {
+                    model: 7
+                    Rectangle {
+                        required property int index
+                        readonly property date day: new Date(week.monday.getFullYear(), week.monday.getMonth(), week.monday.getDate() + index)
+                        readonly property bool today: day.toDateString() === clock.date.toDateString()
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.minimumWidth: 0
+                        Layout.preferredHeight: 26
+                        radius: 6
+                        color: today ? Theme.accent : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: parent.day.getDate()
+                            color: parent.today ? "#0b120c" : Theme.muted
+                            font { family: Theme.fontNum; pixelSize: 11; weight: parent.today ? Font.DemiBold : Font.Medium }
+                        }
+                    }
                 }
             }
-            Repeater {
-                model: cal.offset + cal.days
+        }
+
+        // Media card
+        Rectangle {
+            id: media
+            readonly property var player: Mpris.players.values[0] ?? null
+            readonly property real length: player?.lengthSupported ? player.length : 0
+            readonly property real progress: length > 0 ? Math.min(1, (player?.position ?? 0) / length) : 0
+
+            Layout.preferredWidth: 240
+            Layout.preferredHeight: implicitHeight
+            Layout.alignment: Qt.AlignTop
+            implicitHeight: mediaCol.implicitHeight + 24
+            radius: 18
+            color: Theme.surface
+
+            // Position is not pushed by MPRIS; poll it while something plays and the popup is up.
+            Timer {
+                interval: 1000
+                repeat: true
+                running: media.visible && (media.player?.isPlaying ?? false)
+                onTriggered: media.player.positionChanged()
+            }
+
+            ColumnLayout {
+                id: mediaCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                spacing: 10
+
+                RowLayout {
+                    spacing: 10
+                    Rectangle {
+                        Layout.preferredWidth: 44
+                        Layout.preferredHeight: 44
+                        radius: 10
+                        color: "#2a2d33"
+                        clip: true
+                        Text {
+                            anchors.centerIn: parent
+                            visible: art.status !== Image.Ready
+                            text: "Art"
+                            color: Theme.muted
+                            font { family: Theme.font; pixelSize: 11 }
+                        }
+                        Image {
+                            id: art
+                            anchors.fill: parent
+                            source: media.player?.trackArtUrl ?? ""
+                            fillMode: Image.PreserveAspectCrop
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: media.player ? (media.player.trackTitle || "Unknown track") : "Nothing playing"
+                            color: Theme.text
+                            font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: media.player?.trackArtist ?? ""
+                            color: Theme.muted
+                            font { family: Theme.font; pixelSize: 12 }
+                        }
+                    }
+                }
+
                 Rectangle {
-                    required property int index
-                    readonly property int day: index - cal.offset + 1
-                    readonly property bool today: day === clock.date.getDate()
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.minimumWidth: 0
-                    Layout.preferredHeight: 22
-                    radius: 6
-                    color: today ? Theme.accent : "transparent"
-                    Text {
-                        anchors.centerIn: parent
-                        text: parent.day > 0 ? parent.day : ""
-                        color: parent.today ? "#0b120c" : Theme.text
-                        font { family: Theme.fontNum; pixelSize: 11; weight: parent.today ? Font.DemiBold : Font.Normal }
+                    Layout.preferredHeight: 4
+                    radius: 2
+                    color: "#2f3238"
+                    Rectangle {
+                        width: parent.width * media.progress
+                        height: parent.height
+                        radius: 2
+                        color: Theme.text
+                    }
+                }
+
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 10
+                    opacity: media.player ? 1 : 0.35
+
+                    Rectangle {
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        radius: 16
+                        color: "transparent"
+                        Icon { anchors.centerIn: parent; name: "skip_previous"; filled: true }
+                        TapHandler { enabled: media.player?.canGoPrevious ?? false; onTapped: media.player.previous() }
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        radius: 16
+                        color: Theme.text
+                        Icon {
+                            anchors.centerIn: parent
+                            name: media.player?.isPlaying ? "pause" : "play_arrow"
+                            filled: true
+                            color: "#000000"
+                            font.pixelSize: 18
+                        }
+                        TapHandler { enabled: media.player?.canTogglePlaying ?? false; onTapped: media.player.togglePlaying() }
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        radius: 16
+                        color: "transparent"
+                        Icon { anchors.centerIn: parent; name: "skip_next"; filled: true }
+                        TapHandler { enabled: media.player?.canGoNext ?? false; onTapped: media.player.next() }
                     }
                 }
             }
         }
     }
 
-    // Media card
+    // Latest notification
     Rectangle {
-        id: media
-        readonly property var player: Mpris.players.values[0] ?? null
-
-        Layout.preferredWidth: 240
-        Layout.preferredHeight: 128
-        Layout.alignment: Qt.AlignTop
-        radius: 18
+        id: latest
+        readonly property var n: {
+            const all = Notifs.all.values
+            return all.length > 0 ? all[all.length - 1] : null
+        }
+        visible: n !== null
+        Layout.fillWidth: true
+        Layout.preferredHeight: 52
+        radius: 14
         color: Theme.surface
 
-        ColumnLayout {
-            anchors { fill: parent; margins: 12 }
-            spacing: 8
-
-            RowLayout {
-                spacing: 10
-                Rectangle {
-                    Layout.preferredWidth: 44
-                    Layout.preferredHeight: 44
-                    radius: 10
-                    color: "#2a2d33"
-                    clip: true
-                    Image {
-                        anchors.fill: parent
-                        source: media.player?.trackArtUrl ?? ""
-                        fillMode: Image.PreserveAspectCrop
-                    }
-                }
-                ColumnLayout {
+        RowLayout {
+            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+            spacing: 10
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text {
                     Layout.fillWidth: true
-                    spacing: 2
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: media.player ? (media.player.trackTitle || "Unknown track") : "Nothing playing"
-                        color: Theme.text
-                        font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: media.player?.trackArtist ?? ""
-                        color: Theme.muted
-                        font { family: Theme.font; pixelSize: 12 }
-                    }
+                    elide: Text.ElideRight
+                    text: latest.n?.summary ?? ""
+                    color: Theme.text
+                    font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: latest.n ? latest.n.appName + (latest.n.body ? " · " + latest.n.body : "") : ""
+                    textFormat: Text.PlainText
+                    color: Theme.muted
+                    font { family: Theme.font; pixelSize: 12 }
                 }
             }
-
-            Item { Layout.fillHeight: true }
-
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 12
-                opacity: media.player ? 1 : 0.35
-
-                Icon {
-                    name: "skip_previous"; filled: true
-                    TapHandler { enabled: media.player?.canGoPrevious ?? false; onTapped: media.player.previous() }
-                }
-                Rectangle {
-                    Layout.preferredWidth: 36
-                    Layout.preferredHeight: 36
-                    radius: 18
-                    color: Theme.text
-                    Icon {
-                        anchors.centerIn: parent
-                        name: media.player?.isPlaying ? "pause" : "play_arrow"
-                        filled: true
-                        color: "#000000"
-                        font.pixelSize: 20
-                    }
-                    TapHandler { enabled: media.player?.canTogglePlaying ?? false; onTapped: media.player.togglePlaying() }
-                }
-                Icon {
-                    name: "skip_next"; filled: true
-                    TapHandler { enabled: media.player?.canGoNext ?? false; onTapped: media.player.next() }
-                }
+            Text {
+                text: latest.n ? Notifs.ago(latest.n, clock.date.getTime()) : ""
+                color: Theme.muted
+                font { family: Theme.font; pixelSize: 11 }
             }
         }
     }

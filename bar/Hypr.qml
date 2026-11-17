@@ -8,4 +8,8 @@ Singleton {
     function focusWorkspace(id) {
         Quickshell.execDetached(["hyprctl", "eval", `hl.dispatch(hl.dsp.focus({ workspace = "${id}" }))`])
     }
+
+    function toggleScratchpad() {
+        Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.workspace.toggle_special('scratch'))"])
+    }
 }

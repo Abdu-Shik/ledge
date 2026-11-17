@@ -70,6 +70,12 @@ Scope {
                     }
                 }
                 Item { Layout.fillWidth: true }
+                Text {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: left.shown ? "Workspaces · " + (Hyprland.focusedMonitor?.name ?? "") : (Hyprland.focusedWorkspace?.id ?? "")
+                    color: Theme.muted
+                    font { family: Theme.fontNum; pixelSize: 12; weight: Font.DemiBold }
+                }
             }
             popup: WorkspacesPopup {}
         }
@@ -95,11 +101,31 @@ Scope {
             collapsedWidth: 200
             expandedWidth: 560
 
-            header: Text {
-                anchors.centerIn: parent
-                text: Qt.formatDateTime(clock.date, "HH:mm")
-                color: Theme.text
-                font { family: Theme.fontNum; pixelSize: 14; weight: Font.DemiBold }
+            header: Item {
+                anchors.fill: parent
+                Text {
+                    anchors.centerIn: parent
+                    text: island.shown ? "Today" : Qt.formatDateTime(clock.date, "HH:mm")
+                    color: Theme.text
+                    font { family: Theme.fontNum; pixelSize: 14; weight: Font.DemiBold; letterSpacing: 0.3 }
+                }
+                // Decorative level bars, as in the design.
+                Row {
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    spacing: 2
+                    height: 12
+                    Repeater {
+                        model: [7, 12, 4, 10]
+                        Rectangle {
+                            required property int modelData
+                            width: 3
+                            height: modelData
+                            radius: 1
+                            color: Theme.accent
+                            y: 12 - modelData
+                        }
+                    }
+                }
             }
             popup: IslandPopup {}
         }

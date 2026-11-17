@@ -18,6 +18,9 @@ Singleton {
     readonly property int drawerInset: 120
     readonly property int drawerRadius: 24
 
+    // Wallpaper shown in workspace thumbnails (dev/run-nested.sh sets it; empty = flat colour).
+    readonly property string wallpaper: Quickshell.env("MYDE_WALLPAPER") ?? ""
+
     readonly property string font: "Inter"
     readonly property string fontNum: "Space Grotesk"
 }
