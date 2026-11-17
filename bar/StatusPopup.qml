@@ -140,6 +140,90 @@ ColumnLayout {
         }
     }
 
+    // Output device picker
+    readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
+    PwObjectTracker { objects: root.sinks }
+    property bool devicesOpen: false
+
+    function deviceName(n) {
+        if (!n) return "No output"
+        return n.description || n.nickname || n.name
+    }
+
+    Rectangle {
+        Layout.fillWidth: true
+        Layout.preferredHeight: devices.implicitHeight + 8
+        radius: 14
+        color: Theme.surface
+        clip: true
+        Behavior on Layout.preferredHeight { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+        ColumnLayout {
+            id: devices
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 4 }
+            spacing: 0
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 40
+                Layout.leftMargin: 10
+                Layout.rightMargin: 10
+                spacing: 12
+                Icon { name: "speaker" }
+                Text {
+                    Layout.fillWidth: true
+                    text: root.deviceName(root.sink)
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font { family: Theme.font; pixelSize: 13 }
+                }
+                Icon {
+                    name: root.devicesOpen ? "expand_less" : "expand_more"
+                    color: Theme.muted
+                }
+                TapHandler { onTapped: root.devicesOpen = !root.devicesOpen }
+            }
+
+            Repeater {
+                model: root.devicesOpen ? root.sinks : []
+
+                Rectangle {
+                    required property var modelData
+                    readonly property bool current: modelData.id === root.sink?.id
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 36
+                    radius: 10
+                    color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+
+                    HoverHandler { id: rowHover }
+                    TapHandler {
+                        onTapped: {
+                            Pipewire.preferredDefaultAudioSink = parent.modelData
+                            root.devicesOpen = false
+                        }
+                    }
+
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                        spacing: 12
+                        Icon {
+                            name: parent.parent.current ? "check" : ""
+                            color: Theme.accent
+                            Layout.preferredWidth: 16
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.deviceName(parent.parent.modelData)
+                            elide: Text.ElideRight
+                            color: parent.parent.current ? Theme.accent : Theme.text
+                            font { family: Theme.font; pixelSize: 13 }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Battery
     Rectangle {
         visible: UPower.displayDevice?.isPresent ?? false
