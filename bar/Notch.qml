@@ -1,18 +1,48 @@
 import QtQuick
 
-// Black tab hanging from the top edge.
-// side: "left" (flush to top-left corner), "center", or "right" (flush to top-right corner).
+// Black tab hanging from the top edge. Hovering grows it into a popup.
+//   side:      "left" / "right" (flush to that top corner) or "center"
+//   popupName: name used by Popups.pinned to force it open
+//   header:    content row inside the collapsed notch (height Theme.barHeight)
+//   popup:     content shown below the header while expanded
 Item {
     id: root
+
     property string side: "center"
-    property alias content: body.data
-    property real contentWidth: 160
+    property string popupName: ""
+    property real collapsedWidth: 168
+    property real expandedWidth: 520
+    property alias header: headerItem.data
+    property alias popup: popupItem.data
 
     readonly property bool leftEar: side !== "left"
     readonly property bool rightEar: side !== "right"
+    readonly property real sideMargin: 16
+    readonly property real cornerMargin: 20
 
-    implicitWidth: contentWidth + (leftEar ? Theme.ear : 0) + (rightEar ? Theme.ear : 0)
-    implicitHeight: Theme.barHeight + ((side === "center") ? 0 : Theme.ear)
+    // Full size when expanded; the layer window is sized to this and masked to the live notch.
+    readonly property real popupHeight: popupItem.childrenRect.height + 22
+    readonly property real maxWidth: expandedWidth + (leftEar ? Theme.ear : 0) + (rightEar ? Theme.ear : 0)
+    readonly property real maxHeight: Theme.barHeight + popupHeight + (side === "center" ? 0 : Theme.ear)
+
+    property bool open: false
+    readonly property bool shown: open || (popupName !== "" && Popups.pinned === popupName)
+
+    width: shape.width + (leftEar ? Theme.ear : 0) + (rightEar ? Theme.ear : 0)
+    height: shape.height + (side === "center" ? 0 : Theme.ear)
+
+    HoverHandler {
+        onHoveredChanged: {
+            if (hovered) {
+                closeTimer.stop()
+                root.open = true
+            } else {
+                closeTimer.restart()
+            }
+        }
+    }
+    // Grace period so the cursor can cross small gaps without closing.
+    Timer { id: closeTimer; interval: 250; onTriggered: root.open = false }
 
     Ear {
         visible: root.leftEar
@@ -23,21 +53,44 @@ Item {
     Rectangle {
         id: shape
         x: root.leftEar ? Theme.ear : 0
-        width: root.contentWidth
-        height: Theme.barHeight
+        width: root.shown ? root.expandedWidth : root.collapsedWidth
+        height: Theme.barHeight + (root.shown ? root.popupHeight : 0)
         color: Theme.bg
+        clip: true
         topLeftRadius: 0
         topRightRadius: 0
         bottomLeftRadius: root.side === "left" ? 0 : Theme.radius
         bottomRightRadius: root.side === "right" ? 0 : Theme.radius
 
-        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         Item {
-            id: body
-            anchors.fill: parent
-            anchors.leftMargin: root.side === "left" ? 20 : 16
-            anchors.rightMargin: root.side === "right" ? 20 : 16
+            id: headerItem
+            height: Theme.barHeight
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                leftMargin: root.side === "left" ? root.cornerMargin : root.sideMargin
+                rightMargin: root.side === "right" ? root.cornerMargin : root.sideMargin
+            }
+        }
+
+        Item {
+            id: popupItem
+            height: childrenRect.height
+            opacity: root.shown ? 1 : 0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            anchors {
+                top: headerItem.bottom
+                topMargin: 6
+                left: parent.left
+                right: parent.right
+                leftMargin: root.side === "left" ? root.cornerMargin : root.sideMargin
+                rightMargin: root.side === "right" ? root.cornerMargin : root.sideMargin
+            }
         }
     }
 

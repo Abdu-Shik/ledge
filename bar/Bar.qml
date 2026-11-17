@@ -1,10 +1,15 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import Quickshell.Networking
+import Quickshell.Bluetooth
 import QtQuick
 import QtQuick.Layouts
 
 // Three separate layer surfaces so the space between notches stays click-through.
+// Each surface is sized for its fully expanded popup and masked to the live notch.
 Scope {
     id: root
     property var screen
@@ -25,14 +30,18 @@ Scope {
         anchors { top: true; left: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        implicitWidth: left.implicitWidth
-        implicitHeight: left.implicitHeight
+        implicitWidth: left.maxWidth
+        implicitHeight: left.maxHeight
+        mask: Region { item: left }
 
         Notch {
             id: left
             side: "left"
-            contentWidth: 168
-            content: RowLayout {
+            popupName: "workspaces"
+            collapsedWidth: 168
+            expandedWidth: 520
+
+            header: RowLayout {
                 anchors.fill: parent
                 spacing: 8
                 Repeater {
@@ -47,15 +56,11 @@ Scope {
                         radius: 4
                         color: active ? Theme.accent : (ws ? Theme.text : Theme.dim)
                         Behavior on implicitWidth { NumberAnimation { duration: 150 } }
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            onClicked: Hyprland.dispatch(`workspace ${index + 1}`)
-                        }
                     }
                 }
                 Item { Layout.fillWidth: true }
             }
+            popup: WorkspacesPopup {}
         }
     }
 
@@ -65,21 +70,27 @@ Scope {
         anchors { top: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        implicitWidth: island.implicitWidth
-        implicitHeight: island.implicitHeight
+        implicitWidth: island.maxWidth
+        implicitHeight: island.maxHeight
+        mask: Region { item: island }
 
         SystemClock { id: clock; precision: SystemClock.Minutes }
 
         Notch {
             id: island
+            anchors.horizontalCenter: parent.horizontalCenter
             side: "center"
-            contentWidth: 200
-            content: Text {
+            popupName: "island"
+            collapsedWidth: 200
+            expandedWidth: 560
+
+            header: Text {
                 anchors.centerIn: parent
                 text: Qt.formatDateTime(clock.date, "HH:mm")
                 color: Theme.text
                 font { family: Theme.fontNum; pixelSize: 14; weight: Font.DemiBold }
             }
+            popup: IslandPopup {}
         }
     }
 
@@ -89,20 +100,42 @@ Scope {
         anchors { top: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        implicitWidth: right.implicitWidth
-        implicitHeight: right.implicitHeight
+        implicitWidth: right.maxWidth
+        implicitHeight: right.maxHeight
+        mask: Region { item: right }
+
+        PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
 
         Notch {
             id: right
+            anchors.right: parent.right
             side: "right"
-            contentWidth: 168
-            content: Text {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: parent.right
-                text: "wifi  bt  vol  82"
-                color: Theme.text
-                font { family: Theme.font; pixelSize: 12 }
+            popupName: "status"
+            collapsedWidth: 168
+            expandedWidth: 380
+
+            header: RowLayout {
+                anchors.fill: parent
+                spacing: 12
+                Item { Layout.fillWidth: true }
+                Icon { name: Networking.wifiEnabled ? "wifi" : "wifi_off" }
+                Icon { name: Bluetooth.defaultAdapter?.enabled ? "bluetooth" : "bluetooth_disabled" }
+                Icon {
+                    name: (Pipewire.defaultAudioSink?.audio.muted ?? false) ? "volume_off" : "volume_up"
+                }
+                RowLayout {
+                    visible: UPower.displayDevice?.isPresent ?? false
+                    spacing: 3
+                    Icon { name: UPower.onBattery ? "battery_5_bar" : "battery_charging_full" }
+                    Text {
+                        readonly property real p: UPower.displayDevice?.percentage ?? 0
+                        text: Math.round(p <= 1 ? p * 100 : p)
+                        color: Theme.text
+                        font { family: Theme.fontNum; pixelSize: 12; weight: Font.DemiBold }
+                    }
+                }
             }
+            popup: StatusPopup {}
         }
     }
 }

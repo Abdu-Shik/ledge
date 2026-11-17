@@ -25,6 +25,19 @@ Inside the nested session the modifier is **ALT** (the host keeps SUPER):
 QML reloads automatically on save. Logs: run `qs log -p shell.qml` from a
 terminal inside the nested session.
 
+### Popups
+
+Hovering a notch grows it into its popup (workspaces, island, quick settings).
+Force one open without the mouse, from a terminal in the nested session:
+
+```sh
+qs ipc -p shell.qml call popups toggle workspaces   # or: island, status
+qs ipc -p shell.qml call popups close
+```
+
+The nested window only renders while it is visible on the host. Put it on the
+host workspace you are looking at before screenshotting it (`grim` hangs otherwise).
+
 ### Fake monitor hotplug
 
 From the host session, while the nested one is running:

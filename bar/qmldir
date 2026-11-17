@@ -1,4 +1,10 @@
 singleton Theme 1.0 Theme.qml
+singleton Popups 1.0 Popups.qml
 Bar 1.0 Bar.qml
 Notch 1.0 Notch.qml
 Ear 1.0 Ear.qml
+Icon 1.0 Icon.qml
+WorkspacesPopup 1.0 WorkspacesPopup.qml
+IslandPopup 1.0 IslandPopup.qml
+StatusPopup 1.0 StatusPopup.qml
+singleton Hypr 1.0 Hypr.qml
