@@ -15,10 +15,36 @@ ShellRoot {
         }
     }
 
+    // Single notification stack (not per screen).
+    Toasts {}
+
+    // qs ipc call notifs dnd true|false / qs ipc call notifs clear
+    IpcHandler {
+        target: "notifs"
+        function dnd(on: bool): void { Notifs.dnd = on }
+        function clear(): void { Notifs.clearAll() }
+    }
+
+    // qs ipc call session lock|suspend|reboot|shutdown (only logged in dev mode)
+    IpcHandler {
+        target: "session"
+        function lock(): void { Session.lock() }
+        function suspend(): void { Session.suspend() }
+        function reboot(): void { Session.reboot() }
+        function shutdown(): void { Session.shutdown() }
+    }
+
     // qs ipc call popups toggle <workspaces|island|status>
     IpcHandler {
         target: "popups"
         function toggle(name: string): void { Popups.toggle(name) }
         function close(): void { Popups.close() }
+    }
+
+    // qs ipc call notifs clear | dnd true|false
+    IpcHandler {
+        target: "notifs"
+        function clear(): void { Notifs.clearAll() }
+        function dnd(on: bool): void { Notifs.dnd = on }
     }
 }

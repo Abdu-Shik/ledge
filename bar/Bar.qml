@@ -105,6 +105,7 @@ Scope {
         mask: Region { item: right }
 
         PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
+        Binding { target: Popups; property: "rightExtent"; value: right.height }
 
         Notch {
             id: right

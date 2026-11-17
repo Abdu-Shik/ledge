@@ -38,6 +38,28 @@ qs ipc -p shell.qml call popups close
 The nested window only renders while it is visible on the host. Put it on the
 host workspace you are looking at before screenshotting it (`grim` hangs otherwise).
 
+### Notifications
+
+The shell is the notification daemon (`bar/Notifs.qml`, toasts in `bar/Toasts.qml`).
+The nested session runs on its own D-Bus (`dbus-run-session`), so it never touches the
+host's notification service. Send test notifications to it with the nested bus address:
+
+```sh
+qpid=$(pgrep -f "qs -p $PWD/shell.qml")
+addr=$(tr '\0' '\n' < /proc/$qpid/environ | grep ^DBUS_SESSION_BUS_ADDRESS= | cut -d= -f2-)
+DBUS_SESSION_BUS_ADDRESS=$addr notify-send -a App "Title" "Body"
+```
+
+Careful: `notify-send -A` blocks until an action is clicked; wrap it in `timeout 3`.
+
+```sh
+qs ipc -p shell.qml call notifs clear
+qs ipc -p shell.qml call notifs dnd true
+```
+
+`MYDE_DEV=1` (set by `dev/run-nested.sh`) makes the lock/suspend/restart/shut down
+buttons only log, so testing can never act on the real machine.
+
 ### Fake monitor hotplug
 
 From the host session, while the nested one is running:

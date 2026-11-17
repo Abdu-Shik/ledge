@@ -45,6 +45,13 @@ ColumnLayout {
             enabled: adapter !== null
             onToggled: adapter.enabled = !adapter.enabled
         }
+        Toggle {
+            icon: Notifs.dnd ? "notifications_off" : "notifications"
+            title: "Do not disturb"
+            subtitle: Notifs.dnd ? "On" : (Notifs.count > 0 ? Notifs.count + " notifications" : "Off")
+            on: Notifs.dnd
+            onToggled: Notifs.dnd = !Notifs.dnd
+        }
     }
 
     // Volume
@@ -119,6 +126,23 @@ ColumnLayout {
                 font { family: Theme.font; pixelSize: 13 }
             }
         }
+    }
+
+    // Session actions. Risky ones need a second click within 3 s.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Text {
+            Layout.fillWidth: true
+            text: Session.dev ? "dev: actions only logged" : ""
+            color: Theme.attention
+            font { family: Theme.font; pixelSize: 11 }
+        }
+        SessionButton { icon: "lock"; label: "Lock"; onActivated: Session.lock() }
+        SessionButton { icon: "bedtime"; label: "Suspend"; confirm: true; onActivated: Session.suspend() }
+        SessionButton { icon: "restart_alt"; label: "Restart"; confirm: true; onActivated: Session.reboot() }
+        SessionButton { icon: "power_settings_new"; label: "Shut down"; confirm: true; onActivated: Session.shutdown() }
     }
 
     component Toggle: Rectangle {

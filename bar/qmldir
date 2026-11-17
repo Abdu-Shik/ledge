@@ -8,3 +8,7 @@ WorkspacesPopup 1.0 WorkspacesPopup.qml
 IslandPopup 1.0 IslandPopup.qml
 StatusPopup 1.0 StatusPopup.qml
 singleton Hypr 1.0 Hypr.qml
+singleton Session 1.0 Session.qml
+singleton Notifs 1.0 Notifs.qml
+Toasts 1.0 Toasts.qml
+SessionButton 1.0 SessionButton.qml
