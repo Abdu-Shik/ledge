@@ -1,0 +1,20 @@
+pragma Singleton
+import Quickshell
+import QtQuick
+
+Singleton {
+    readonly property color bg: "#000000"
+    readonly property color surface: "#16181c"
+    readonly property color text: "#f2f3f5"
+    readonly property color muted: "#a3a8b2"
+    readonly property color dim: "#3a3d44"
+    readonly property color accent: "#a7d9a1"
+    readonly property color attention: "#f2a65a"
+
+    readonly property int barHeight: 34
+    readonly property int radius: 20
+    readonly property int ear: 14
+
+    readonly property string font: "Inter"
+    readonly property string fontNum: "Space Grotesk"
+}
