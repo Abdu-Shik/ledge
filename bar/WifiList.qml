@@ -34,7 +34,7 @@ ColumnLayout {
     }
     function signalIcon(n) {
         const s = strength(n)
-        return s > 0.75 ? "wifi" : (s > 0.5 ? "network_wifi_3_bar" : (s > 0.25 ? "network_wifi_2_bar" : "network_wifi_1_bar"))
+        return s > 0.66 ? "wifi" : (s > 0.33 ? "wifi_2_bar" : "wifi_1_bar")
     }
     function secured(n) { return n.security !== WifiSecurityType.Open && n.security !== WifiSecurityType.Unknown }
     function activate(n) {
