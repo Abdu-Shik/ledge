@@ -33,11 +33,11 @@ Item {
         radius: width / 2
         color: root.color
     }
-    // Fill: 11×4 at 5,10 when full
+    // Fill: 4 high at 5,10; 13.4 wide when full, so the design's 82 % shows as its 11 px.
     Rectangle {
         x: root.ox + 5 * root.s
         y: 10 * root.s
-        width: Math.max(root.s, 11 * root.s * Math.max(0, Math.min(1, root.level)))
+        width: Math.max(root.s, 13.4 * root.s * Math.max(0, Math.min(1, root.level)))
         height: 4 * root.s
         radius: root.s
         color: root.charging ? Theme.accent : root.color
