@@ -25,7 +25,10 @@ ColumnLayout {
         property string subtitle
         property bool on: false
         property bool tappable: true
+        property bool expandable: false
+        property bool expanded: false
         signal toggled()
+        signal expandToggled()
 
         Layout.fillWidth: true
         Layout.preferredWidth: 1
@@ -57,7 +60,26 @@ ColumnLayout {
                 }
             }
         }
-        TapHandler { enabled: t.tappable; onTapped: t.toggled() }
+        // Chevron opens the detail list; the rest of the tile toggles.
+        Rectangle {
+            visible: t.expandable
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: 36
+            radius: 14
+            color: chevHover.hovered ? Qt.rgba(0, 0, 0, 0.12) : "transparent"
+            Icon {
+                anchors.centerIn: parent
+                name: t.expanded ? "expand_less" : "expand_more"
+                color: t.on ? Theme.accentInk : Theme.muted
+                font.pixelSize: Theme.fsTitle
+            }
+            HoverHandler { id: chevHover }
+            TapHandler { onTapped: t.expandToggled() }
+        }
+        TapHandler {
+            enabled: t.tappable
+            onTapped: (p) => { if (!t.expandable || p.position.x < t.width - 36) t.toggled() }
+        }
     }
 
     function deviceName(n) {
@@ -103,6 +125,9 @@ ColumnLayout {
             title: "Wi-Fi"
             subtitle: !Networking.wifiEnabled ? "Off" : (root.wifiNet ? root.wifiNet.name : "Not connected")
             on: Networking.wifiEnabled
+            expandable: true
+            expanded: Popups.detail === "wifi"
+            onExpandToggled: Popups.detail = expanded ? "" : "wifi"
             onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
         }
         Toggle {
@@ -112,6 +137,9 @@ ColumnLayout {
             subtitle: !adapter ? "No adapter" : (!adapter.enabled ? "Off" : (root.btConnected > 0 ? root.btConnected + " connected" : "On"))
             on: adapter?.enabled ?? false
             enabled: adapter !== null
+            expandable: true
+            expanded: Popups.detail === "bluetooth"
+            onExpandToggled: Popups.detail = expanded ? "" : "bluetooth"
             onToggled: adapter.enabled = !adapter.enabled
         }
         Toggle {
@@ -146,6 +174,24 @@ ColumnLayout {
             title: "Displays"
             subtitle: root.displaysSubtitle
             onToggled: Popups.toggle("settings")
+        }
+    }
+
+    // Wi-Fi / Bluetooth lists
+    Rectangle {
+        visible: Popups.detail !== ""
+        Layout.fillWidth: true
+        Layout.preferredHeight: detailBody.implicitHeight + 16
+        radius: 14
+        color: Theme.surface
+        clip: true
+
+        Item {
+            id: detailBody
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+            implicitHeight: Popups.detail === "wifi" ? wifi.implicitHeight : bt.implicitHeight
+            WifiList { id: wifi; width: parent.width; visible: Popups.detail === "wifi" }
+            BluetoothList { id: bt; width: parent.width; visible: Popups.detail === "bluetooth" }
         }
     }
 

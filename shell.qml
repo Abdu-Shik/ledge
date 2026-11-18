@@ -44,6 +44,8 @@ ShellRoot {
         target: "popups"
         function toggle(name: string): void { Popups.toggle(name) }
         function close(): void { Popups.close() }
+        // qs ipc call popups detail <wifi|bluetooth|none>: expand a list in the status popup
+        function detail(name: string): void { Popups.detail = name === "none" ? "" : name }
     }
 
     // Dev mode only: qs ipc call share simulate <app> <target> | clear
