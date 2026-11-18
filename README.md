@@ -16,6 +16,15 @@ dev/install-fonts.sh       # Inter + Space Grotesk into ~/.local/share/fonts/led
 Without them Qt falls back to Noto Sans. Icons need Material Symbols Rounded and the
 clipboard rows need JetBrainsMono Nerd Font (both from your distro packages).
 
+## Colors
+
+Install `matugen` (`pacman -S matugen`) for a palette that follows the wallpaper.
+It is regenerated on every wallpaper change and cached in `~/.config/ledge/colors.json`.
+Without matugen, or with `LEDGE_STATIC_COLORS=1`, the built-in palette is used.
+Warning, error and recording colors stay fixed. The same palette is written into
+`~/.config/hypr/scheme/current.lua` (Caelestia layout) and Hyprland is reloaded, so
+window borders follow it too.
+
 ## Keybindings
 
 The shell binds nothing itself. It registers Hyprland global shortcuts named `ledge:<name>`

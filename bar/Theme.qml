@@ -3,20 +3,24 @@ import Quickshell
 import QtQuick
 
 Singleton {
+    // The notches stay pure black. Neutral and accent roles follow the
+    // wallpaper (Colors, via matugen); the second argument is the built-in value.
+    // attention/error/rec keep fixed hues so their meaning survives any wallpaper.
     readonly property color bg: "#000000"
-    readonly property color surface: "#16181c"
-    readonly property color text: "#f2f3f5"
-    readonly property color muted: "#a3a8b2"
-    readonly property color dim: "#3a3d44"
-    readonly property color accent: "#a7d9a1"
+    readonly property color surface: Colors.get("surface_container_low", "#16181c")
+    readonly property color surface2: Colors.get("surface_container", "#1e222a")
+    readonly property color surface3: Colors.get("surface_container_high", "#23272f")
+    readonly property color border: Colors.get("outline_variant", "#2c313b")
+    readonly property color track: Colors.get("surface_container_highest", "#2f3238")
+    readonly property color dim: Colors.get("surface_variant", "#3a3d44")
+    readonly property color text: Colors.get("on_surface", "#f2f3f5")
+    readonly property color textSoft: Colors.get("on_surface_variant", "#d5d9de")
+    readonly property color muted: Colors.get("outline", "#a3a8b2")
+    readonly property color accent: Colors.get("primary", "#a7d9a1")
+    readonly property color accentInk: Colors.get("on_primary", "#0b120c")
+    readonly property color accentInkMuted: Colors.ready
+        ? Qt.tint(accentInk, Qt.rgba(accent.r, accent.g, accent.b, 0.22)) : "#2a3a2b"
     readonly property color attention: "#f2a65a"
-    readonly property color surface2: "#1e222a"
-    readonly property color surface3: "#23272f"
-    readonly property color border: "#2c313b"
-    readonly property color track: "#2f3238"
-    readonly property color textSoft: "#d5d9de"
-    readonly property color accentInk: "#0b120c"
-    readonly property color accentInkMuted: "#2a3a2b"
     readonly property color attentionInk: "#2b1a08"
     readonly property color attentionText: "#f6c08c"
     readonly property color attentionSurface: "#2b2118"
