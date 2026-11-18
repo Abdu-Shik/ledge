@@ -161,8 +161,21 @@ Scope {
     }
 
     // Weather for the lock screen card, from wttr.in (location guessed from the IP address).
-    // Fetched on lock and every 30 min while locked; the card hides when there is no answer.
+    // Fetched on lock and every 30 min while locked. The last answer is cached on disk and shown at
+    // once, so the card doesn't pop in late; with no cache yet a skeleton stands in during the fetch,
+    // and the card hides only when there is neither an answer nor a fetch running.
     property var weather: null
+    readonly property string weatherCache: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/ledge/weather.json"
+    FileView {
+        id: weatherFile
+        path: root.weatherCache
+        printErrors: false
+        blockLoading: true
+        watchChanges: false
+    }
+    Component.onCompleted: {
+        try { root.weather = JSON.parse(weatherFile.text()) } catch (e) {}
+    }
     Process {
         id: weatherFetch
         command: ["curl", "-sf", "--max-time", "8", "https://wttr.in/?format=j1"]
@@ -181,6 +194,8 @@ Scope {
                         low: d.mintempC,
                         place: j.nearest_area?.[0]?.areaName?.[0]?.value ?? ""
                     }
+                    Quickshell.execDetached(["mkdir", "-p", root.weatherCache.replace(/\/[^/]*$/, "")])
+                    weatherFile.setText(JSON.stringify(root.weather) + "\n")
                 } catch (e) {}
             }
         }
@@ -348,13 +363,45 @@ Scope {
                             spacing: 16
 
                             LockCard {
-                                visible: root.weather !== null
+                                id: weatherCard
+                                readonly property bool ready: root.weather !== null
+                                visible: ready || weatherFetch.running
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } text: "Weather"; Layout.fillWidth: true }
                                     Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } text: root.weather?.place ?? "" }
                                 }
+                                // Skeleton with the same layout as the real rows, pulsing while the first fetch runs.
+                                ColumnLayout {
+                                    visible: !weatherCard.ready
+                                    Layout.fillWidth: true
+                                    spacing: 14
+                                    SequentialAnimation on opacity {
+                                        running: !weatherCard.ready && root.locked
+                                        loops: Animation.Infinite
+                                        NumberAnimation { from: 1; to: 0.4; duration: 700; easing.type: Easing.InOutSine }
+                                        NumberAnimation { from: 0.4; to: 1; duration: 700; easing.type: Easing.InOutSine }
+                                    }
+                                    RowLayout {
+                                        spacing: 16
+                                        Rectangle { implicitWidth: 52; implicitHeight: 52; radius: 26; color: Theme.surface2 }
+                                        ColumnLayout {
+                                            spacing: 8
+                                            Rectangle { implicitWidth: 72; implicitHeight: 28; radius: 8; color: Theme.surface2 }
+                                            Rectangle { implicitWidth: 120; implicitHeight: 12; radius: 6; color: Theme.surface2 }
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Repeater {
+                                            model: 3
+                                            Rectangle { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; radius: 14; color: Theme.surface2 }
+                                        }
+                                    }
+                                }
                                 RowLayout {
+                                    visible: weatherCard.ready
                                     spacing: 16
                                     Icon {
                                         name: root.weatherIcon(root.weather?.code ?? 0)
@@ -376,6 +423,7 @@ Scope {
                                     }
                                 }
                                 RowLayout {
+                                    visible: weatherCard.ready
                                     Layout.fillWidth: true
                                     spacing: 8
                                     Repeater {
