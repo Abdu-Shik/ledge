@@ -9,7 +9,7 @@ import QtQuick
 Singleton {
     id: root
 
-    property string kind: "volume"   // "volume" | "brightness"
+    property string kind: "volume"   // "volume" | "brightness" | "caps"
     property real level: 0           // 0..1
     property bool muted: false
     property bool visible: false
@@ -18,6 +18,7 @@ Singleton {
     property bool armed: false       // ignore the initial values PipeWire reports on startup
 
     readonly property string icon: {
+        if (kind === "caps") return "keyboard_capslock"
         if (kind === "brightness") return level < 0.5 ? "brightness_5" : "brightness_7"
         if (muted || level <= 0) return "volume_off"
         return level < 0.4 ? "volume_down" : "volume_up"
@@ -30,6 +31,13 @@ Singleton {
         kind = "volume"
         level = Math.min(1, sink.audio.volume)
         muted = sink.audio.muted
+        show()
+    }
+
+    property bool capsOn: false
+    function showCaps(on) {
+        kind = "caps"
+        capsOn = on
         show()
     }
 

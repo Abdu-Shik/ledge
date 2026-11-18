@@ -79,6 +79,12 @@ ShellRoot {
         function dump(): string { return JSON.stringify(Displays.draft.map(c => ({ n: c.name, w: c.w, h: c.h, x: c.x, y: c.y, off: c.disabled, mir: c.mirror, s: c.scale }))) }
     }
 
+    // Dev only: qs ipc call keyboard caps true|false
+    IpcHandler {
+        target: "keyboard"
+        function caps(on: bool): void { if (Session.dev) Keyboard.simulateCaps(on) }
+    }
+
     // qs ipc call osd volume|brightness  (call after changing it from a keybind)
     IpcHandler {
         target: "osd"

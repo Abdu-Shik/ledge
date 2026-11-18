@@ -167,6 +167,13 @@ Scope {
                 anchors.fill: parent
                 spacing: 12
                 Item { Layout.fillWidth: true }
+                Icon { visible: Keyboard.caps; name: "keyboard_capslock"; filled: true; color: Theme.accent }
+                Text {
+                    visible: Keyboard.multi
+                    text: Keyboard.code
+                    color: Theme.text
+                    font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                }
                 Icon { name: Networking.wifiEnabled ? "wifi" : "wifi_off" }
                 Icon { name: Bluetooth.defaultAdapter?.enabled ? "bluetooth" : "bluetooth_disabled" }
                 Icon {

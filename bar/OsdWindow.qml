@@ -29,9 +29,23 @@ PanelWindow {
             anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
             spacing: 12
 
-            Icon { name: Osd.icon; font.pixelSize: Theme.fsHeading }
+            Icon {
+                name: Osd.icon
+                color: Osd.kind === "caps" && Osd.capsOn ? Theme.accent : Theme.text
+                filled: Osd.kind === "caps" && Osd.capsOn
+                font.pixelSize: Theme.fsHeading
+            }
+
+            Text {
+                visible: Osd.kind === "caps"
+                Layout.fillWidth: true
+                text: Osd.capsOn ? "Caps Lock on" : "Caps Lock off"
+                color: Theme.text
+                font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
+            }
 
             Rectangle {
+                visible: Osd.kind !== "caps"
                 Layout.fillWidth: true
                 implicitHeight: 6
                 radius: 3
@@ -46,6 +60,7 @@ PanelWindow {
             }
 
             Text {
+                visible: Osd.kind !== "caps"
                 Layout.preferredWidth: 34
                 horizontalAlignment: Text.AlignRight
                 text: Osd.muted ? "mute" : Math.round(Osd.level * 100)

@@ -32,3 +32,4 @@ BluetoothList 1.0 BluetoothList.qml
 AudioRow 1.0 AudioRow.qml
 SharePicker 1.0 SharePicker.qml
 LowBattery 1.0 LowBattery.qml
+singleton Keyboard 1.0 Keyboard.qml
