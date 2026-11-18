@@ -91,8 +91,9 @@ Scope {
         anchors { top: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        implicitWidth: island.maxWidth
-        implicitHeight: island.maxHeight
+        // Big enough for the widest/tallest tab; the mask keeps everything else click-through.
+        implicitWidth: 780 + 2 * Theme.ear
+        implicitHeight: Theme.barHeight + 470
         mask: Region { item: island }
         WlrLayershell.keyboardFocus: Popups.pinned === "island" && Popups.islandTab === "wallpapers" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
@@ -113,7 +114,8 @@ Scope {
             side: "center"
             popupName: "island"
             collapsedWidth: 200
-            expandedWidth: 560
+            // Each tab sizes the island to its own content.
+            expandedWidth: ({ overview: 560, performance: 680, wallpapers: 780 })[Popups.islandTab]
 
             header: Item {
                 anchors.fill: parent
@@ -125,11 +127,20 @@ Scope {
                     radius: 4
                     color: Share.active ? Theme.attention : "transparent"
                 }
+                // Collapsed: the clock. Expanded: the tab switcher.
                 Text {
                     anchors.centerIn: parent
-                    text: island.shown ? ({ overview: "Today", performance: "Performance", wallpapers: "Wallpapers" })[Popups.islandTab] : Qt.formatDateTime(clock.date, "HH:mm")
+                    text: Qt.formatDateTime(clock.date, "HH:mm")
+                    opacity: island.shown ? 0 : 1
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
                     color: Theme.text
                     font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
+                }
+                IslandTabs {
+                    anchors.centerIn: parent
+                    opacity: island.shown ? 1 : 0
+                    enabled: island.shown
+                    Behavior on opacity { NumberAnimation { duration: 160 } }
                 }
                 // Decorative level bars, as in the design.
                 Row {

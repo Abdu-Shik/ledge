@@ -2,11 +2,12 @@ import Quickshell.Services.UPower
 import QtQuick
 import QtQuick.Layouts
 
-// Performance tab: CPU / GPU sparklines, memory, storage, network, battery.
-ColumnLayout {
+// Performance tab: concentric rings (CPU outside, GPU, memory inside), stat tiles,
+// storage as 24 segments, network as a rolling bar trace, battery.
+Item {
     id: root
     width: parent.width
-    spacing: 10
+    implicitHeight: row.implicitHeight + 4
 
     function bytes(n) {
         const u = ["B", "KB", "MB", "GB", "TB"]
@@ -19,176 +20,167 @@ ColumnLayout {
     // Poll only while this tab is on screen.
     Binding { target: SystemStats; property: "active"; value: root.visible }
 
-    // CPU + GPU
     RowLayout {
-        Layout.fillWidth: true
-        spacing: 10
+        id: row
+        width: parent.width
+        spacing: 22
 
-        Repeater {
-            model: [
-                { name: "CPU", icon: "memory", usage: SystemStats.cpu, temp: SystemStats.cpuTemp, hist: SystemStats.cpuHistory },
-                { name: "GPU", icon: "developer_board", usage: SystemStats.gpu, temp: SystemStats.gpuTemp, hist: SystemStats.gpuHistory }
-            ]
-            Rectangle {
-                required property var modelData
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.preferredHeight: 104
-                radius: 18
-                color: Theme.surface
-                clip: true
-
-                Sparkline {
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                    height: 52
-                    values: parent.modelData.hist
-                }
-                RowLayout {
-                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
-                    spacing: 6
-                    Icon { name: parent.parent.modelData.icon; color: Theme.muted; font.pixelSize: Theme.fsLead }
-                    Text {
-                        text: parent.parent.modelData.name
-                        color: Theme.muted
-                        font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        visible: parent.parent.modelData.temp > 0
-                        text: Math.round(parent.parent.modelData.temp) + "°C"
-                        color: parent.parent.modelData.temp > 85 ? Theme.attention : Theme.muted
-                        font { family: Theme.fontNum; pixelSize: Theme.fsBody }
-                    }
+        // Rings
+        Item {
+            Layout.preferredWidth: 176
+            Layout.preferredHeight: 176
+            Layout.alignment: Qt.AlignVCenter
+            RingGauge { anchors.fill: parent; value: SystemStats.cpu; color: Theme.accent }
+            RingGauge { anchors { fill: parent; margins: 18 } value: SystemStats.gpu; color: Theme.text }
+            RingGauge { anchors { fill: parent; margins: 36 } value: SystemStats.mem; color: "#6b7280" }
+            Column {
+                anchors.centerIn: parent
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: SystemStats.cpuTemp > 0 ? Math.round(SystemStats.cpuTemp) + "°" : "–"
+                    color: SystemStats.cpuTemp > 85 ? Theme.attention : Theme.text
+                    font { family: Theme.fontNum; pixelSize: 26; weight: Font.Medium }
                 }
                 Text {
-                    anchors { left: parent.left; top: parent.top; leftMargin: 12; topMargin: 32 }
-                    text: root.pct(parent.modelData.usage)
-                    color: Theme.text
-                    font { family: Theme.fontNum; pixelSize: Theme.fsHeading; weight: Font.Medium }
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "CPU temp"
+                    color: Theme.muted
+                    font { family: Theme.font; pixelSize: Theme.fsCaption }
                 }
             }
         }
-    }
 
-    // Memory + storage
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 10
-
-        Repeater {
-            model: [
-                { name: "Memory", used: SystemStats.memUsed, total: SystemStats.memTotal, frac: SystemStats.mem },
-                { name: "Storage", used: SystemStats.diskUsed, total: SystemStats.diskTotal, frac: SystemStats.disk }
-            ]
-            Rectangle {
-                required property var modelData
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.preferredHeight: 66
-                radius: 18
-                color: Theme.surface
-
-                ColumnLayout {
-                    anchors { fill: parent; margins: 12 }
-                    spacing: 6
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Text {
-                            text: parent.parent.parent.modelData.name
-                            color: Theme.muted
-                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
-                        }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            text: root.bytes(parent.parent.parent.modelData.used) + " / " + root.bytes(parent.parent.parent.modelData.total)
-                            color: Theme.text
-                            font { family: Theme.fontNum; pixelSize: Theme.fsBody }
-                        }
-                    }
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 6
-                        radius: 3
-                        color: Theme.track
-                        Rectangle {
-                            width: parent.width * parent.parent.parent.modelData.frac
-                            height: parent.height
-                            radius: 3
-                            color: parent.parent.parent.modelData.frac > 0.9 ? Theme.attention : Theme.accent
-                            Behavior on width { NumberAnimation { duration: 300 } }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Network + battery
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 10
-
-        Rectangle {
+        ColumnLayout {
             Layout.fillWidth: true
-            Layout.preferredWidth: 2
-            Layout.preferredHeight: 66
-            radius: 18
-            color: Theme.surface
-            clip: true
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 14
 
-            Sparkline {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: 34
-                maxValue: Math.max(256 * 1024, ...SystemStats.downHistory)
-                values: SystemStats.downHistory
-                color: Theme.text
-                opacity: 0.6
-            }
             RowLayout {
-                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
-                spacing: 6
-                Text { text: "Network"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold } }
-                Item { Layout.fillWidth: true }
-                Icon { name: "arrow_downward"; color: Theme.muted; font.pixelSize: Theme.fsBody }
-                Text { text: root.bytes(SystemStats.netDown) + "/s"; color: Theme.text; font { family: Theme.fontNum; pixelSize: Theme.fsBody } }
-                Icon { name: "arrow_upward"; color: Theme.muted; font.pixelSize: Theme.fsBody }
-                Text { text: root.bytes(SystemStats.netUp) + "/s"; color: Theme.text; font { family: Theme.fontNum; pixelSize: Theme.fsBody } }
+                Layout.fillWidth: true
+                spacing: 8
+                StatTile {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    dot: Theme.accent; label: "CPU"; value: root.pct(SystemStats.cpu)
+                    sub: SystemStats.cpuFreq > 0 ? SystemStats.cpuFreq.toFixed(1) + " GHz" : ""
+                }
+                StatTile {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    dot: Theme.text; label: "GPU"; value: root.pct(SystemStats.gpu)
+                    sub: SystemStats.gpuTemp > 0 ? Math.round(SystemStats.gpuTemp) + "°C" : ""
+                }
+                StatTile {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    dot: "#6b7280"; label: "Memory"; value: root.pct(SystemStats.mem)
+                    sub: root.bytes(SystemStats.memUsed) + " / " + root.bytes(SystemStats.memTotal)
+                }
             }
-        }
 
-        Rectangle {
-            readonly property var dev: UPower.displayDevice
-            readonly property real level: dev ? (dev.percentage <= 1 ? dev.percentage : dev.percentage / 100) : 0
-            visible: dev && dev.isPresent
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            Layout.preferredHeight: 66
-            radius: 18
-            color: Theme.surface
-
+            // Storage
             ColumnLayout {
-                anchors { fill: parent; margins: 12 }
+                Layout.fillWidth: true
                 spacing: 6
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Battery"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold } }
+                    Text { text: "Storage"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsBody } }
                     Item { Layout.fillWidth: true }
                     Text {
-                        text: root.pct(parent.parent.parent.level)
+                        text: root.bytes(SystemStats.diskUsed) + " / " + root.bytes(SystemStats.diskTotal)
                         color: Theme.text
-                        font { family: Theme.fontNum; pixelSize: Theme.fsBody }
+                        font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.Medium }
                     }
                 }
+                Row {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Repeater {
+                        model: 24
+                        Rectangle {
+                            required property int index
+                            width: (parent.width - 23 * 3) / 24
+                            height: 12
+                            radius: 3
+                            color: index < Math.round(SystemStats.disk * 24)
+                                ? (SystemStats.disk > 0.9 ? Theme.attention : Theme.accent) : Theme.track
+                        }
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                // Network
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 6
-                    radius: 3
-                    color: Theme.track
-                    Rectangle {
-                        width: parent.width * parent.parent.parent.level
-                        height: parent.height
-                        radius: 3
-                        color: parent.parent.parent.level < 0.2 && UPower.onBattery ? Theme.attention : Theme.accent
+                    Layout.preferredHeight: 66
+                    radius: 14
+                    color: Theme.surface
+                    ColumnLayout {
+                        anchors { fill: parent; margins: 12; topMargin: 10; bottomMargin: 10 }
+                        spacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text { text: "↓ " + root.bytes(SystemStats.netDown) + "/s"; color: Theme.text; font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.Medium } }
+                            Item { Layout.fillWidth: true }
+                            Text { text: "↑ " + root.bytes(SystemStats.netUp) + "/s"; color: Theme.muted; font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.Medium } }
+                        }
+                        Item {
+                            id: trace
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            readonly property int bars: 28
+                            readonly property real peak: Math.max(256 * 1024, ...SystemStats.downHistory)
+                            Row {
+                                anchors.fill: parent
+                                spacing: 2
+                                Repeater {
+                                    model: trace.bars
+                                    Item {
+                                        required property int index
+                                        readonly property var hist: SystemStats.downHistory
+                                        readonly property int k: hist.length - trace.bars + index
+                                        width: (parent.width - (trace.bars - 1) * 2) / trace.bars
+                                        height: parent.height
+                                        Rectangle {
+                                            anchors.bottom: parent.bottom
+                                            width: parent.width
+                                            height: Math.max(2, (parent.k >= 0 ? parent.hist[parent.k] / trace.peak : 0) * parent.height)
+                                            radius: 1
+                                            color: parent.index === trace.bars - 1 ? Theme.accent : "#4a4f59"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Battery
+                Rectangle {
+                    readonly property var dev: UPower.displayDevice
+                    readonly property real level: dev ? (dev.percentage <= 1 ? dev.percentage : dev.percentage / 100) : 0
+                    visible: dev && dev.isPresent
+                    Layout.preferredWidth: 92
+                    Layout.preferredHeight: 66
+                    radius: 14
+                    color: Theme.surface
+                    ColumnLayout {
+                        anchors { fill: parent; margins: 12; topMargin: 10; bottomMargin: 10 }
+                        Text { text: "Battery"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsCaption } }
+                        Text { text: root.pct(parent.parent.level); color: Theme.text; font { family: Theme.fontNum; pixelSize: 20; weight: Font.Medium } }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 4
+                            radius: 2
+                            color: Theme.track
+                            Rectangle {
+                                width: parent.width * parent.parent.parent.level
+                                height: parent.height
+                                radius: 2
+                                color: parent.parent.parent.level < 0.2 && UPower.onBattery ? Theme.attention : Theme.accent
+                            }
+                        }
                     }
                 }
             }

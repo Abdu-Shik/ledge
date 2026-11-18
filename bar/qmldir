@@ -45,3 +45,6 @@ IslandOverview 1.0 IslandOverview.qml
 IslandPerformance 1.0 IslandPerformance.qml
 IslandWallpapers 1.0 IslandWallpapers.qml
 Sparkline 1.0 Sparkline.qml
+RingGauge 1.0 RingGauge.qml
+StatTile 1.0 StatTile.qml
+IslandTabs 1.0 IslandTabs.qml

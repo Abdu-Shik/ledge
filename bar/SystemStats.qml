@@ -14,6 +14,7 @@ Singleton {
     // 0..1 usage, plus histories (oldest first) for the sparklines.
     property real cpu: 0
     property real gpu: 0
+    property real cpuFreq: 0      // GHz, 0 = unknown
     property real cpuTemp: 0      // °C, 0 = unknown
     property real gpuTemp: 0
     property real memUsed: 0      // bytes
@@ -86,6 +87,8 @@ Singleton {
         // GPU + temperatures
         const g = parseInt(gpuFile.text())
         if (!isNaN(g)) { gpu = g / 100; gpuHistory = _push(gpuHistory, gpu) }
+        const fq = parseInt(freqFile.text())
+        cpuFreq = isNaN(fq) ? 0 : fq / 1e6
         const ct = parseInt(cpuTempFile.text())
         cpuTemp = isNaN(ct) ? 0 : ct / 1000
         const gt = parseInt(gpuTempFile.text())
@@ -108,6 +111,7 @@ Singleton {
     FileView { id: memFile; path: "/proc/meminfo"; blockLoading: true; watchChanges: false }
     FileView { id: netFile; path: "/proc/net/dev"; blockLoading: true; watchChanges: false }
     FileView { id: gpuFile; path: root.gpuBusyPath; blockLoading: true; watchChanges: false }
+    FileView { id: freqFile; path: "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"; blockLoading: true; watchChanges: false; printErrors: false }
     FileView { id: cpuTempFile; path: root.cpuTempPath; blockLoading: true; watchChanges: false }
     FileView { id: gpuTempFile; path: root.gpuTempPath; blockLoading: true; watchChanges: false }
 
