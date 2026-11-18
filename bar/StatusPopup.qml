@@ -186,24 +186,59 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
 
-        Rectangle {
-            Layout.preferredHeight: 36
-            Layout.preferredWidth: backRow.implicitWidth + 20
-            radius: 18
-            color: backHover.hovered ? Theme.surface2 : Theme.surface
-            RowLayout {
-                id: backRow
-                anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
-                spacing: 4
-                Icon { name: "chevron_left"; font.pixelSize: Theme.fsIcon }
-                Text {
-                    text: Popups.detail === "wifi" ? "Wi-Fi" : "Bluetooth"
-                    color: Theme.text
-                    font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Rectangle {
+                Layout.preferredHeight: 36
+                Layout.preferredWidth: backRow.implicitWidth + 20
+                radius: 18
+                color: backHover.hovered ? Theme.surface2 : Theme.surface
+                RowLayout {
+                    id: backRow
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
+                    spacing: 4
+                    Icon { name: "chevron_left"; font.pixelSize: Theme.fsIcon }
+                    Text {
+                        text: Popups.detail === "wifi" ? "Wi-Fi" : "Bluetooth"
+                        color: Theme.text
+                        font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
+                    }
+                }
+                HoverHandler { id: backHover }
+                TapHandler { onTapped: Popups.detail = "" }
+            }
+
+            Item { Layout.fillWidth: true }
+
+            // On/off switch for the radio
+            Rectangle {
+                id: sw
+                readonly property bool isWifi: Popups.detail === "wifi"
+                readonly property bool on: isWifi ? Networking.wifiEnabled : (Bluetooth.defaultAdapter?.enabled ?? false)
+                enabled: isWifi || Bluetooth.defaultAdapter !== null
+                opacity: enabled ? 1 : 0.4
+                Layout.preferredWidth: 44
+                Layout.preferredHeight: 26
+                radius: 13
+                color: on ? Theme.accent : Theme.track
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Rectangle {
+                    width: 20; height: 20; radius: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: sw.on ? parent.width - width - 3 : 3
+                    color: sw.on ? Theme.accentInk : Theme.text
+                    Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                }
+                TapHandler {
+                    onTapped: {
+                        if (sw.isWifi) Networking.wifiEnabled = !Networking.wifiEnabled
+                        else Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled
+                    }
                 }
             }
-            HoverHandler { id: backHover }
-            TapHandler { onTapped: Popups.detail = "" }
         }
 
         Rectangle {
