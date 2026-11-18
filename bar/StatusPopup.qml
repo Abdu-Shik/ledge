@@ -37,7 +37,7 @@ ColumnLayout {
         RowLayout {
             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
             spacing: 10
-            Icon { name: t.icon; color: t.on ? "#0b120c" : Theme.text; font.pixelSize: 20 }
+            Icon { name: t.icon; color: t.on ? Theme.onAccent : Theme.text; font.pixelSize: Theme.fsIcon }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
@@ -45,15 +45,15 @@ ColumnLayout {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: t.title
-                    color: t.on ? "#0b120c" : Theme.text
-                    font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+                    color: t.on ? Theme.onAccent : Theme.text
+                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                 }
                 Text {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: t.subtitle
-                    color: t.on ? "#2a3a2b" : Theme.muted
-                    font { family: Theme.font; pixelSize: 12 }
+                    color: t.on ? Theme.onAccentMuted : Theme.muted
+                    font { family: Theme.font; pixelSize: Theme.fsBody }
                 }
             }
         }
@@ -160,7 +160,7 @@ ColumnLayout {
                     Layout.preferredHeight: 28
                     Layout.preferredWidth: Math.min(deviceLabel.implicitWidth + 36, 150)
                     radius: 8
-                    color: "#2a2d33"
+                    color: Theme.surface3
                     RowLayout {
                         anchors { fill: parent; leftMargin: 8; rightMargin: 4 }
                         spacing: 2
@@ -170,12 +170,12 @@ ColumnLayout {
                             elide: Text.ElideRight
                             text: root.deviceName(root.sink)
                             color: Theme.text
-                            font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
                         }
                         Icon {
                             name: root.devicesOpen ? "expand_less" : "expand_more"
                             color: Theme.muted
-                            font.pixelSize: 16
+                            font.pixelSize: Theme.fsTitle
                         }
                     }
                     TapHandler { onTapped: root.devicesOpen = !root.devicesOpen }
@@ -214,7 +214,7 @@ ColumnLayout {
                             text: root.deviceName(parent.parent.modelData)
                             elide: Text.ElideRight
                             color: parent.parent.current ? Theme.accent : Theme.text
-                            font { family: Theme.font; pixelSize: 13 }
+                            font { family: Theme.font; pixelSize: Theme.fsLabel }
                         }
                     }
                 }
@@ -237,7 +237,7 @@ ColumnLayout {
                     horizontalAlignment: Text.AlignRight
                     text: "Built-in"
                     color: Theme.muted
-                    font { family: Theme.font; pixelSize: 12 }
+                    font { family: Theme.font; pixelSize: Theme.fsBody }
                 }
             }
         }
@@ -267,7 +267,7 @@ ColumnLayout {
                 return parts.join(" · ")
             }
             color: Theme.muted
-            font { family: Theme.font; pixelSize: 12 }
+            font { family: Theme.font; pixelSize: Theme.fsBody }
         }
         SessionButton { icon: "lock"; label: "Lock"; onActivated: Session.lock() }
         SessionButton { icon: "power_settings_new"; label: "Power menu"; onActivated: root.powerOpen = !root.powerOpen }
@@ -282,7 +282,7 @@ ColumnLayout {
             Layout.fillWidth: true
             text: Session.dev ? "dev: actions only logged" : ""
             color: Theme.attention
-            font { family: Theme.font; pixelSize: 11 }
+            font { family: Theme.font; pixelSize: Theme.fsCaption }
         }
         SessionButton { icon: "bedtime"; label: "Suspend"; confirm: true; onActivated: Session.suspend() }
         SessionButton { icon: "restart_alt"; label: "Restart"; confirm: true; onActivated: Session.reboot() }

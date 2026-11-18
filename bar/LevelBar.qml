@@ -10,7 +10,7 @@ Rectangle {
 
     Layout.preferredHeight: 8
     radius: 4
-    color: "#2f3238"
+    color: Theme.track
 
     Rectangle {
         width: parent.width * Math.max(0, Math.min(1, sl.value))

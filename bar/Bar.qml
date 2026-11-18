@@ -77,7 +77,7 @@ Scope {
                     Layout.alignment: Qt.AlignVCenter
                     text: left.shown ? "Workspaces · " + (Hyprland.focusedMonitor?.name ?? "") : (Hyprland.focusedWorkspace?.id ?? "")
                     color: Theme.muted
-                    font { family: Theme.fontNum; pixelSize: 12; weight: Font.DemiBold }
+                    font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
             }
             popup: WorkspacesPopup {}
@@ -118,7 +118,7 @@ Scope {
                     anchors.centerIn: parent
                     text: island.shown ? "Today" : Qt.formatDateTime(clock.date, "HH:mm")
                     color: Theme.text
-                    font { family: Theme.fontNum; pixelSize: 14; weight: Font.DemiBold; letterSpacing: 0.3 }
+                    font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
                 }
                 // Decorative level bars, as in the design.
                 Row {
@@ -180,7 +180,7 @@ Scope {
                         readonly property real p: UPower.displayDevice?.percentage ?? 0
                         text: Math.round(p <= 1 ? p * 100 : p)
                         color: Theme.text
-                        font { family: Theme.fontNum; pixelSize: 12; weight: Font.DemiBold }
+                        font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                     }
                 }
             }

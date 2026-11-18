@@ -77,7 +77,7 @@ PanelWindow {
         radius: 18
         color: Theme.surface
         border.width: 1
-        border.color: "#2c313b"
+        border.color: Theme.border
         opacity: win.shown ? 1 : 0
         clip: true
         focus: true
@@ -93,7 +93,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 220
                 Layout.fillHeight: true
-                color: "#101214"
+                color: Theme.surface
                 topLeftRadius: 18
                 bottomLeftRadius: 18
 
@@ -105,18 +105,18 @@ PanelWindow {
                         Layout.bottomMargin: 12
                         text: "Settings"
                         color: Theme.text
-                        font { family: Theme.fontNum; pixelSize: 16; weight: Font.DemiBold }
+                        font { family: Theme.fontNum; pixelSize: Theme.fsTitle; weight: Font.DemiBold }
                     }
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 40
                         radius: 10
-                        color: "#23272f"
+                        color: Theme.surface3
                         Text {
                             anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 12 }
                             text: "Displays"
                             color: Theme.text
-                            font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+                            font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                         }
                     }
                     Item { Layout.fillHeight: true }
@@ -135,7 +135,7 @@ PanelWindow {
                 Text {
                     text: "Displays"
                     color: Theme.text
-                    font { family: Theme.fontNum; pixelSize: 22; weight: Font.DemiBold }
+                    font { family: Theme.fontNum; pixelSize: Theme.fsHeading; weight: Font.DemiBold }
                 }
 
                 // Mode
@@ -143,7 +143,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 48
                     radius: 12
-                    color: "#1e222a"
+                    color: Theme.surface2
                     RowLayout {
                         anchors { fill: parent; margins: 4 }
                         spacing: 4
@@ -156,12 +156,12 @@ PanelWindow {
                                 Layout.preferredWidth: 1
                                 Layout.fillHeight: true
                                 radius: 9
-                                color: on ? "#2f3540" : "transparent"
+                                color: on ? Theme.track : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.label
                                     color: parent.on ? Theme.text : Theme.muted
-                                    font { family: Theme.font; pixelSize: 13; weight: parent.on ? Font.DemiBold : Font.Medium }
+                                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: parent.on ? Font.DemiBold : Font.Medium }
                                 }
                                 TapHandler { onTapped: Displays.setMode(modelData.id) }
                             }
@@ -175,9 +175,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 260
                     radius: 14
-                    color: "#121418"
+                    color: Theme.surface
                     border.width: 1
-                    border.color: "#262a32"
+                    border.color: Theme.border
                     clip: true
 
                     // Fit all screens (logical size) into the canvas.
@@ -205,9 +205,9 @@ PanelWindow {
                             width: modelData.w * canvas.f
                             height: modelData.h * canvas.f
                             radius: 10
-                            color: c.disabled ? "#15181d" : "#232833"
+                            color: c.disabled ? Theme.surface : Theme.surface3
                             border.width: 2
-                            border.color: sel ? Theme.accent : "#3a404c"
+                            border.color: sel ? Theme.accent : Theme.dim
                             opacity: c.disabled ? 0.6 : 1
 
                             Binding on x { when: !drag.drag.active; value: canvas.ox + (modelData.x - canvas.minX) * canvas.f }
@@ -220,14 +220,14 @@ PanelWindow {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: mon.c.name
                                     color: Theme.text
-                                    font { family: Theme.fontNum; pixelSize: 13; weight: Font.DemiBold }
+                                    font { family: Theme.fontNum; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                                 }
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: mon.c.disabled ? "Off" : (mon.c.mirror !== "" ? "Mirroring " + mon.c.mirror
                                         : mon.c.w + "×" + mon.c.h + " · " + win.hzLabel(mon.c.hz) + " · ×" + mon.c.scale)
                                     color: Theme.muted
-                                    font { family: Theme.font; pixelSize: 11 }
+                                    font { family: Theme.font; pixelSize: Theme.fsCaption }
                                 }
                             }
 
@@ -260,7 +260,7 @@ PanelWindow {
                         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 14; bottomMargin: 10 }
                         text: win.modeHints[Displays.mode] ?? ""
                         color: Theme.muted
-                        font { family: Theme.font; pixelSize: 12 }
+                        font { family: Theme.font; pixelSize: Theme.fsBody }
                     }
                 }
 
@@ -277,12 +277,12 @@ PanelWindow {
                         Text {
                             text: win.cfg?.name ?? ""
                             color: Theme.text
-                            font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold }
+                            font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
                         }
                         Text {
                             text: (win.cfg?.builtin ? "Built-in" : "External") + (win.cfg?.desc ? " · " + win.cfg.desc : "")
                             color: Theme.muted
-                            font { family: Theme.font; pixelSize: 12 }
+                            font { family: Theme.font; pixelSize: Theme.fsBody }
                         }
                     }
 
@@ -341,27 +341,27 @@ PanelWindow {
                                 Layout.preferredWidth: 1
                                 Layout.preferredHeight: 48
                                 radius: 12
-                                color: "#1e222a"
+                                color: Theme.surface2
                                 RowLayout {
                                     anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
                                     Text {
                                         Layout.fillWidth: true
                                         text: modelData.label
                                         color: Theme.text
-                                        font { family: Theme.font; pixelSize: 13; weight: Font.Medium }
+                                        font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium }
                                     }
                                     Rectangle {
                                         Layout.preferredWidth: 36
                                         Layout.preferredHeight: 20
                                         radius: 10
-                                        color: parent.parent.on ? Theme.accent : "#3a404c"
+                                        color: parent.parent.on ? Theme.accent : Theme.dim
                                         Rectangle {
                                             y: 2
                                             x: parent.parent.parent.on ? parent.width - width - 2 : 2
                                             width: 16
                                             height: 16
                                             radius: 8
-                                            color: parent.parent.parent.on ? Theme.bg : "#c7ccd4"
+                                            color: parent.parent.parent.on ? Theme.bg : Theme.textSoft
                                             Behavior on x { NumberAnimation { duration: 120 } }
                                         }
                                     }
@@ -377,7 +377,7 @@ PanelWindow {
                         wrapMode: Text.Wrap
                         text: "Changes last until Hyprland restarts; they are not saved to your config."
                         color: Theme.muted
-                        font { family: Theme.font; pixelSize: 12 }
+                        font { family: Theme.font; pixelSize: Theme.fsBody }
                     }
                 }
 
@@ -394,8 +394,8 @@ PanelWindow {
                         radius: 10
                         color: "transparent"
                         border.width: 1
-                        border.color: "#2c313b"
-                        Text { anchors.centerIn: parent; text: "Reset"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+                        border.color: Theme.border
+                        Text { anchors.centerIn: parent; text: "Reset"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium } }
                         TapHandler { onTapped: Displays.load() }
                     }
                     Rectangle {
@@ -403,7 +403,7 @@ PanelWindow {
                         Layout.preferredWidth: 84
                         radius: 10
                         color: Theme.accent
-                        Text { anchors.centerIn: parent; text: "Apply"; color: "#0b120c"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+                        Text { anchors.centerIn: parent; text: "Apply"; color: Theme.onAccent; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold } }
                         TapHandler { onTapped: Displays.apply() }
                     }
                 }
@@ -422,9 +422,9 @@ PanelWindow {
                 width: 420
                 height: dialogCol.implicitHeight + 48
                 radius: 18
-                color: "#1e222a"
+                color: Theme.surface2
                 border.width: 1
-                border.color: "#2c313b"
+                border.color: Theme.border
 
                 ColumnLayout {
                     id: dialogCol
@@ -433,7 +433,7 @@ PanelWindow {
                     Text {
                         text: "Keep these display settings?"
                         color: Theme.text
-                        font { family: Theme.fontNum; pixelSize: 18; weight: Font.DemiBold }
+                        font { family: Theme.fontNum; pixelSize: Theme.fsTitle; weight: Font.DemiBold }
                     }
                     Text {
                         Layout.fillWidth: true
@@ -441,14 +441,14 @@ PanelWindow {
                         textFormat: Text.RichText
                         text: "Reverting to the previous settings in <b><font color='" + Theme.accent + "'>" + Displays.countdown
                               + " s</font></b>. If the screen went black, wait — nothing to press."
-                        color: "#c7ccd4"
-                        font { family: Theme.font; pixelSize: 13 }
+                        color: Theme.textSoft
+                        font { family: Theme.font; pixelSize: Theme.fsLabel }
                     }
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 4
                         radius: 2
-                        color: "#2f3540"
+                        color: Theme.track
                         Rectangle {
                             width: parent.width * Displays.countdown / Displays.revertSeconds
                             height: parent.height
@@ -467,8 +467,8 @@ PanelWindow {
                             radius: 10
                             color: "transparent"
                             border.width: 1
-                            border.color: "#2c313b"
-                            Text { anchors.centerIn: parent; text: "Revert"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+                            border.color: Theme.border
+                            Text { anchors.centerIn: parent; text: "Revert"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium } }
                             TapHandler { onTapped: Displays.revert() }
                         }
                         Rectangle {
@@ -476,7 +476,7 @@ PanelWindow {
                             Layout.preferredWidth: 120
                             radius: 10
                             color: Theme.accent
-                            Text { anchors.centerIn: parent; text: "Keep changes"; color: "#0b120c"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+                            Text { anchors.centerIn: parent; text: "Keep changes"; color: Theme.onAccent; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold } }
                             TapHandler { onTapped: Displays.keep() }
                         }
                     }

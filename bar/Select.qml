@@ -20,7 +20,7 @@ ColumnLayout {
     Text {
         text: sel.label
         color: Theme.muted
-        font { family: Theme.font; pixelSize: 12 }
+        font { family: Theme.font; pixelSize: Theme.fsBody }
     }
 
     Item {
@@ -31,9 +31,9 @@ ColumnLayout {
             id: button
             anchors.fill: parent
             radius: 10
-            color: "#1e222a"
+            color: Theme.surface2
             border.width: 1
-            border.color: sel.open ? Theme.accent : "#2c313b"
+            border.color: sel.open ? Theme.accent : Theme.border
 
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 8 }
@@ -42,9 +42,9 @@ ColumnLayout {
                     elide: Text.ElideRight
                     text: sel.index >= 0 && sel.index < sel.options.length ? sel.options[sel.index] : "—"
                     color: Theme.text
-                    font { family: Theme.font; pixelSize: 13; weight: Font.Medium }
+                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium }
                 }
-                Icon { name: sel.open ? "expand_less" : "expand_more"; color: Theme.muted; font.pixelSize: 18 }
+                Icon { name: sel.open ? "expand_less" : "expand_more"; color: Theme.muted; font.pixelSize: Theme.fsTitle }
             }
             TapHandler { onTapped: sel.open = !sel.open }
         }
@@ -55,9 +55,9 @@ ColumnLayout {
             width: parent.width
             height: Math.min(sel.options.length, 6) * 34 + 8
             radius: 10
-            color: "#23272f"
+            color: Theme.surface3
             border.width: 1
-            border.color: "#2c313b"
+            border.color: Theme.border
 
             ListView {
                 anchors { fill: parent; margins: 4 }
@@ -76,7 +76,7 @@ ColumnLayout {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
                         text: modelData
                         color: index === sel.index ? Theme.accent : Theme.text
-                        font { family: Theme.font; pixelSize: 13; weight: index === sel.index ? Font.DemiBold : Font.Medium }
+                        font { family: Theme.font; pixelSize: Theme.fsLabel; weight: index === sel.index ? Font.DemiBold : Font.Medium }
                     }
                     TapHandler {
                         onTapped: { sel.open = false; sel.picked(index) }

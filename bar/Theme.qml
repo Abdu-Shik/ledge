@@ -10,6 +10,17 @@ Singleton {
     readonly property color dim: "#3a3d44"
     readonly property color accent: "#a7d9a1"
     readonly property color attention: "#f2a65a"
+    readonly property color surface2: "#1e222a"
+    readonly property color surface3: "#23272f"
+    readonly property color border: "#2c313b"
+    readonly property color track: "#2f3238"
+    readonly property color textSoft: "#d5d9de"
+    readonly property color onAccent: "#0b120c"
+    readonly property color onAccentMuted: "#2a3a2b"
+    readonly property color onAttention: "#2b1a08"
+    readonly property color attentionText: "#f6c08c"
+    readonly property color attentionSurface: "#2b2118"
+    readonly property color error: "#f6a6a0"
 
     readonly property int barHeight: 34
     readonly property int radius: 20
@@ -25,4 +36,16 @@ Singleton {
 
     readonly property string font: "Inter"
     readonly property string fontNum: "Space Grotesk"
+    readonly property string fontMono: "JetBrains Mono"
+
+    // Type scale (px).
+    readonly property int fsCaption: 11
+    readonly property int fsBody: 12
+    readonly property int fsLabel: 13
+    readonly property int fsLead: 14
+    readonly property int fsTitle: 16
+    readonly property int fsIcon: 20
+    readonly property int fsHeading: 22
+    readonly property int fsDisplay: 44
+    readonly property int fsClock: 132
 }

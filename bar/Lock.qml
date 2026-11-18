@@ -147,15 +147,15 @@ Scope {
                         Layout.alignment: Qt.AlignHCenter
                         text: Qt.formatDateTime(clock.date, "HH:mm")
                         color: Theme.text
-                        font { family: Theme.fontNum; pixelSize: 132; weight: Font.Medium; letterSpacing: -4 }
+                        font { family: Theme.fontNum; pixelSize: Theme.fsClock; weight: Font.Medium; letterSpacing: -4 }
                         lineHeight: 1
                         lineHeightMode: Text.ProportionalHeight
                     }
                     Text {
                         Layout.alignment: Qt.AlignHCenter
                         text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
-                        color: "#c7ccd4"
-                        font { family: Theme.font; pixelSize: 18; weight: Font.Medium }
+                        color: Theme.textSoft
+                        font { family: Theme.font; pixelSize: Theme.fsTitle; weight: Font.Medium }
                     }
                 }
 
@@ -169,19 +169,19 @@ Scope {
                         Layout.preferredWidth: 72
                         Layout.preferredHeight: 72
                         radius: 36
-                        color: "#23272f"
+                        color: Theme.surface3
                         Text {
                             anchors.centerIn: parent
                             text: root.user.slice(0, 1).toUpperCase()
                             color: Theme.text
-                            font { family: Theme.fontNum; pixelSize: 26; weight: Font.DemiBold }
+                            font { family: Theme.fontNum; pixelSize: Theme.fsHeading; weight: Font.DemiBold }
                         }
                     }
                     Text {
                         Layout.alignment: Qt.AlignHCenter
                         text: root.user
                         color: Theme.text
-                        font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold }
+                        font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
                     }
 
                     Rectangle {
@@ -207,7 +207,7 @@ Scope {
                                 color: Theme.text
                                 enabled: !pam.busy && root.waitLeft === 0
                                 clip: true
-                                font { family: Theme.font; pixelSize: 16; weight: Font.Medium; letterSpacing: 3 }
+                                font { family: Theme.font; pixelSize: Theme.fsTitle; weight: Font.Medium; letterSpacing: 3 }
                                 onAccepted: { pam.submit(text); text = "" }
                                 onTextChanged: if (text !== "" && root.waitLeft === 0) pam.error = ""
 
@@ -215,7 +215,7 @@ Scope {
                                     visible: field.text === ""
                                     text: "Password"
                                     color: Theme.muted
-                                    font { family: Theme.font; pixelSize: 16; weight: Font.Medium }
+                                    font { family: Theme.font; pixelSize: Theme.fsTitle; weight: Font.Medium }
                                 }
                             }
 
@@ -227,8 +227,8 @@ Scope {
                                 Icon {
                                     anchors.centerIn: parent
                                     name: "arrow_forward"
-                                    color: "#0b120c"
-                                    font.pixelSize: 20
+                                    color: Theme.onAccent
+                                    font.pixelSize: Theme.fsIcon
                                 }
                                 TapHandler { onTapped: { pam.submit(field.text); field.text = "" } }
                             }
@@ -239,8 +239,8 @@ Scope {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.preferredHeight: 18
                         text: surface.statusText
-                        color: surface.statusIsError ? "#f6a6a0" : Theme.muted
-                        font { family: Theme.font; pixelSize: 13 }
+                        color: surface.statusIsError ? Theme.error : Theme.muted
+                        font { family: Theme.font; pixelSize: Theme.fsLabel }
                     }
                 }
 
@@ -252,12 +252,12 @@ Scope {
                     RowLayout {
                         visible: UPower.displayDevice?.isPresent ?? false
                         spacing: 6
-                        Icon { name: UPower.onBattery ? "battery_5_bar" : "battery_charging_full"; color: "#c7ccd4" }
+                        Icon { name: UPower.onBattery ? "battery_5_bar" : "battery_charging_full"; color: Theme.textSoft }
                         Text {
                             readonly property real p: UPower.displayDevice?.percentage ?? 0
                             text: Math.round(p <= 1 ? p * 100 : p) + "%"
-                            color: "#c7ccd4"
-                            font { family: Theme.font; pixelSize: 13 }
+                            color: Theme.textSoft
+                            font { family: Theme.font; pixelSize: Theme.fsLabel }
                         }
                     }
                     Rectangle {
@@ -270,15 +270,15 @@ Scope {
                             id: badge
                             anchors.centerIn: parent
                             text: root.layoutBadge
-                            color: "#c7ccd4"
-                            font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+                            color: Theme.textSoft
+                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                         }
                     }
                     Text {
                         visible: Notifs.count > 0
                         text: Notifs.count + (Notifs.count === 1 ? " notification" : " notifications") + " hidden"
                         color: Theme.muted
-                        font { family: Theme.font; pixelSize: 13 }
+                        font { family: Theme.font; pixelSize: Theme.fsLabel }
                     }
                 }
 

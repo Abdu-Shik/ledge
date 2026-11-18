@@ -63,7 +63,7 @@ GridLayout {
                     Rectangle {
                         anchors.fill: parent
                         radius: 9
-                        color: "#0d1410"
+                        color: Theme.onAccent
                         clip: true
                         opacity: card.windows.length === 0 ? 0.5 : 1
 
@@ -99,7 +99,7 @@ GridLayout {
                     elide: Text.ElideRight
                     text: card.wsId + " · " + (card.windows.length === 0 ? "empty" : card.apps)
                     color: card.windows.length === 0 ? Theme.muted : Theme.text
-                    font { family: Theme.font; pixelSize: 12; weight: card.active ? Font.DemiBold : Font.Medium }
+                    font { family: Theme.font; pixelSize: Theme.fsBody; weight: card.active ? Font.DemiBold : Font.Medium }
                 }
             }
 
@@ -119,7 +119,7 @@ GridLayout {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                strokeColor: padHover.hovered ? Theme.muted : "#3a3d44"
+                strokeColor: padHover.hovered ? Theme.muted : Theme.dim
                 strokeWidth: 2
                 fillColor: "transparent"
                 strokeStyle: ShapePath.DashLine
@@ -146,14 +146,14 @@ GridLayout {
                     anchors.centerIn: parent
                     text: "+"
                     color: Theme.muted
-                    font { family: Theme.font; pixelSize: 22; weight: Font.Medium }
+                    font { family: Theme.font; pixelSize: Theme.fsHeading; weight: Font.Medium }
                 }
             }
             Text {
                 Layout.fillWidth: true
                 text: "Scratchpad"
                 color: Theme.muted
-                font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+                font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
             }
         }
 

@@ -21,14 +21,14 @@ Rectangle {
     Row {
         anchors.centerIn: parent
         spacing: 6
-        Icon { name: pb.icon; color: pb.armed ? "#2b1a08" : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+        Icon { name: pb.icon; color: pb.armed ? Theme.onAttention : Theme.text; anchors.verticalCenter: parent.verticalCenter }
         Text {
             id: armedText
             visible: pb.armed
             text: "Confirm"
-            color: "#2b1a08"
+            color: Theme.onAttention
             anchors.verticalCenter: parent.verticalCenter
-            font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
         }
     }
     Timer { id: reset; interval: 3000; onTriggered: pb.armed = false }

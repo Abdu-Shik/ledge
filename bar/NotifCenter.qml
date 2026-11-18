@@ -97,7 +97,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: "Notifications"
                     color: Theme.text
-                    font { family: Theme.fontNum; pixelSize: 16; weight: Font.DemiBold }
+                    font { family: Theme.fontNum; pixelSize: Theme.fsTitle; weight: Font.DemiBold }
                 }
                 Item {
                     Layout.preferredHeight: 30
@@ -108,7 +108,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "Clear all"
                         color: Theme.accent
-                        font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+                        font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
                     }
                     TapHandler { enabled: Notifs.count > 0; onTapped: Notifs.clearAll() }
                 }
@@ -127,7 +127,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: "Do not disturb"
                         color: Theme.text
-                        font { family: Theme.font; pixelSize: 13; weight: Font.Medium }
+                        font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium }
                     }
                     Rectangle {
                         Layout.preferredWidth: 36
@@ -141,7 +141,7 @@ PanelWindow {
                             width: 16
                             height: 16
                             radius: 8
-                            color: Notifs.dnd ? Theme.bg : "#d5d9de"
+                            color: Notifs.dnd ? Theme.bg : Theme.textSoft
                             Behavior on x { NumberAnimation { duration: 120 } }
                         }
                     }
@@ -194,20 +194,20 @@ PanelWindow {
                                         elide: Text.ElideRight
                                         text: card.n.appName
                                         color: Theme.muted
-                                        font { family: Theme.font; pixelSize: 12 }
+                                        font { family: Theme.font; pixelSize: Theme.fsBody }
                                     }
                                     Text {
                                         visible: !cardHover.hovered
                                         text: Notifs.ago(card.n, clock.date.getTime())
                                         color: Theme.muted
-                                        font { family: Theme.font; pixelSize: 11 }
+                                        font { family: Theme.font; pixelSize: Theme.fsCaption }
                                     }
                                     // Dismiss replaces the time while hovering.
                                     Icon {
                                         visible: cardHover.hovered
                                         name: "close"
                                         color: Theme.muted
-                                        font.pixelSize: 15
+                                        font.pixelSize: Theme.fsLead
                                         TapHandler { onTapped: card.n.dismiss() }
                                     }
                                 }
@@ -216,7 +216,7 @@ PanelWindow {
                                     elide: Text.ElideRight
                                     text: card.n.summary
                                     color: Theme.text
-                                    font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+                                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                                 }
                                 Text {
                                     Layout.fillWidth: true
@@ -226,8 +226,8 @@ PanelWindow {
                                     wrapMode: Text.Wrap
                                     maximumLineCount: 4
                                     elide: Text.ElideRight
-                                    color: "#d5d9de"
-                                    font { family: Theme.font; pixelSize: 12 }
+                                    color: Theme.textSoft
+                                    font { family: Theme.font; pixelSize: Theme.fsBody }
                                 }
                                 RowLayout {
                                     Layout.topMargin: 4
@@ -246,7 +246,7 @@ PanelWindow {
                                                 anchors.centerIn: parent
                                                 text: parent.modelData.text
                                                 color: Theme.text
-                                                font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+                                                font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
                                             }
                                             TapHandler { onTapped: parent.modelData.invoke() }
                                         }
@@ -262,7 +262,7 @@ PanelWindow {
                     visible: win.items.length === 0
                     text: "No notifications"
                     color: Theme.muted
-                    font { family: Theme.font; pixelSize: 13 }
+                    font { family: Theme.font; pixelSize: Theme.fsLabel }
                 }
             }
         }

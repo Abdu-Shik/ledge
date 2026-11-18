@@ -24,14 +24,14 @@ ColumnLayout {
             Text {
                 text: Qt.formatDateTime(clock.date, "HH:mm")
                 color: Theme.text
-                font { family: Theme.fontNum; pixelSize: 46; weight: Font.Medium; letterSpacing: -1 }
+                font { family: Theme.fontNum; pixelSize: Theme.fsDisplay; weight: Font.Medium; letterSpacing: -1 }
                 lineHeight: 1
                 lineHeightMode: Text.ProportionalHeight
             }
             Text {
                 text: Qt.formatDate(clock.date, "dddd, d MMMM")
                 color: Theme.muted
-                font { family: Theme.font; pixelSize: 13 }
+                font { family: Theme.font; pixelSize: Theme.fsLabel }
             }
 
             GridLayout {
@@ -59,7 +59,7 @@ ColumnLayout {
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData
                         color: Theme.muted
-                        font { family: Theme.fontNum; pixelSize: 11; weight: Font.Medium }
+                        font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.Medium }
                     }
                 }
                 Repeater {
@@ -77,8 +77,8 @@ ColumnLayout {
                         Text {
                             anchors.centerIn: parent
                             text: parent.day.getDate()
-                            color: parent.today ? "#0b120c" : Theme.muted
-                            font { family: Theme.fontNum; pixelSize: 11; weight: parent.today ? Font.DemiBold : Font.Medium }
+                            color: parent.today ? Theme.onAccent : Theme.muted
+                            font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: parent.today ? Font.DemiBold : Font.Medium }
                         }
                     }
                 }
@@ -118,14 +118,14 @@ ColumnLayout {
                         Layout.preferredWidth: 44
                         Layout.preferredHeight: 44
                         radius: 10
-                        color: "#2a2d33"
+                        color: Theme.surface3
                         clip: true
                         Text {
                             anchors.centerIn: parent
                             visible: art.status !== Image.Ready
                             text: "Art"
                             color: Theme.muted
-                            font { family: Theme.font; pixelSize: 11 }
+                            font { family: Theme.font; pixelSize: Theme.fsCaption }
                         }
                         Image {
                             id: art
@@ -142,14 +142,14 @@ ColumnLayout {
                             elide: Text.ElideRight
                             text: media.player ? (media.player.trackTitle || "Unknown track") : "Nothing playing"
                             color: Theme.text
-                            font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+                            font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                         }
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: media.player?.trackArtist ?? ""
                             color: Theme.muted
-                            font { family: Theme.font; pixelSize: 12 }
+                            font { family: Theme.font; pixelSize: Theme.fsBody }
                         }
                     }
                 }
@@ -158,7 +158,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 4
                     radius: 2
-                    color: "#2f3238"
+                    color: Theme.track
                     Rectangle {
                         width: parent.width * media.progress
                         height: parent.height
@@ -189,8 +189,8 @@ ColumnLayout {
                             anchors.centerIn: parent
                             name: media.player?.isPlaying ? "pause" : "play_arrow"
                             filled: true
-                            color: "#000000"
-                            font.pixelSize: 18
+                            color: Theme.bg
+                            font.pixelSize: Theme.fsTitle
                         }
                         TapHandler { enabled: media.player?.canTogglePlaying ?? false; onTapped: media.player.togglePlaying() }
                     }
@@ -213,7 +213,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: 50
         radius: 14
-        color: "#2b2118"
+        color: Theme.attentionSurface
 
         RowLayout {
             anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
@@ -223,8 +223,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: Share.app + " is sharing " + Share.target
-                color: "#f6c08c"
-                font { family: Theme.font; pixelSize: 13 }
+                color: Theme.attentionText
+                font { family: Theme.font; pixelSize: Theme.fsLabel }
             }
             Rectangle {
                 Layout.preferredHeight: 30
@@ -235,8 +235,8 @@ ColumnLayout {
                     id: stopLabel
                     anchors.centerIn: parent
                     text: "Stop"
-                    color: "#2b1a08"
-                    font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+                    color: Theme.onAttention
+                    font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
                 TapHandler { onTapped: Share.stop() }
             }
@@ -267,7 +267,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                     text: latest.n?.summary ?? ""
                     color: Theme.text
-                    font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                 }
                 Text {
                     Layout.fillWidth: true
@@ -275,13 +275,13 @@ ColumnLayout {
                     text: latest.n ? latest.n.appName + (latest.n.body ? " · " + latest.n.body : "") : ""
                     textFormat: Text.PlainText
                     color: Theme.muted
-                    font { family: Theme.font; pixelSize: 12 }
+                    font { family: Theme.font; pixelSize: Theme.fsBody }
                 }
             }
             Text {
                 text: latest.n ? Notifs.ago(latest.n, clock.date.getTime()) : ""
                 color: Theme.muted
-                font { family: Theme.font; pixelSize: 11 }
+                font { family: Theme.font; pixelSize: Theme.fsCaption }
             }
         }
     }

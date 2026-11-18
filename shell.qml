@@ -69,11 +69,4 @@ ShellRoot {
         function volume(): void { Osd.showVolume() }
         function brightness(): void { Osd.showBrightness() }
     }
-
-    // qs ipc call notifs clear | dnd true|false
-    IpcHandler {
-        target: "notifs"
-        function clear(): void { Notifs.clearAll() }
-        function dnd(on: bool): void { Notifs.dnd = on }
-    }
 }

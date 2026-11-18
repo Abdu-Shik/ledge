@@ -107,7 +107,7 @@ PanelWindow {
                             Layout.preferredWidth: 44
                             Layout.preferredHeight: 44
                             radius: 12
-                            color: appHover.hovered ? "#262a30" : "#1d2024"
+                            color: appHover.hovered ? Theme.surface2 : Theme.surface2
                             Behavior on color { ColorAnimation { duration: 100 } }
 
                             IconImage {

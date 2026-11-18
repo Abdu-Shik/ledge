@@ -81,12 +81,12 @@ PanelWindow {
                                 elide: Text.ElideRight
                                 text: toast.n.appName
                                 color: Theme.muted
-                                font { family: Theme.font; pixelSize: 11 }
+                                font { family: Theme.font; pixelSize: Theme.fsCaption }
                             }
                             Icon {
                                 name: "close"
                                 color: Theme.muted
-                                font.pixelSize: 16
+                                font.pixelSize: Theme.fsTitle
                                 TapHandler { onTapped: toast.n.dismiss() }
                             }
                         }
@@ -95,7 +95,7 @@ PanelWindow {
                             elide: Text.ElideRight
                             text: toast.n.summary
                             color: Theme.text
-                            font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+                            font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                         }
                         Text {
                             Layout.fillWidth: true
@@ -105,8 +105,8 @@ PanelWindow {
                             wrapMode: Text.Wrap
                             maximumLineCount: 3
                             elide: Text.ElideRight
-                            color: "#d5d9de"
-                            font { family: Theme.font; pixelSize: 12 }
+                            color: Theme.textSoft
+                            font { family: Theme.font; pixelSize: Theme.fsBody }
                         }
                         RowLayout {
                             Layout.topMargin: 4
@@ -125,7 +125,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         text: parent.modelData.text
                                         color: Theme.text
-                                        font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+                                        font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
                                     }
                                     TapHandler { onTapped: parent.modelData.invoke() }
                                 }

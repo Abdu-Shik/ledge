@@ -167,7 +167,7 @@ PanelWindow {
                         selectionColor: Theme.accent
                         selectedTextColor: Theme.bg
                         clip: true
-                        font { family: Theme.font; pixelSize: 14; weight: Font.Medium }
+                        font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.Medium }
                         onTextChanged: { list.currentIndex = 0; list.positionViewAtBeginning() }
                         Keys.onEscapePressed: win.close()
                         Keys.onReturnPressed: if (win.searching) win.launch(list.model[list.currentIndex])
@@ -195,7 +195,7 @@ PanelWindow {
                 Text {
                     text: "Pinned"
                     color: Theme.muted
-                    font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+                    font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
 
                 GridLayout {
@@ -227,7 +227,7 @@ PanelWindow {
                                     Layout.preferredWidth: 44
                                     Layout.preferredHeight: 44
                                     radius: 12
-                                    color: "#1d2024"
+                                    color: Theme.surface2
                                     IconImage {
                                         anchors.centerIn: parent
                                         implicitSize: 28
@@ -240,7 +240,7 @@ PanelWindow {
                                     elide: Text.ElideRight
                                     text: tile.modelData.name
                                     color: Theme.text
-                                    font { family: Theme.font; pixelSize: 11; weight: Font.Medium }
+                                    font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
                                 }
                             }
                             HoverHandler { id: tileHover }
@@ -253,7 +253,7 @@ PanelWindow {
                     visible: win.clips.length > 0
                     text: "Clipboard"
                     color: Theme.muted
-                    font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+                    font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
 
                 ColumnLayout {
@@ -270,7 +270,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 38
                             radius: 10
-                            color: clipHover.hovered ? "#1d2024" : Theme.surface
+                            color: clipHover.hovered ? Theme.surface2 : Theme.surface
 
                             Text {
                                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -279,8 +279,8 @@ PanelWindow {
                                 maximumLineCount: 1
                                 textFormat: Text.PlainText
                                 text: clip.modelData.text.replace(/\s+/g, " ")
-                                color: "#d5d9de"
-                                font { family: "JetBrains Mono"; pixelSize: 12 }
+                                color: Theme.textSoft
+                                font { family: Theme.fontMono; pixelSize: Theme.fsBody }
                             }
                             HoverHandler { id: clipHover }
                             TapHandler { onTapped: win.copyClip(clip.modelData.id) }
@@ -332,7 +332,7 @@ PanelWindow {
                                 text: row.modelData.name
                                 color: Theme.text
                                 elide: Text.ElideRight
-                                font { family: Theme.font; pixelSize: 14; weight: Font.Medium }
+                                font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.Medium }
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -340,7 +340,7 @@ PanelWindow {
                                 text: row.modelData.genericName || row.modelData.comment || ""
                                 color: Theme.muted
                                 elide: Text.ElideRight
-                                font { family: Theme.font; pixelSize: 11 }
+                                font { family: Theme.font; pixelSize: Theme.fsCaption }
                             }
                         }
                     }
@@ -351,7 +351,7 @@ PanelWindow {
                     visible: list.count === 0
                     text: "No apps match"
                     color: Theme.muted
-                    font { family: Theme.font; pixelSize: 13 }
+                    font { family: Theme.font; pixelSize: Theme.fsLabel }
                 }
             }
         }

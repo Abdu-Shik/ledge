@@ -9,7 +9,7 @@ Text {
     color: Theme.text
     font {
         family: "Material Symbols Rounded"
-        pixelSize: 16
+        pixelSize: Theme.fsTitle
         variableAxes: ({ "FILL": filled ? 1 : 0 })
     }
     renderType: Text.NativeRendering

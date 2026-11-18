@@ -29,7 +29,7 @@ PanelWindow {
             anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
             spacing: 12
 
-            Icon { name: Osd.icon; font.pixelSize: 22 }
+            Icon { name: Osd.icon; font.pixelSize: Theme.fsHeading }
 
             Rectangle {
                 Layout.fillWidth: true
@@ -50,7 +50,7 @@ PanelWindow {
                 horizontalAlignment: Text.AlignRight
                 text: Osd.muted ? "mute" : Math.round(Osd.level * 100)
                 color: Theme.text
-                font { family: Theme.fontNum; pixelSize: 13; weight: Font.DemiBold }
+                font { family: Theme.fontNum; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
             }
         }
     }
