@@ -40,6 +40,7 @@ Scope {
     Shortcut { name: "screenshotScreen"; description: "Screenshot the screen"; onPressed: Capture.screenshot("screen") }
     Shortcut { name: "screenshotWindow"; description: "Screenshot the active window"; onPressed: Capture.screenshot("window") }
     Shortcut { name: "record"; description: "Start or stop screen recording"; onPressed: Capture.toggleRecording("screen") }
+    Shortcut { name: "recordSound"; description: "Start or stop screen recording with system sound"; onPressed: Capture.toggleRecording("screen", true) }
     Shortcut { name: "recordRegion"; description: "Start or stop recording a region"; onPressed: Capture.toggleRecording("region") }
     Shortcut { name: "colorPicker"; description: "Pick a color"; onPressed: Capture.pickColor() }
 

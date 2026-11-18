@@ -48,11 +48,17 @@ bind(vars.kbClearNotifs, "clearNotifs", locked)
 bind(vars.kbLock, "lock")
 
 -- Screenshots: ledge has no freeze mode, so the two Caelestia "global" screenshot keys grab a
--- region / the active window. Print, record and the color picker keep your existing exec binds
--- (they do not depend on the shell). Alt+Tab keeps cycling windows; to use the switcher instead:
+-- region / the active window. Alt+Tab keeps cycling windows; to use the switcher instead:
 --   bind(vars.kbWindowCycleNext, "overviewNext")  -- and remove your window.cycle_next bind
 bind(vars.kbScreenshotFreeze, "screenshot")
 bind(vars.kbScreenshotRegion, "screenshotWindow")
+bind(vars.kbScreenshot, "screenshotScreen")      -- Print: whole screen
+
+-- Recording and the colour picker are ledge's own too (no Caelestia CLI needed).
+bind(vars.kbRecord, "record")                    -- start/stop, whole screen
+bind(vars.kbRecordSound, "recordSound")          -- same, with system sound
+bind(vars.kbRecordRegion, "recordRegion")        -- same, a region
+bind(vars.kbColorPicker, "colorPicker")
 
 -- Brightness
 bind("XF86MonBrightnessUp", "brightnessUp", locked_repeating)

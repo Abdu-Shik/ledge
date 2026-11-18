@@ -95,7 +95,11 @@ qs ipc -p shell.qml call popups toggle overview
 
 ### Screenshots, recording, color picker
 
-Bind these to keys (host config); nothing is bound by default:
+`dist/keybinds.lua` binds these (Print = screen, SUPER+SHIFT+S = region, SUPER+SHIFT+ALT+S = window,
+CTRL+ALT+R = record, SUPER+ALT+R = record with system sound, SUPER+SHIFT+ALT+R = record a region,
+SUPER+SHIFT+C = colour picker). "Screen" means the focused monitor. Notifications: "Screenshot saved"
+(with preview), "Recording started" / "Recording saved" / "Recording failed", "Copied #hex".
+No Caelestia tools involved. Or run them by hand:
 
 ```sh
 qs ipc -p shell.qml call capture screenshot region   # or: screen, window  (-> ~/Pictures/Screenshots, clipboard)
