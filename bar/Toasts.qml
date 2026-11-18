@@ -55,7 +55,9 @@ PanelWindow {
 
                 // Decided once, when the notification arrives. Notifications kept across a shell
                 // reload were already toasted, so they stay in the drawer only.
-                property bool shown: Notifs.isNew(n) && (!Notifs.quiet || critical)
+                // Assigned in onCompleted, not bound: a binding would re-run on every later
+                // notification or when quiet ends, and pop old toasts up again.
+                property bool shown: false
                 readonly property bool onScreen: shown && win.rankOf(n.id) < win.maxVisible
                 property real progress: 1       // time left, 1 → 0
 
@@ -73,7 +75,10 @@ PanelWindow {
                     return out
                 }
 
-                Component.onCompleted: win.setLive(n.id, shown)
+                Component.onCompleted: {
+                    shown = Notifs.isNew(n) && (!Notifs.quiet || critical)
+                    win.setLive(n.id, shown)
+                }
                 onShownChanged: win.setLive(n.id, shown)
                 Component.onDestruction: win.setLive(n.id, false)
 

@@ -50,10 +50,14 @@ Singleton {
         persistenceSupported: true
 
         // Record the arrival first: tracking the notification creates its toast, which reads it.
+        // A reload re-emits every kept notification (lastGeneration): those keep their old
+        // arrival time, otherwise they would count as new and toast again.
         onNotification: n => {
-            const a = Object.assign({}, root.arrived)
-            a[n.id] = Date.now()
-            persist.arrivedJson = JSON.stringify(a)
+            if (!n.lastGeneration) {
+                const a = Object.assign({}, root.arrived)
+                a[n.id] = Date.now()
+                persist.arrivedJson = JSON.stringify(a)
+            }
             n.tracked = true
         }
     }
