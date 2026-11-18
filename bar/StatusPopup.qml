@@ -17,8 +17,8 @@ ColumnLayout {
     readonly property var source: Pipewire.defaultAudioSource
     readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream)
     PwObjectTracker { objects: [root.sink, root.source].concat(root.sinks, root.sources) }
-    property bool powerOpen: false
-    readonly property bool pageOpen: ["wifi", "bluetooth", "apps"].includes(Popups.detail)
+    readonly property bool listPage: ["wifi", "bluetooth", "apps"].includes(Popups.detail)
+    readonly property bool pageOpen: listPage || Popups.detail === "power"
     readonly property var appStreams: Pipewire.nodes.values.filter(n => n.isStream && n.audio && n.properties["media.class"] === "Stream/Output/Audio")
     // Whether the popup is open. It stays laid out (just transparent) while closed, so its own
     // `visible` does not change.
@@ -199,7 +199,7 @@ ColumnLayout {
 
     // Drill-down page for Wi-Fi / Bluetooth: replaces the tiles until Back is pressed.
     ColumnLayout {
-        visible: root.pageOpen
+        visible: root.listPage
         Layout.fillWidth: true
         spacing: 8
 
@@ -384,22 +384,9 @@ ColumnLayout {
             font { family: Theme.font; pixelSize: Theme.fsBody }
         }
         SessionButton { icon: "lock"; label: "Lock"; onActivated: Session.lock() }
-        SessionButton { icon: "power_settings_new"; label: "Power menu"; onActivated: root.powerOpen = !root.powerOpen }
+        SessionButton { icon: "power_settings_new"; label: "Power menu"; onActivated: Popups.detail = "power" }
     }
 
-    // Power menu: expands under the footer. Each action needs a second click.
-    RowLayout {
-        visible: root.powerOpen && !root.pageOpen
-        Layout.fillWidth: true
-        spacing: 6
-        Text {
-            Layout.fillWidth: true
-            text: Session.dev ? "dev: actions only logged" : ""
-            color: Theme.attention
-            font { family: Theme.font; pixelSize: Theme.fsCaption }
-        }
-        SessionButton { icon: "bedtime"; label: "Suspend"; confirm: true; onActivated: Session.suspend() }
-        SessionButton { icon: "restart_alt"; label: "Restart"; confirm: true; onActivated: Session.reboot() }
-        SessionButton { icon: "power_settings_new"; label: "Shut down"; confirm: true; onActivated: Session.shutdown() }
-    }
+    // Power page: suspend / log out / restart / shut down, with countdown and blockers.
+    PowerPage { visible: Popups.detail === "power" }
 }

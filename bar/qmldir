@@ -8,6 +8,7 @@ Icon 1.0 Icon.qml
 WorkspacesPopup 1.0 WorkspacesPopup.qml
 IslandPopup 1.0 IslandPopup.qml
 StatusPopup 1.0 StatusPopup.qml
+PowerPage 1.0 PowerPage.qml
 singleton Hypr 1.0 Hypr.qml
 singleton Session 1.0 Session.qml
 singleton Notifs 1.0 Notifs.qml

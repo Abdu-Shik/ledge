@@ -98,6 +98,8 @@ ShellRoot {
         target: "popups"
         function toggle(name: string): void { Popups.toggle(name) }
         function close(): void { Popups.close() }
+        // Power page of the status popup (qs ipc call popups power)
+        function power(): void { Popups.detail = "power" }
         function tab(name: string): void { Popups.setIslandTab(name); Popups.pinned = "island" }
         // qs ipc call popups query <text>: open the launcher with that search
         function query(text: string): void { Popups.pinned = "launcher"; Popups.query = text }

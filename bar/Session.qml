@@ -19,6 +19,11 @@ Singleton {
     signal lockRequested()
     function lock() { lockRequested() }
     function suspend() { run("suspend", ["systemctl", "suspend"]) }
-    function reboot() { run("reboot", ["systemctl", "reboot"]) }
-    function shutdown() { run("shutdown", ["systemctl", "poweroff"]) }
+    // force: go ahead despite logind block inhibitors (the power page lists them first).
+    function reboot(force) { run("reboot", ["systemctl", "reboot"].concat(force ? ["-i"] : [])) }
+    function shutdown(force) { run("shutdown", ["systemctl", "poweroff"].concat(force ? ["-i"] : [])) }
+    function logout() {
+        const id = Quickshell.env("XDG_SESSION_ID")
+        run("logout", id ? ["loginctl", "terminate-session", id] : ["loginctl", "terminate-user", Quickshell.env("USER")])
+    }
 }

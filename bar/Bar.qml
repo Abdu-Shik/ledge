@@ -232,6 +232,7 @@ Scope {
 
     // RIGHT: status
     PanelWindow {
+        id: statusWindow
         screen: root.screen
         anchors { top: true; right: true }
         exclusionMode: ExclusionMode.Ignore
@@ -241,6 +242,13 @@ Scope {
         // which looked like the popup dropping whenever its content grew.
         implicitHeight: Math.max(right.maxHeight, root.screen?.height ?? 1080)
         mask: Region { item: right }
+        // Power page: arrow keys / Enter / Esc, and a click outside closes it.
+        WlrLayershell.keyboardFocus: Popups.detail === "power" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        HyprlandFocusGrab {
+            windows: [statusWindow]
+            active: Popups.detail === "power" && Hyprland.focusedMonitor?.name === root.screen?.name
+            onCleared: Popups.close()
+        }
 
         PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
         Binding { target: Popups; property: "rightExtent"; value: right.height }
