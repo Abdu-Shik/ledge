@@ -142,20 +142,21 @@ Scope {
                     enabled: island.shown
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                 }
-                // Decorative level bars, as in the design.
+                // Live audio spectrum (cava). Idle bars stay as small ticks.
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: 2
-                    height: 12
+                    height: 14
                     Repeater {
-                        model: [7, 12, 4, 10]
+                        model: Cava.bars
                         Rectangle {
-                            required property int modelData
+                            required property int index
                             width: 3
-                            height: modelData
+                            height: 2 + (Cava.values[index] ?? 0) * 12
                             radius: 1
                             color: Theme.accent
-                            y: 12 - modelData
+                            anchors.bottom: parent.bottom
+                            Behavior on height { NumberAnimation { duration: 60 } }
                         }
                     }
                 }
