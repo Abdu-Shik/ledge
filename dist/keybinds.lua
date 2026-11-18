@@ -9,7 +9,7 @@
 --   3. Stop Caelestia first (qs -c caelestia kill) and start ledge (qs -p /path/to/shell.qml).
 --
 -- Caelestia binds this replaces: kbLauncher, kbSession, kbShowSidebar, kbClearNotifs, kbShowPanels,
--- kbLock, kbScreenshot*, kbRecord*, kbColorPicker, brightness, media, kbWindowCycle*.
+-- kbLock, kbScreenshotFreeze/Region, brightness, media. dist/switch-shell.sh does all of this.
 
 local vars = require("variables")
 
@@ -42,17 +42,12 @@ bind(vars.kbShowPanels, "dock")
 bind(vars.kbClearNotifs, "clearNotifs", locked)
 bind(vars.kbLock, "lock")
 
--- Window switcher
-bind(vars.kbWindowCycleNext, "overviewNext")
-bind(vars.kbWindowCyclePrev, "overviewPrev")
-
--- Screenshots and recording (ledge has no freeze mode; freeze maps to a region grab)
-bind(vars.kbScreenshot, "screenshotScreen", locked)
+-- Screenshots: ledge has no freeze mode, so the two Caelestia "global" screenshot keys grab a
+-- region / the active window. Print, record and the color picker keep your existing exec binds
+-- (they do not depend on the shell). Alt+Tab keeps cycling windows; to use the switcher instead:
+--   bind(vars.kbWindowCycleNext, "overviewNext")  -- and remove your window.cycle_next bind
 bind(vars.kbScreenshotFreeze, "screenshot")
 bind(vars.kbScreenshotRegion, "screenshotWindow")
-bind(vars.kbRecord, "record")
-bind(vars.kbRecordRegion, "recordRegion")
-bind(vars.kbColorPicker, "colorPicker")
 
 -- Brightness
 bind("XF86MonBrightnessUp", "brightnessUp", locked_repeating)
