@@ -143,8 +143,20 @@ ShellRoot {
         if (lockLeft > 0) mode = "locked"
         else if (other && otherName === "") mode = "username"
         else mode = "password"
-        if (preview || userName === "" || mode === "username") return
-        if (Greetd.state !== GreetdState.Inactive) Greetd.cancelSession()
+        if (preview) return
+        // greetd answers cancel asynchronously: a createSession sent before the state is
+        // Inactive again fails with "session not ready" and wedges the connection.
+        if (Greetd.state !== GreetdState.Inactive) {
+            wantCreate = true
+            Greetd.cancelSession()
+            return
+        }
+        createNow()
+    }
+    property bool wantCreate: false
+    function createNow() {
+        wantCreate = false
+        if (userName === "" || mode === "username") return
         Greetd.createSession(userName)
     }
     function pickUser(i) {
@@ -194,6 +206,9 @@ ShellRoot {
 
     Connections {
         target: Greetd
+        function onStateChanged() {
+            if (Greetd.state === GreetdState.Inactive && root.wantCreate) root.createNow()
+        }
         function onAuthMessage(message, error, responseRequired, echoResponse) {
             if (responseRequired) {
                 root.waiting = true
