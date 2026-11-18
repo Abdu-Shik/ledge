@@ -248,6 +248,7 @@ Scope {
             popupName: "status"
             collapsedWidth: 168
             expandedWidth: 380
+            keepLaidOut: true
 
             header: RowLayout {
                 anchors.fill: parent
@@ -279,7 +280,7 @@ Scope {
                     }
                 }
             }
-            popup: StatusPopup {}
+            popup: StatusPopup { shown: right.shown }
         }
     }
 }

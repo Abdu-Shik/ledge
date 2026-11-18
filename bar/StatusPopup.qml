@@ -20,8 +20,12 @@ ColumnLayout {
     property bool powerOpen: false
     readonly property bool pageOpen: ["wifi", "bluetooth", "apps"].includes(Popups.detail)
     readonly property var appStreams: Pipewire.nodes.values.filter(n => n.isStream && n.audio && n.properties["media.class"] === "Stream/Output/Audio")
-    // Back to the tile grid whenever the popup closes.
-    onVisibleChanged: if (!visible) Popups.detail = ""
+    // Whether the popup is open. It stays laid out (just transparent) while closed, so its own
+    // `visible` does not change.
+    property bool shown: true
+    // Back to the tile grid whenever the popup closes; this also stops Wi-Fi scans and Bluetooth
+    // discovery, which follow the detail pages' visibility.
+    onShownChanged: if (!shown) Popups.detail = ""
 
     component Toggle: Rectangle {
         id: t

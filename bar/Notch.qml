@@ -14,6 +14,10 @@ Item {
     property real expandedWidth: 520
     property alias header: headerItem.data
     property alias popup: popupItem.data
+    // Keep the popup laid out while closed (only faded out), so opening does not have to lay
+    // out and shape all its content in the first animation frame. Content inside should then
+    // react to `shown`, not to its own visibility.
+    property bool keepLaidOut: false
 
     readonly property bool leftEar: side !== "left"
     readonly property bool rightEar: side !== "right"
@@ -86,7 +90,7 @@ Item {
             id: popupItem
             height: childrenRect.height
             opacity: root.shown ? 1 : 0
-            visible: opacity > 0.01
+            visible: root.keepLaidOut || opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: 160 } }
             anchors {
                 top: headerItem.bottom
