@@ -368,6 +368,11 @@ ShellRoot {
             field.text = ""
             root.submit(t)
         }
+        function inside(item, scenePt) {
+            if (!item.visible) return false
+            const l = item.mapFromItem(null, scenePt.x, scenePt.y)
+            return l.x >= 0 && l.y >= 0 && l.x < item.width && l.y < item.height
+        }
         function fail() { field.text = ""; shake.restart(); field.forceActiveFocus() }
 
         SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -399,7 +404,13 @@ ShellRoot {
             }
             Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.4) }
             // Clicking anywhere else closes the session menu.
-            TapHandler { onTapped: win.menuOpen = false }
+            // Handlers are passive, so this also sees taps on the chip and menu: skip those.
+            TapHandler {
+                onTapped: p => {
+                    const s = p.scenePosition
+                    if (!win.inside(chip, s) && !win.inside(sessionMenu, s)) win.menuOpen = false
+                }
+            }
 
             // Top: host (left); layout, Wi-Fi, battery (right). Read-only.
             Glass {
@@ -778,6 +789,7 @@ ShellRoot {
 
                             // Session menu, above the chip
                             Rectangle {
+                                id: sessionMenu
                                 visible: win.menuOpen
                                 anchors { left: parent.left; bottom: chip.top; bottomMargin: 8 }
                                 width: 240
