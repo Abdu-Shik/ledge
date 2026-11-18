@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 
 // Labelled dropdown. `options` is a list of display strings; `index` the selected one.
-// The list opens inside the window (no popup surface), above its siblings.
+// The list opens inside the window (no popup surface), above its siblings. If the Select sits in
+// a layout, raise that layout too while `open` (z only orders siblings).
 ColumnLayout {
     id: sel
 
@@ -58,6 +59,9 @@ ColumnLayout {
             color: Theme.surface3
             border.width: 1
             border.color: Theme.border
+
+            // Swallow clicks on the list (and its padding) so they never reach what lies under it.
+            MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
             ListView {
                 anchors { fill: parent; margins: 4 }

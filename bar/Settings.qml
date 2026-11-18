@@ -269,6 +269,8 @@ PanelWindow {
                     visible: win.cfg !== null
                     Layout.fillWidth: true
                     spacing: 14
+                    // Same reason as the dropdown row: an open list must also cover the footer.
+                    z: selects.z
                     opacity: win.cfg?.disabled ? 0.5 : 1
                     enabled: !(win.cfg?.disabled ?? false)
 
@@ -287,10 +289,15 @@ PanelWindow {
                     }
 
                     RowLayout {
+                        id: selects
                         Layout.fillWidth: true
                         spacing: 12
+                        // z only orders siblings: lift the whole row over the toggles below while a
+                        // dropdown is open, not just the Select inside it.
+                        z: resSel.open || rateSel.open || scaleSel.open || rotSel.open ? 100 : 0
 
                         Select {
+                            id: resSel
                             label: "Resolution"
                             readonly property var list: win.resolutions(win.cfg)
                             options: list.map(r => r.label)
@@ -304,6 +311,7 @@ PanelWindow {
                             }
                         }
                         Select {
+                            id: rateSel
                             label: "Refresh rate"
                             readonly property var list: win.rates(win.cfg)
                             options: list.map(h => win.hzLabel(h))
@@ -311,6 +319,7 @@ PanelWindow {
                             onPicked: i => Displays.edit(win.cfg.name, { hz: list[i] })
                         }
                         Select {
+                            id: scaleSel
                             label: "Scale"
                             readonly property var list: win.scaleList(win.cfg)
                             options: list.map(s => "×" + s)
@@ -318,6 +327,7 @@ PanelWindow {
                             onPicked: i => Displays.edit(win.cfg.name, { scale: list[i] })
                         }
                         Select {
+                            id: rotSel
                             label: "Rotation"
                             options: ["Normal", "90°", "180°", "270°"]
                             index: win.cfg?.transform ?? 0
