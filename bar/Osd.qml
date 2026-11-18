@@ -41,6 +41,14 @@ Singleton {
         show()
     }
 
+    // Brightness keys know the new level already; no need to read it back.
+    function showBrightnessLevel(l) {
+        kind = "brightness"
+        level = l
+        muted = false
+        show()
+    }
+
     function showBrightness() { brightness.running = true }
 
     PwObjectTracker { objects: [root.sink] }

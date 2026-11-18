@@ -22,6 +22,8 @@ ShellRoot {
 
     Overview { id: overview }
 
+    Shortcuts { overview: overview }
+
     // qs ipc call overview next|prev|confirm  (Alt+Tab style switcher; also: popups toggle overview)
     IpcHandler {
         target: "overview"

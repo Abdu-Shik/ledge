@@ -16,6 +16,13 @@ dev/install-fonts.sh       # Inter + Space Grotesk into ~/.local/share/fonts/led
 Without them Qt falls back to Noto Sans. Icons need Material Symbols Rounded and the
 clipboard rows need JetBrainsMono Nerd Font (both from your distro packages).
 
+## Keybindings
+
+The shell binds nothing itself. It registers Hyprland global shortcuts named `ledge:<name>`
+(launcher, status, notifications, overviewNext, lock, screenshot, record, brightnessUp, media...;
+`hyprctl globalshortcuts` lists them) and `dist/keybinds.lua` binds them using the key names from
+your `variables.lua`, the same layout as the Caelestia binds. Setup steps are in that file's header.
+
 ## Develop in a nested Hyprland
 
 ```sh
