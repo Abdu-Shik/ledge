@@ -78,8 +78,31 @@ Item {
             Layout.preferredHeight: root.itemH + 8
             clip: true
 
+            // Mouse wheel: one notch (120) = one image. Touchpads send many small deltas,
+            // so they are summed and every 100 units moves one image.
             WheelHandler {
-                onWheel: e => root.move((e.angleDelta.y > 0 || e.angleDelta.x > 0) ? -1 : 1)
+                id: wheel
+                property real acc: 0
+                onWheel: e => {
+                    const d = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y
+                    acc += d
+                    while (acc >= 100) { root.move(-1); acc -= 100 }
+                    while (acc <= -100) { root.move(1); acc += 100 }
+                    wheelIdle.restart()
+                }
+            }
+            Timer { id: wheelIdle; interval: 250; onTriggered: wheel.acc = 0 }
+
+            // Click-drag (or touch-drag) the strip: every 90px moves one image.
+            DragHandler {
+                id: drag
+                target: null
+                property real done: 0
+                onActiveChanged: done = 0
+                onTranslationChanged: {
+                    const steps = Math.trunc(translation.x / 90)
+                    if (steps !== done) { root.move(-(steps - done)); done = steps }
+                }
             }
 
             Repeater {
