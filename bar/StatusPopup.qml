@@ -14,8 +14,9 @@ ColumnLayout {
 
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
-    PwObjectTracker { objects: [root.sink].concat(root.sinks) }
-    property bool devicesOpen: false
+    readonly property var source: Pipewire.defaultAudioSource
+    readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream)
+    PwObjectTracker { objects: [root.sink, root.source].concat(root.sinks, root.sources) }
     property bool powerOpen: false
     // Back to the tile grid whenever the popup closes.
     onVisibleChanged: if (!visible) Popups.detail = ""
@@ -82,11 +83,6 @@ ColumnLayout {
             enabled: t.tappable
             onTapped: (p) => { if (!t.expandable || p.position.x < t.width - 36) t.toggled() }
         }
-    }
-
-    function deviceName(n) {
-        if (!n) return "No output"
-        return n.description || n.nickname || n.name
     }
 
     readonly property var wifiNet: {
@@ -273,81 +269,21 @@ ColumnLayout {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
             spacing: 12
 
-            // Output volume, with the device picker on the right
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                Icon {
-                    name: (root.sink?.audio.muted ?? false) ? "volume_off" : "volume_up"
-                    TapHandler { onTapped: if (root.sink) root.sink.audio.muted = !root.sink.audio.muted }
-                }
-                LevelBar {
-                    Layout.fillWidth: true
-                    value: Math.min(1, root.sink?.audio.volume ?? 0)
-                    onMoved: v => { if (root.sink) root.sink.audio.volume = v }
-                }
-                Rectangle {
-                    Layout.preferredHeight: 28
-                    Layout.preferredWidth: Math.min(deviceLabel.implicitWidth + 36, 150)
-                    radius: 8
-                    color: Theme.surface3
-                    RowLayout {
-                        anchors { fill: parent; leftMargin: 8; rightMargin: 4 }
-                        spacing: 2
-                        Text {
-                            id: deviceLabel
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            text: root.deviceName(root.sink)
-                            color: Theme.text
-                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
-                        }
-                        Icon {
-                            name: root.devicesOpen ? "expand_less" : "expand_more"
-                            color: Theme.muted
-                            font.pixelSize: Theme.fsTitle
-                        }
-                    }
-                    TapHandler { onTapped: root.devicesOpen = !root.devicesOpen }
-                }
+            AudioRow {
+                node: root.sink
+                nodes: root.sinks
+                emptyLabel: "No output"
+                onPicked: n => Pipewire.preferredDefaultAudioSink = n
             }
 
-            // Output device list (only while open)
-            Repeater {
-                model: root.devicesOpen ? root.sinks : []
-
-                Rectangle {
-                    required property var modelData
-                    readonly property bool current: modelData.id === root.sink?.id
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 34
-                    radius: 10
-                    color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
-
-                    HoverHandler { id: rowHover }
-                    TapHandler {
-                        onTapped: {
-                            Pipewire.preferredDefaultAudioSink = parent.modelData
-                            root.devicesOpen = false
-                        }
-                    }
-                    RowLayout {
-                        anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                        spacing: 10
-                        Icon {
-                            name: parent.parent.current ? "check" : ""
-                            color: Theme.accent
-                            Layout.preferredWidth: 16
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: root.deviceName(parent.parent.modelData)
-                            elide: Text.ElideRight
-                            color: parent.parent.current ? Theme.accent : Theme.text
-                            font { family: Theme.font; pixelSize: Theme.fsLabel }
-                        }
-                    }
-                }
+            AudioRow {
+                visible: root.sources.length > 0
+                node: root.source
+                nodes: root.sources
+                iconOn: "mic"
+                iconMuted: "mic_off"
+                emptyLabel: "No input"
+                onPicked: n => Pipewire.preferredDefaultAudioSource = n
             }
 
             // Brightness

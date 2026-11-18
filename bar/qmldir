@@ -29,3 +29,4 @@ Settings 1.0 Settings.qml
 singleton NightLight 1.0 NightLight.qml
 WifiList 1.0 WifiList.qml
 BluetoothList 1.0 BluetoothList.qml
+AudioRow 1.0 AudioRow.qml
