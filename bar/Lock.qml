@@ -36,6 +36,12 @@ Scope {
         layoutReader.running = true
     }
 
+    // Every unlock goes through here so the marker never outlives the lock.
+    function unlock_() {
+        lock.locked = false
+        Quickshell.execDetached(["rm", "-f", marker])
+    }
+
     Process {
         command: ["test", "-f", root.marker]
         running: true
@@ -43,7 +49,7 @@ Scope {
     }
 
     // Dev mode only: unlock without a password so the nested session can be recovered.
-    function devUnlock() { if (Session.dev) lock.locked = false }
+    function devUnlock() { if (Session.dev) unlock_() }
 
     Connections {
         target: Session
@@ -119,7 +125,7 @@ Scope {
             password = ""
             if (result === PamResult.Success) {
                 root.fails = 0
-                lock.locked = false
+                root.unlock_()
                 return
             }
             root.fails += 1
@@ -136,8 +142,6 @@ Scope {
     WlSessionLock {
         id: lock
 
-        // Only a real unlock clears the marker.
-        onLockedChanged: if (!locked) Quickshell.execDetached(["rm", "-f", root.marker])
 
         surface: Component {
             WlSessionLockSurface {
