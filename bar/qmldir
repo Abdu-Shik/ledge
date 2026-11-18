@@ -51,3 +51,4 @@ IslandTabs 1.0 IslandTabs.qml
 WallpaperImage 1.0 WallpaperImage.qml
 singleton Cava 1.0 Cava.qml
 BatteryIcon 1.0 BatteryIcon.qml
+CloseButton 1.0 CloseButton.qml
