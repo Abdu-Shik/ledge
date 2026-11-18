@@ -227,7 +227,7 @@ Scope {
                                 Icon {
                                     anchors.centerIn: parent
                                     name: "arrow_forward"
-                                    color: Theme.onAccent
+                                    color: Theme.accentInk
                                     font.pixelSize: Theme.fsIcon
                                 }
                                 TapHandler { onTapped: { pam.submit(field.text); field.text = "" } }

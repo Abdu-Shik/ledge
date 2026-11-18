@@ -403,7 +403,7 @@ PanelWindow {
                         Layout.preferredWidth: 84
                         radius: 10
                         color: Theme.accent
-                        Text { anchors.centerIn: parent; text: "Apply"; color: Theme.onAccent; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold } }
+                        Text { anchors.centerIn: parent; text: "Apply"; color: Theme.accentInk; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold } }
                         TapHandler { onTapped: Displays.apply() }
                     }
                 }
@@ -476,7 +476,7 @@ PanelWindow {
                             Layout.preferredWidth: 120
                             radius: 10
                             color: Theme.accent
-                            Text { anchors.centerIn: parent; text: "Keep changes"; color: Theme.onAccent; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold } }
+                            Text { anchors.centerIn: parent; text: "Keep changes"; color: Theme.accentInk; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold } }
                             TapHandler { onTapped: Displays.keep() }
                         }
                     }

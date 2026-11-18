@@ -21,12 +21,12 @@ Rectangle {
     Row {
         anchors.centerIn: parent
         spacing: 6
-        Icon { name: pb.icon; color: pb.armed ? Theme.onAttention : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+        Icon { name: pb.icon; color: pb.armed ? Theme.attentionInk : Theme.text; anchors.verticalCenter: parent.verticalCenter }
         Text {
             id: armedText
             visible: pb.armed
             text: "Confirm"
-            color: Theme.onAttention
+            color: Theme.attentionInk
             anchors.verticalCenter: parent.verticalCenter
             font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
         }

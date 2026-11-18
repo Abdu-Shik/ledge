@@ -37,7 +37,7 @@ ColumnLayout {
         RowLayout {
             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
             spacing: 10
-            Icon { name: t.icon; color: t.on ? Theme.onAccent : Theme.text; font.pixelSize: Theme.fsIcon }
+            Icon { name: t.icon; color: t.on ? Theme.accentInk : Theme.text; font.pixelSize: Theme.fsIcon }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
@@ -45,14 +45,14 @@ ColumnLayout {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: t.title
-                    color: t.on ? Theme.onAccent : Theme.text
+                    color: t.on ? Theme.accentInk : Theme.text
                     font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                 }
                 Text {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: t.subtitle
-                    color: t.on ? Theme.onAccentMuted : Theme.muted
+                    color: t.on ? Theme.accentInkMuted : Theme.muted
                     font { family: Theme.font; pixelSize: Theme.fsBody }
                 }
             }

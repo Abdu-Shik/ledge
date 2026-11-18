@@ -77,7 +77,7 @@ ColumnLayout {
                         Text {
                             anchors.centerIn: parent
                             text: parent.day.getDate()
-                            color: parent.today ? Theme.onAccent : Theme.muted
+                            color: parent.today ? Theme.accentInk : Theme.muted
                             font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: parent.today ? Font.DemiBold : Font.Medium }
                         }
                     }
@@ -235,7 +235,7 @@ ColumnLayout {
                     id: stopLabel
                     anchors.centerIn: parent
                     text: "Stop"
-                    color: Theme.onAttention
+                    color: Theme.attentionInk
                     font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
                 TapHandler { onTapped: Share.stop() }

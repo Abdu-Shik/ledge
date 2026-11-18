@@ -63,7 +63,7 @@ GridLayout {
                     Rectangle {
                         anchors.fill: parent
                         radius: 9
-                        color: Theme.onAccent
+                        color: Theme.accentInk
                         clip: true
                         opacity: card.windows.length === 0 ? 0.5 : 1
 
