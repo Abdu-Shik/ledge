@@ -32,16 +32,35 @@ Scope {
     // locked screen nobody can answer.
     readonly property string marker: (Quickshell.env("XDG_RUNTIME_DIR") ?? "/tmp") + "/ledge-locked-" + (Quickshell.env("WAYLAND_DISPLAY") ?? "0")
 
+    // Lock/unlock animation length. Unlocking plays it backwards before releasing the lock.
+    readonly property int animMs: 1000
+    property bool unlocking: false
+
     function lock_() {
+        // Locking again mid-unlock cancels the release; the surfaces animate back in.
+        unlockTimer.stop()
+        unlocking = false
         if (!lock.locked) Quickshell.execDetached(["touch", marker])
         lock.locked = true
         layoutReader.running = true
     }
 
-    // Every unlock goes through here so the marker never outlives the lock.
+    // Every unlock goes through here so the marker never outlives the lock. The surfaces play the
+    // lock animation backwards first; one root timer (not one per screen) then releases the lock.
     function unlock_() {
-        lock.locked = false
-        Quickshell.execDetached(["rm", "-f", marker])
+        if (unlocking || !lock.locked) return
+        unlocking = true
+        unlockTimer.restart()
+    }
+
+    Timer {
+        id: unlockTimer
+        interval: root.animMs
+        onTriggered: {
+            lock.locked = false
+            root.unlocking = false
+            Quickshell.execDetached(["rm", "-f", root.marker])
+        }
     }
 
     Process {
@@ -211,14 +230,49 @@ Scope {
                     : typing ? "Press Enter to unlock"
                     : "Enter your password to unlock"
 
+                // 0 = desktop, 1 = fully locked. One linear value drives every stage; each stage maps its
+                // slice of the range through its own easing, so unlocking replays them in reverse:
+                //   0.00-0.40  desktop blurs and dims
+                //   0.10-0.50  a lock badge pops in, spinning 180 to 360 degrees
+                //   0.50-1.00  the badge grows into the panel and the lock glyph fades out
+                //   0.75-1.00  panel contents fade in
+                property real progress: 0
+                function seg(a, b) { return Math.max(0, Math.min(1, (progress - a) / (b - a))) }
+                function outCubic(t) { return 1 - Math.pow(1 - t, 3) }
+                function outBack(t) { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2) }
+                readonly property real bgT: outCubic(seg(0, 0.4))
+                readonly property real badgeT: outBack(seg(0.1, 0.5))
+                readonly property real panelT: outCubic(seg(0.5, 1))
+                readonly property real contentT: seg(0.75, 1)
+                Behavior on progress { NumberAnimation { duration: root.animMs } }
+                // The surface is not an Item, so no states: follow the root flag directly.
+                Connections {
+                    target: root
+                    function onUnlockingChanged() { surface.progress = root.unlocking ? 0 : 1 }
+                }
+
                 // Whatever happens, keep the field focused so typing always lands in it.
-                Component.onCompleted: field.forceActiveFocus()
+                Component.onCompleted: { field.forceActiveFocus(); progress = 1 }
                 // A click anywhere except on the session buttons also cancels a pending confirmation.
                 TapHandler {
                     onTapped: eventPoint => {
                         field.forceActiveFocus()
                         const p = sessionRow.mapFromItem(null, eventPoint.scenePosition)
                         if (!sessionRow.contains(p)) sessionRow.disarm(null)
+                    }
+                }
+
+                // Frozen copy of the desktop that blurs out as the lock comes in.
+                ScreencopyView {
+                    anchors.fill: parent
+                    captureSource: surface.screen
+                    live: false
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        autoPaddingEnabled: false
+                        blurEnabled: true
+                        blurMax: 64
+                        blur: surface.bgT
                     }
                 }
 
@@ -240,22 +294,47 @@ Scope {
                     blur: 1
                     blurMax: 64
                     saturation: 0.15
+                    opacity: surface.bgT
                 }
-                Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.45) }
+                Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.45); opacity: surface.bgT }
 
                 Rectangle {
                     id: panel
                     anchors.centerIn: parent
-                    width: Math.min(1160, parent.width - 64)
-                    height: Math.min(640, parent.height - 160)
+                    // Pops in as a 96 px lock badge, then grows to full size.
+                    readonly property real badgeSize: 96
+                    readonly property real fullW: Math.min(1160, parent.width - 64)
+                    readonly property real fullH: Math.min(640, parent.height - 160)
+                    width: badgeSize + (fullW - badgeSize) * surface.panelT
+                    height: badgeSize + (fullH - badgeSize) * surface.panelT
+                    scale: surface.badgeT
+                    visible: scale > 0
+                    clip: true
                     radius: 36
                     color: Qt.rgba(12 / 255, 13 / 255, 16 / 255, 0.78)
                     border { width: 1; color: Qt.rgba(1, 1, 1, 0.07) }
                     // Side columns need 300 px each plus a centre of at least 440 px; narrower screens get the centre only.
-                    readonly property bool sides: width >= 300 * 2 + 440 + 16 * 4
+                    readonly property bool sides: fullW >= 300 * 2 + 440 + 16 * 4
+
+                    // Lock glyph shown while the panel is still a badge; spins in with it.
+                    Icon {
+                        anchors.centerIn: parent
+                        name: "lock"
+                        filled: true
+                        color: Theme.accent
+                        font.pixelSize: 44
+                        rotation: 180 + 180 * surface.outCubic(surface.seg(0.1, 0.5))
+                        opacity: 1 - surface.seg(0.5, 0.65)
+                        visible: opacity > 0
+                    }
 
                     RowLayout {
-                        anchors { fill: parent; margins: 16 }
+                        // Fixed at full size so the layout doesn't reflow every frame while the panel grows.
+                        anchors.centerIn: parent
+                        width: panel.fullW - 32
+                        height: panel.fullH - 32
+                        opacity: surface.contentT
+                        visible: opacity > 0
                         spacing: 16
 
                         // Left: weather, system
@@ -460,7 +539,7 @@ Scope {
                                             echoMode: TextInput.Password
                                             passwordCharacter: "•"
                                             color: Theme.text
-                                            enabled: !pam.busy && !surface.waiting
+                                            enabled: !pam.busy && !surface.waiting && !root.unlocking
                                             clip: true
                                             font { family: Theme.font; pixelSize: 18; letterSpacing: 4 }
                                             onAccepted: { pam.submit(text); text = "" }
