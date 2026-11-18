@@ -80,8 +80,10 @@ Item {
 
             // Mouse wheel: one notch (120) = one image. Touchpads send many small deltas,
             // so they are summed and every 100 units moves one image.
-            WheelHandler {
+            MouseArea {
                 id: wheel
+                anchors.fill: parent
+                acceptedButtons: Qt.NoButton      // wheel only: clicks and drags go to the handlers below
                 property real acc: 0
                 onWheel: e => {
                     const d = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y
@@ -89,6 +91,7 @@ Item {
                     while (acc >= 100) { root.move(-1); acc -= 100 }
                     while (acc <= -100) { root.move(1); acc += 100 }
                     wheelIdle.restart()
+                    e.accepted = true
                 }
             }
             Timer { id: wheelIdle; interval: 250; onTriggered: wheel.acc = 0 }
