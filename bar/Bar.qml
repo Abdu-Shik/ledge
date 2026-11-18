@@ -124,28 +124,77 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             side: "center"
             popupName: "island"
-            collapsedWidth: 200
+            // Wider while choosing an area or recording (the timer replaces the clock).
+            collapsedWidth: Capture.selecting ? 290 : (Capture.recording ? 240 : 200)
             // Each tab sizes the island to its own content.
             expandedWidth: ({ overview: 560, performance: 680, wallpapers: 780 })[Popups.islandTab]
 
             header: Item {
                 anchors.fill: parent
-                // Orange while the screen is being shared.
-                Rectangle {
+                // Left: orange dot while the screen is shared; red dot + timer while recording (open island).
+                Row {
                     anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: Share.active ? Theme.attention : "transparent"
+                    spacing: 8
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 8; height: 8; radius: 4
+                        color: Share.active ? Theme.attention : "transparent"
+                    }
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+                        opacity: island.shown && Capture.recording ? 1 : 0
+                        visible: opacity > 0.01
+                        Behavior on opacity { NumberAnimation { duration: 140 } }
+                        RecDot { anchors.verticalCenter: parent.verticalCenter }
+                        Text {
+                            text: Capture.elapsedText
+                            color: Theme.text
+                            font { family: Theme.fontNum; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
+                        }
+                    }
                 }
-                // Collapsed: the clock. Expanded: the tab switcher.
+                // Collapsed: the clock, or the recording timer, or the region prompt. Expanded: the tab switcher.
                 Text {
                     anchors.centerIn: parent
+                    visible: !Capture.recording && !Capture.selecting
                     text: Qt.formatDateTime(clock.date, "HH:mm")
                     opacity: island.shown ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: 120 } }
                     color: Theme.text
                     font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
+                }
+                Row {
+                    anchors.centerIn: parent
+                    visible: Capture.recording
+                    spacing: 10
+                    opacity: island.shown ? 0 : 1
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                    RecDot { anchors.verticalCenter: parent.verticalCenter }
+                    Text {
+                        text: Capture.elapsedText
+                        color: Theme.text
+                        font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
+                    }
+                }
+                Row {
+                    anchors.centerIn: parent
+                    visible: Capture.selecting
+                    spacing: 8
+                    opacity: island.shown ? 0 : 1
+                    Icon { anchors.verticalCenter: parent.verticalCenter; name: "crop_free"; color: Theme.textSoft; font.pixelSize: Theme.fsLead }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Drag to choose an area"
+                        color: Theme.textSoft
+                        font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "· Esc"
+                        color: Theme.muted
+                        font { family: Theme.font; pixelSize: Theme.fsBody }
+                    }
                 }
                 IslandTabs {
                     anchors.centerIn: parent
@@ -204,13 +253,6 @@ Scope {
                 anchors.fill: parent
                 spacing: 12
                 Item { Layout.fillWidth: true }
-                Icon {
-                    visible: Capture.recording
-                    name: "fiber_manual_record"
-                    filled: true
-                    color: Theme.error
-                    TapHandler { onTapped: Capture.stopRecording() }
-                }
                 Icon { visible: Keyboard.caps; name: "keyboard_capslock"; filled: true; color: Theme.accent }
                 Text {
                     visible: Keyboard.multi

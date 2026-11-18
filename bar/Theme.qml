@@ -21,6 +21,11 @@ Singleton {
     readonly property color attentionText: "#f6c08c"
     readonly property color attentionSurface: "#2b2118"
     readonly property color error: "#f6a6a0"
+    // Recording state (kept apart from the orange used for screen sharing).
+    readonly property color rec: "#ff5f5f"
+    readonly property color recSurface: "#2a1517"
+    readonly property color recButton: "#3a1a1a"
+    readonly property color recText: "#ffb4b4"
 
     readonly property int barHeight: 34
     readonly property int radius: 20

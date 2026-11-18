@@ -1,6 +1,7 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import QtQuick
 
 // Screenshots, screen recording and the colour picker, driven by `qs ipc call capture ...`
@@ -37,6 +38,8 @@ Singleton {
     property string recordFile: ""
     property bool selecting: false          // waiting for the region to be picked
     property bool pendingSound: false
+    property string recordTarget: ""        // for the recording card: "the screen · eDP-1" / "an area"
+    property bool recordSound: false
     property real recordStart: 0            // ms since epoch
     property real now: Date.now()
     readonly property int elapsed: recording ? Math.max(0, Math.floor((now - recordStart) / 1000)) : 0
@@ -61,6 +64,8 @@ Singleton {
             'if [ -n "$4" ]; then t="-g"; v="$4"; else t="-o"; v=$(hyprctl monitors -j | jq -r \'.[] | select(.focused) | .name\'); fi; ' +
             'notify-send -a Recorder "Recording started" "Press the key again to stop"; exec wf-recorder $a $t "$v" -f "$2"',
             "_", dir, recordFile, pendingSound ? "sound" : "", geom]
+        recordTarget = geom === "" ? "the screen · " + (Hyprland.focusedMonitor?.name ?? "") : "an area"
+        recordSound = pendingSound
         recordStart = Date.now()
         now = recordStart
         recorder.running = true

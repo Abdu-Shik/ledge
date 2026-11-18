@@ -62,12 +62,13 @@ PanelWindow {
                 readonly property bool compact: n.appName === "Recorder" && n.summary === "Recording started"
                 // A picture on disk (screenshots) gets the big preview layout. The server turns an
                 // icon path into "image://icon//path", so unwrap that.
-                readonly property string picPath: n.image.startsWith("image://icon//") ? n.image.slice(13)
-                    : (n.appIcon.startsWith("/") ? n.appIcon : "")
+                readonly property string picPath: (n?.image ?? "").startsWith("image://icon//") ? n.image.slice(13)
+                    : ((n?.appIcon ?? "").startsWith("/") ? n.appIcon : "")
                 readonly property bool preview: picPath !== ""
                 readonly property var buttons: {
                     const out = []
-                    for (let i = 0; i < n.actions.length; i++) if (n.actions[i].text !== "") out.push(n.actions[i])
+                    const a = n?.actions
+                    if (a) for (let i = 0; i < a.length; i++) if (a[i].text !== "") out.push(a[i])
                     return out
                 }
 
