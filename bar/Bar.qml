@@ -58,6 +58,17 @@ Scope {
             header: RowLayout {
                 anchors.fill: parent
                 spacing: 8
+                // Arch logo: opens the launcher drawer (same as tapping Super).
+                Text {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.rightMargin: 4
+                    text: "\uf303"
+                    color: archHover.hovered || Popups.pinned === "launcher" ? Theme.accent : Theme.text
+                    font { family: Theme.fontMono; pixelSize: 17 }
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    HoverHandler { id: archHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: Popups.toggle("launcher") }
+                }
                 Repeater {
                     model: 5
                     Rectangle {
