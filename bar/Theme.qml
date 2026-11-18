@@ -36,7 +36,7 @@ Singleton {
 
     readonly property string font: "Inter"
     readonly property string fontNum: "Space Grotesk"
-    readonly property string fontMono: "JetBrains Mono"
+    readonly property string fontMono: "JetBrainsMono Nerd Font"
 
     // Type scale (px).
     readonly property int fsCaption: 11
