@@ -40,7 +40,7 @@ Flow {
                 anchors { top: parent.top; right: parent.right; margins: 5 }
             }
 
-            HoverHandler { id: hover }
+            HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
             TapHandler {
                 acceptedButtons: Qt.LeftButton
                 onTapped: {

@@ -342,7 +342,7 @@ PanelWindow {
                                     font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
                                 }
                             }
-                            HoverHandler { id: tileHover }
+                            HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: win.launch(tile.modelData) }
                         }
                     }
@@ -381,7 +381,7 @@ PanelWindow {
                                 color: Theme.textSoft
                                 font { family: Theme.fontMono; pixelSize: Theme.fsBody }
                             }
-                            HoverHandler { id: clipHover }
+                            HoverHandler { id: clipHover; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: win.copyClip(clip.modelData.id) }
                         }
                     }
@@ -416,6 +416,7 @@ PanelWindow {
                     }
                     Item { Layout.fillHeight: true }
                 }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: if (win.calcResult !== null) win.copyText(win.calcResult) }
             }
 
@@ -442,7 +443,7 @@ PanelWindow {
                     radius: 12
                     color: current ? Theme.surface : (hover.hovered ? Qt.rgba(1, 1, 1, 0.04) : "transparent")
 
-                    HoverHandler { id: hover }
+                    HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: win.launch(row.modelData) }
 
                     RowLayout {

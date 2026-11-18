@@ -15,6 +15,6 @@ Rectangle {
         color: closeHover.hovered ? Theme.text : Theme.muted
         font.pixelSize: Theme.fsLead
     }
-    HoverHandler { id: closeHover }
+    HoverHandler { id: closeHover; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: parent.tapped() }
 }

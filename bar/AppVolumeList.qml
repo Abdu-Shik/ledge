@@ -56,6 +56,7 @@ ColumnLayout {
                 spacing: 10
                 Icon {
                     name: row.modelData.audio.muted ? "volume_off" : "volume_up"
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: row.modelData.audio.muted = !row.modelData.audio.muted }
                 }
                 LevelBar {

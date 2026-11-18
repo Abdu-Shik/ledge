@@ -699,6 +699,7 @@ Scope {
                                                     onRunningChanged: if (!running) goIcon.rotation = 0
                                                 }
                                             }
+                                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                                             TapHandler { onTapped: surface.submit() }
                                         }
                                     }
@@ -816,6 +817,7 @@ Scope {
                                         radius: 22
                                         color: Theme.surface2
                                         Icon { anchors.centerIn: parent; name: "skip_previous"; filled: true }
+                                        HoverHandler { cursorShape: (media.player?.canGoPrevious ?? false) ? Qt.PointingHandCursor : Qt.ArrowCursor }
                                         TapHandler { enabled: media.player?.canGoPrevious ?? false; onTapped: media.player.previous() }
                                     }
                                     Rectangle {
@@ -830,6 +832,7 @@ Scope {
                                             color: Theme.accentInk
                                             font.pixelSize: Theme.fsIcon
                                         }
+                                        HoverHandler { cursorShape: (media.player?.canTogglePlaying ?? false) ? Qt.PointingHandCursor : Qt.ArrowCursor }
                                         TapHandler { enabled: media.player?.canTogglePlaying ?? false; onTapped: media.player.togglePlaying() }
                                     }
                                     Rectangle {
@@ -838,6 +841,7 @@ Scope {
                                         radius: 22
                                         color: Theme.surface2
                                         Icon { anchors.centerIn: parent; name: "skip_next"; filled: true }
+                                        HoverHandler { cursorShape: (media.player?.canGoNext ?? false) ? Qt.PointingHandCursor : Qt.ArrowCursor }
                                         TapHandler { enabled: media.player?.canGoNext ?? false; onTapped: media.player.next() }
                                     }
                                 }

@@ -47,6 +47,7 @@ ColumnLayout {
                 }
                 Icon { name: sel.open ? "expand_less" : "expand_more"; color: Theme.muted; font.pixelSize: Theme.fsTitle }
             }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: sel.open = !sel.open }
         }
 
@@ -82,6 +83,7 @@ ColumnLayout {
                         color: index === sel.index ? Theme.accent : Theme.text
                         font { family: Theme.font; pixelSize: Theme.fsLabel; weight: index === sel.index ? Font.DemiBold : Font.Medium }
                     }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler {
                         onTapped: { sel.open = false; sel.picked(index) }
                     }

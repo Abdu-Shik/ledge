@@ -141,6 +141,7 @@ PanelWindow {
                                 color: Theme.attentionText
                                 font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                             }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: Capture.stopRecording() }
                         }
                     }
@@ -203,7 +204,7 @@ PanelWindow {
                                     radius: 15
                                     color: pHover.hovered ? Theme.surface3 : Theme.surface
                                     Text { id: pLabel; anchors.centerIn: parent; text: parent.modelData.text; color: Theme.text; font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium } }
-                                    HoverHandler { id: pHover }
+                                    HoverHandler { id: pHover; cursorShape: Qt.PointingHandCursor }
                                     TapHandler { onTapped: parent.modelData.invoke() }
                                 }
                             }
@@ -314,7 +315,7 @@ PanelWindow {
                                             color: parent.index === 0 ? Theme.accentInk : Theme.text
                                             font { family: Theme.font; pixelSize: Theme.fsBody; weight: parent.index === 0 ? Font.DemiBold : Font.Medium }
                                         }
-                                        HoverHandler { id: aHover }
+                                        HoverHandler { id: aHover; cursorShape: Qt.PointingHandCursor }
                                         TapHandler { onTapped: parent.modelData.invoke() }
                                     }
                                 }
@@ -358,6 +359,7 @@ PanelWindow {
                 Text { text: "+" + win.overflow; color: Theme.accent; font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold } }
                 Text { text: "more in the notification drawer"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium } }
             }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: Popups.toggle("notifs") }
         }
     }

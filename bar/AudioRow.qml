@@ -28,6 +28,7 @@ ColumnLayout {
         spacing: 10
         Icon {
             name: (row.node?.audio.muted ?? false) ? row.iconMuted : row.iconOn
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: if (row.node) row.node.audio.muted = !row.node.audio.muted }
         }
         LevelBar {
@@ -58,6 +59,7 @@ ColumnLayout {
                     font.pixelSize: Theme.fsTitle
                 }
             }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: row.open = !row.open }
         }
     }
@@ -73,7 +75,7 @@ ColumnLayout {
             radius: 10
             color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
 
-            HoverHandler { id: rowHover }
+            HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
             TapHandler {
                 onTapped: {
                     row.picked(parent.modelData)

@@ -46,7 +46,7 @@ ColumnLayout {
                     color: Theme.muted
                     font.pixelSize: Theme.fsTitle
                 }
-                HoverHandler { id: dateHover }
+                HoverHandler { id: dateHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: { Popups.detail = root.monthOpen ? "" : "month"; root.monthOffset = 0 } }
             }
 
@@ -70,7 +70,7 @@ ColumnLayout {
                         radius: 8
                         color: navHover.hovered ? Theme.surface2 : "transparent"
                         Icon { anchors.centerIn: parent; name: parent.modelData.icon; font.pixelSize: Theme.fsTitle }
-                        HoverHandler { id: navHover }
+                        HoverHandler { id: navHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: root.monthOffset += parent.modelData.step }
                     }
                 }
@@ -223,6 +223,7 @@ ColumnLayout {
                         radius: 16
                         color: "transparent"
                         Icon { anchors.centerIn: parent; name: "skip_previous"; filled: true }
+                        HoverHandler { cursorShape: (media.player?.canGoPrevious ?? false) ? Qt.PointingHandCursor : Qt.ArrowCursor }
                         TapHandler { enabled: media.player?.canGoPrevious ?? false; onTapped: media.player.previous() }
                     }
                     Rectangle {
@@ -237,6 +238,7 @@ ColumnLayout {
                             color: Theme.bg
                             font.pixelSize: Theme.fsTitle
                         }
+                        HoverHandler { cursorShape: (media.player?.canTogglePlaying ?? false) ? Qt.PointingHandCursor : Qt.ArrowCursor }
                         TapHandler { enabled: media.player?.canTogglePlaying ?? false; onTapped: media.player.togglePlaying() }
                     }
                     Rectangle {
@@ -245,6 +247,7 @@ ColumnLayout {
                         radius: 16
                         color: "transparent"
                         Icon { anchors.centerIn: parent; name: "skip_next"; filled: true }
+                        HoverHandler { cursorShape: (media.player?.canGoNext ?? false) ? Qt.PointingHandCursor : Qt.ArrowCursor }
                         TapHandler { enabled: media.player?.canGoNext ?? false; onTapped: media.player.next() }
                     }
                 }
@@ -283,6 +286,7 @@ ColumnLayout {
                     color: Theme.attentionInk
                     font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: Share.stop() }
             }
         }

@@ -121,7 +121,7 @@ GridLayout {
                 }
             }
 
-            HoverHandler { id: hover }
+            HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: Hypr.focusWorkspace(card.wsId) }
         }
     }
@@ -175,7 +175,7 @@ GridLayout {
             }
         }
 
-        HoverHandler { id: padHover }
+        HoverHandler { id: padHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: Hypr.toggleScratchpad() }
     }
 }

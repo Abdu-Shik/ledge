@@ -68,7 +68,7 @@ Rectangle {
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 2; color: Theme.recText }
                 Text { text: "Stop"; color: Theme.recText; font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold } }
             }
-            HoverHandler { id: stopHover }
+            HoverHandler { id: stopHover; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: Capture.stopRecording() }
         }
     }

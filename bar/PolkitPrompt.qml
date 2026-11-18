@@ -365,6 +365,7 @@ Scope {
                                         onRunningChanged: if (!running) goIcon.rotation = 0
                                     }
                                 }
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: win.submit() }
                             }
                         }

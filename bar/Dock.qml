@@ -138,7 +138,7 @@ PanelWindow {
                         Item { Layout.fillHeight: true }
                     }
 
-                    HoverHandler { id: appHover }
+                    HoverHandler { id: appHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler {
                         onTapped: {
                             if (app.running) {

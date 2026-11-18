@@ -705,6 +705,7 @@ ShellRoot {
                                             }
                                         }
                                         Accessible.name: "Sign in"
+                                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                                         TapHandler { onTapped: win.submit() }
                                     }
                                 }

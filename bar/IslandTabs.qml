@@ -40,7 +40,7 @@ Row {
                 Behavior on opacity { NumberAnimation { duration: 140 } }
                 font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
             }
-            HoverHandler { id: hover }
+            HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: Popups.setIslandTab(parent.modelData.id) }
         }
     }

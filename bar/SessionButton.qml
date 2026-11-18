@@ -32,6 +32,7 @@ Rectangle {
         }
     }
     Timer { id: reset; interval: 3000; onTriggered: pb.armed = false }
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
     TapHandler {
         onTapped: {
             if (!pb.confirm || pb.armed) {

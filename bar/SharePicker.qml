@@ -176,7 +176,7 @@ PanelWindow {
                                 color: parent.on ? Theme.text : Theme.muted
                                 font { family: Theme.font; pixelSize: Theme.fsLabel; weight: parent.on ? Font.DemiBold : Font.Medium }
                             }
-                            HoverHandler { id: tabHover }
+                            HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: win.tab = parent.modelData.id }
                         }
                     }
@@ -238,6 +238,7 @@ PanelWindow {
                                     }
                                 }
                             }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: win.screenName = card.modelData.name }
                         }
                     }
@@ -281,6 +282,7 @@ PanelWindow {
                                     font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium }
                                 }
                             }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: win.windowId = wcard.modelData.id }
                         }
                     }
@@ -322,6 +324,7 @@ PanelWindow {
                                 color: Theme.text
                                 font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium }
                             }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: { win.selecting = true; slurp.running = true } }
                         }
                     }
@@ -351,6 +354,7 @@ PanelWindow {
                             font { family: Theme.font; pixelSize: Theme.fsLabel }
                         }
                     }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: win.remember = !win.remember }
                 }
 
@@ -369,7 +373,7 @@ PanelWindow {
                         radius: 10
                         color: cancelHover.hovered ? Theme.surface3 : Theme.surface2
                         Text { anchors.centerIn: parent; text: "Cancel"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium } }
-                        HoverHandler { id: cancelHover }
+                        HoverHandler { id: cancelHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: win.cancel() }
                     }
                     Rectangle {
@@ -379,6 +383,7 @@ PanelWindow {
                         color: Theme.accent
                         opacity: win.selection !== "" ? 1 : 0.4
                         Text { anchors.centerIn: parent; text: "Share"; color: Theme.accentInk; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold } }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: win.confirm() }
                     }
                 }

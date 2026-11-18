@@ -82,9 +82,10 @@ ColumnLayout {
                 color: t.on ? Theme.accentInk : Theme.muted
                 font.pixelSize: Theme.fsTitle
             }
-            HoverHandler { id: chevHover }
+            HoverHandler { id: chevHover; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: t.expandToggled() }
         }
+        HoverHandler { cursorShape: (t.tappable) ? Qt.PointingHandCursor : Qt.ArrowCursor }
         TapHandler {
             enabled: t.tappable
             onTapped: (p) => { if (!t.expandable || p.position.x < t.width - 36) t.toggled() }
@@ -222,7 +223,7 @@ ColumnLayout {
                         font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
                     }
                 }
-                HoverHandler { id: backHover }
+                HoverHandler { id: backHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: Popups.detail = "" }
             }
 
@@ -249,6 +250,7 @@ ColumnLayout {
                     color: sw.on ? Theme.accentInk : Theme.text
                     Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                 }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler {
                     onTapped: {
                         if (sw.isWifi) Networking.wifiEnabled = !Networking.wifiEnabled
@@ -350,7 +352,7 @@ ColumnLayout {
             }
             Icon { name: "chevron_right"; color: Theme.muted }
         }
-        HoverHandler { id: appsHover }
+        HoverHandler { id: appsHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: Popups.detail = "apps" }
     }
 

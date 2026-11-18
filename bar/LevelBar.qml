@@ -21,6 +21,7 @@ Rectangle {
     // Generous hit area around the thin track.
     MouseArea {
         anchors { fill: parent; topMargin: -10; bottomMargin: -10 }
+        cursorShape: Qt.PointingHandCursor
         function setFromX(x) { sl.moved(Math.max(0, Math.min(1, x / width))) }
         onPressed: mouse => setFromX(mouse.x)
         onPositionChanged: mouse => { if (pressed) setFromX(mouse.x) }

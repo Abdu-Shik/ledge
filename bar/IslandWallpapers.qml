@@ -175,6 +175,7 @@ Item {
                         color: "transparent"
                         border { width: item.off === 0 ? 2 : 0; color: Theme.accent }
                     }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: root.current = item.index }
                 }
             }
@@ -205,7 +206,7 @@ Item {
                 opacity: root.count > 1 ? 1 : 0.35
                 color: prevHover.hovered && root.count > 1 ? Theme.surface3 : Theme.surface
                 Icon { anchors.centerIn: parent; name: "chevron_left" }
-                HoverHandler { id: prevHover }
+                HoverHandler { id: prevHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: root.move(-1) }
             }
             ColumnLayout {
@@ -233,7 +234,7 @@ Item {
                 opacity: root.count > 1 ? 1 : 0.35
                 color: nextHover.hovered && root.count > 1 ? Theme.surface3 : Theme.surface
                 Icon { anchors.centerIn: parent; name: "chevron_right" }
-                HoverHandler { id: nextHover }
+                HoverHandler { id: nextHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: root.move(1) }
             }
         }

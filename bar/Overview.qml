@@ -130,7 +130,7 @@ PanelWindow {
                         }
                     }
 
-                    HoverHandler { onHoveredChanged: if (hovered) win.index = card.index }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) win.index = card.index }
                     TapHandler { onTapped: win.focusWindow(card.modelData) }
                 }
             }

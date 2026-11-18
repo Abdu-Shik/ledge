@@ -91,7 +91,7 @@ ColumnLayout {
                 radius: 10
                 color: hover.hovered ? Theme.surface2 : "transparent"
 
-                HoverHandler { id: hover }
+                HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: root.activate(row.modelData) }
 
                 RowLayout {
@@ -120,7 +120,7 @@ ColumnLayout {
                         name: "delete"
                         color: forgetHover.hovered ? Theme.error : Theme.muted
                         font.pixelSize: Theme.fsTitle
-                        HoverHandler { id: forgetHover }
+                        HoverHandler { id: forgetHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: row.modelData.forget() }
                     }
                 }
@@ -170,6 +170,7 @@ ColumnLayout {
                         radius: 8
                         color: Theme.accent
                         Icon { anchors.centerIn: parent; name: "arrow_forward"; color: Theme.accentInk; font.pixelSize: Theme.fsTitle }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: psk.submit() }
                     }
                 }

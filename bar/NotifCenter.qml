@@ -110,6 +110,7 @@ PanelWindow {
                         color: Theme.accent
                         font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
                     }
+                    HoverHandler { cursorShape: (Notifs.count > 0) ? Qt.PointingHandCursor : Qt.ArrowCursor }
                     TapHandler { enabled: Notifs.count > 0; onTapped: Notifs.clearAll() }
                 }
             }
@@ -146,6 +147,7 @@ PanelWindow {
                         }
                     }
                 }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: Notifs.dnd = !Notifs.dnd }
             }
 
@@ -208,6 +210,7 @@ PanelWindow {
                                         name: "close"
                                         color: Theme.muted
                                         font.pixelSize: Theme.fsLead
+                                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                                         TapHandler { onTapped: card.n.dismiss() }
                                     }
                                 }
@@ -248,6 +251,7 @@ PanelWindow {
                                                 color: Theme.text
                                                 font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
                                             }
+                                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                                             TapHandler { onTapped: parent.modelData.invoke() }
                                         }
                                     }

@@ -163,6 +163,7 @@ PanelWindow {
                                     color: parent.on ? Theme.text : Theme.muted
                                     font { family: Theme.font; pixelSize: Theme.fsLabel; weight: parent.on ? Font.DemiBold : Font.Medium }
                                 }
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: Displays.setMode(modelData.id) }
                             }
                         }
@@ -234,6 +235,7 @@ PanelWindow {
                             MouseArea {
                                 id: drag
                                 anchors.fill: parent
+                                cursorShape: drag.target ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.ArrowCursor
                                 drag.target: Displays.mode === "extend" || Displays.mode !== "mirror" ? mon : null
                                 drag.threshold: 4
                                 onPressed: Displays.selected = mon.c.name
@@ -376,6 +378,7 @@ PanelWindow {
                                         }
                                     }
                                 }
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: Displays.edit(win.cfg.name, { [modelData.key]: !parent.on }) }
                             }
                         }
@@ -406,6 +409,7 @@ PanelWindow {
                         border.width: 1
                         border.color: Theme.border
                         Text { anchors.centerIn: parent; text: "Reset"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium } }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: Displays.load() }
                     }
                     Rectangle {
@@ -414,6 +418,7 @@ PanelWindow {
                         radius: 10
                         color: Theme.accent
                         Text { anchors.centerIn: parent; text: "Apply"; color: Theme.accentInk; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold } }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: Displays.apply() }
                     }
                 }
@@ -479,6 +484,7 @@ PanelWindow {
                             border.width: 1
                             border.color: Theme.border
                             Text { anchors.centerIn: parent; text: "Revert"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium } }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: Displays.revert() }
                         }
                         Rectangle {
@@ -487,6 +493,7 @@ PanelWindow {
                             radius: 10
                             color: Theme.accent
                             Text { anchors.centerIn: parent; text: "Keep changes"; color: Theme.accentInk; font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold } }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: Displays.keep() }
                         }
                     }
