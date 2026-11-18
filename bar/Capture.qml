@@ -82,7 +82,9 @@ Singleton {
     // Region picker. Kept apart from the recorder so the red dot only shows once recording starts.
     Process {
         id: selector
-        command: ["slurp"]
+        // stdin must be closed: slurp reads predefined boxes from a non-terminal stdin and would wait
+        // forever on the pipe Quickshell keeps open.
+        command: ["sh", "-c", "exec slurp </dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const g = text.trim()
