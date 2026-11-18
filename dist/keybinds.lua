@@ -33,7 +33,12 @@ local function bind(keys, name, flags)
 end
 
 -- Launcher: tapping SUPER alone opens it (on release, like your Caelestia bind).
-bind(vars.kbLauncher, "launcher", { release = true, ignore_mods = true })
+-- A "release" bind that calls global() reaches the shell as no event at all on Hyprland 0.57, so
+-- this one goes through IPC instead (same as the Caelestia bind did).
+local qml = os.getenv("LEDGE_QML") or (os.getenv("HOME") .. "/Projects/myde/shell.qml")
+for _, key in ipairs(flatten(vars.kbLauncher)) do
+    hl.bind(key, hl.dsp.exec_cmd("qs -p " .. qml .. " ipc call popups toggle launcher"), { release = true, ignore_mods = true })
+end
 
 -- Panels
 bind(vars.kbSession, "status")             -- quick settings + power menu
