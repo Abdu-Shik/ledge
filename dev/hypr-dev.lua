@@ -3,7 +3,7 @@
 --
 -- The host session grabs SUPER binds, so this config uses ALT as the modifier.
 
-local dir   = os.getenv("LEDGE_DIR") or (os.getenv("HOME") .. "/Projects/myde")
+local dir   = os.getenv("LEDGE_DIR") or (os.getenv("HOME") .. "/Projects/ledge")
 local shell = "qs -p " .. dir .. "/shell.qml"
 
 hl.monitor({

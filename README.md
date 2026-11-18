@@ -74,7 +74,7 @@ portal. It falls back to the stock picker when the shell is not running. Enable 
 
 ```
 screencopy {
-    custom_picker_binary = /home/you/Projects/myde/dist/ledge-share-picker
+    custom_picker_binary = /home/you/Projects/ledge/dist/ledge-share-picker
 }
 ```
 
@@ -160,7 +160,7 @@ journalctl --user -u ledge -f                   # logs
 systemctl --user disable --now ledge.service    # back out
 ```
 
-The unit assumes the repo is at `~/Projects/myde`; edit `ExecStart` otherwise. It needs
+The unit assumes the repo is at `~/Projects/ledge`; edit `ExecStart` otherwise. It needs
 `WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP` in the systemd user environment (Hyprland's
 `exec-once = systemctl --user import-environment` or `dbus-update-activation-environment --systemd`).
 
