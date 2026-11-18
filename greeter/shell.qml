@@ -319,7 +319,7 @@ ShellRoot {
         border { width: 1; color: Qt.rgba(1, 1, 1, 0.08) }
     }
 
-    // Suspend acts at once; restart and power off need a second press ("Press again").
+    // Like the lock screen: every button needs a second press ("Confirm") within 3 s.
     component PowerButton: Glass {
         id: pb
         property string icon
@@ -339,7 +339,7 @@ ShellRoot {
             Text {
                 id: againText
                 visible: pb.armed
-                text: "Press again"
+                text: "Confirm"
                 color: Theme.accentInk
                 anchors.verticalCenter: parent.verticalCenter
                 font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
@@ -864,9 +864,9 @@ ShellRoot {
             Row {
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 28 }
                 spacing: 12
-                PowerButton { icon: "bedtime"; label: "Suspend"; onActivated: root.power("suspend") }
-                PowerButton { id: rebootBtn; icon: "restart_alt"; label: "Restart"; confirm: true; onActivated: root.power("reboot"); onArmedChanged: if (armed) offBtn.armed = false }
-                PowerButton { id: offBtn; icon: "power_settings_new"; label: "Power off"; confirm: true; onActivated: root.power("poweroff"); onArmedChanged: if (armed) rebootBtn.armed = false }
+                PowerButton { id: suspendBtn; icon: "bedtime"; label: "Suspend"; confirm: true; onActivated: root.power("suspend"); onArmedChanged: if (armed) { rebootBtn.armed = false; offBtn.armed = false } }
+                PowerButton { id: rebootBtn; icon: "restart_alt"; label: "Restart"; confirm: true; onActivated: root.power("reboot"); onArmedChanged: if (armed) { suspendBtn.armed = false; offBtn.armed = false } }
+                PowerButton { id: offBtn; icon: "power_settings_new"; label: "Power off"; confirm: true; onActivated: root.power("poweroff"); onArmedChanged: if (armed) { suspendBtn.armed = false; rebootBtn.armed = false } }
             }
         }
     }
