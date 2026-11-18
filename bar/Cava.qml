@@ -22,10 +22,32 @@ Singleton {
         "[smoothing]", "noise_reduction = 60"
     ].join("\n")
 
+    // cava only runs while some app has an un-paused audio stream, plus the grace period after.
+    property bool streams: false
+    readonly property bool wanted: streams || playing
+
+    // Re-check on every PulseAudio/PipeWire sink-input event (debounced).
+    Timer { id: recheck; interval: 250; onTriggered: if (!lister.running) lister.running = true }
+    Process {
+        running: true
+        command: ["pactl", "subscribe"]
+        stdout: SplitParser { onRead: line => { if (line.indexOf("sink-input") >= 0) recheck.restart() } }
+        onExited: restartSub.start()
+    }
+    Timer { id: restartSub; interval: 3000; onTriggered: recheck.restart() }
+    Process {
+        id: lister
+        command: ["pactl", "list", "sink-inputs"]
+        stdout: StdioCollector {
+            onStreamFinished: root.streams = /^\s*Corked: no/m.test(text)
+        }
+    }
+    Component.onCompleted: recheck.start()
+
     Timer { id: hold; interval: 1500; onTriggered: root.playing = false }
 
     Process {
-        running: true
+        running: root.wanted
         command: ["sh", "-c", "f=\"${XDG_RUNTIME_DIR:-/tmp}/ledge-cava.conf\"; printf '%s\\n' \"$1\" > \"$f\"; exec cava -p \"$f\"", "sh", root.config]
         stdout: SplitParser {
             onRead: line => {
@@ -36,6 +58,10 @@ Singleton {
                 else if (root.playing && !hold.running) hold.start()
             }
         }
-        onExited: code => { if (code !== 0) root.available = false }
+        onExited: code => {
+            if (code !== 0 && root.wanted) root.available = false
+            // Stopped on purpose: forget the last frame.
+            if (!root.wanted) { root.values = Array(root.bars).fill(0); root.playing = false }
+        }
     }
 }
