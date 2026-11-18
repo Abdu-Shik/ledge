@@ -5,11 +5,8 @@ set -euo pipefail
 LEDGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export LEDGE_DIR
 
-# Wallpaper for the nested session (hyprpaper needs an absolute path).
-WALLPAPER="${WALLPAPER:-$LEDGE_DIR/assets/wallpaper.jpg}"
-export LEDGE_WALLPAPER="$WALLPAPER"
-export HYPRPAPER_CONF="${XDG_RUNTIME_DIR:-/tmp}/ledge-hyprpaper.conf"
-printf 'wallpaper {\n    monitor =\n    path = %s\n    fit_mode = cover\n}\n' "$WALLPAPER" > "$HYPRPAPER_CONF"
+# Optional: WALLPAPER=/abs/path.jpg overrides the bundled wallpaper (the shell draws it).
+[ -n "${WALLPAPER:-}" ] && export LEDGE_WALLPAPER="$WALLPAPER"
 
 # Own D-Bus session: the host's notification daemon (Caelestia) must not be touched,
 # and our server needs to own org.freedesktop.Notifications in here.

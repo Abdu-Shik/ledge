@@ -15,6 +15,15 @@ ShellRoot {
         }
     }
 
+    Variants {
+        model: Quickshell.screens
+
+        Wallpaper {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
     // Session lock (all screens, PAM).
     Lock { id: sessionLock }
 

@@ -31,8 +31,9 @@ Singleton {
     // Pointer must rest this long (ms) on a screen edge before its drawer opens.
     readonly property int edgeDwell: 150
 
-    // Wallpaper shown in workspace thumbnails (dev/run-nested.sh sets it; empty = flat colour).
-    readonly property string wallpaper: Quickshell.env("LEDGE_WALLPAPER") ?? ""
+    // Wallpaper drawn by the shell and shown in workspace thumbnails.
+    // LEDGE_WALLPAPER overrides the bundled forest image.
+    readonly property string wallpaper: Quickshell.env("LEDGE_WALLPAPER") || Quickshell.shellPath("assets/wallpaper.jpg")
 
     readonly property string font: "Inter"
     readonly property string fontNum: "Space Grotesk"

@@ -26,7 +26,6 @@ hl.config({
 })
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("hyprpaper -c " .. os.getenv("HYPRPAPER_CONF"))
     hl.exec_cmd(shell)
     hl.exec_cmd("foot")
 end)
