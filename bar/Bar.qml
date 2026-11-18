@@ -127,7 +127,7 @@ Scope {
             side: "center"
             popupName: "island"
             // Wider while choosing an area or recording (the timer replaces the clock).
-            collapsedWidth: Capture.selecting ? 290 : 240
+            collapsedWidth: Capture.selecting ? 290 : (Capture.recording ? 240 : 200)
             // Each tab sizes the island to its own content.
             expandedWidth: ({ overview: 560, performance: 680, wallpapers: 780 })[Popups.islandTab]
 
@@ -154,16 +154,6 @@ Scope {
                             color: Theme.text
                             font { family: Theme.fontNum; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                         }
-                    }
-                    // Collapsed idle: short date to the left of the clock.
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: opacity > 0.01
-                        opacity: !island.shown && !Capture.recording && !Capture.selecting ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
-                        text: Qt.formatDateTime(clock.date, "ddd d")
-                        color: Theme.muted
-                        font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.Medium }
                     }
                 }
                 // Collapsed: the clock, or the recording timer, or the region prompt. Expanded: the tab switcher.
@@ -213,32 +203,6 @@ Scope {
                     opacity: island.shown ? 1 : 0
                     enabled: island.shown
                     Behavior on opacity { NumberAnimation { duration: 160 } }
-                }
-                // Collapsed idle, nothing playing: notification count, else Do Not Disturb, else the
-                // keyboard layout (only with more than one layout).
-                Row {
-                    id: idleRight
-                    readonly property string mode: Cava.playing ? ""
-                        : Notifs.count > 0 ? "notifs" : Notifs.quiet ? "dnd" : Keyboard.multi ? "layout" : ""
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    spacing: 3
-                    opacity: !island.shown && !Capture.recording && !Capture.selecting && mode !== "" ? 1 : 0
-                    visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: 200 } }
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: idleRight.mode !== "layout"
-                        name: idleRight.mode === "dnd" || Notifs.quiet ? "notifications_off" : "notifications"
-                        color: Theme.muted
-                        font.pixelSize: Theme.fsLead
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: idleRight.mode === "notifs" || idleRight.mode === "layout"
-                        text: idleRight.mode === "layout" ? Keyboard.code : Notifs.count
-                        color: Theme.muted
-                        font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.Medium }
-                    }
                 }
                 // Live audio spectrum (cava). Fades away when nothing is playing.
                 Row {
