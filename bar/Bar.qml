@@ -45,7 +45,9 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         implicitWidth: left.maxWidth
-        implicitHeight: left.maxHeight
+        // Fixed screen-tall surface: resizing a layer surface makes Hyprland animate it,
+        // which looked like the popup dropping whenever its content grew.
+        implicitHeight: Math.max(left.maxHeight, root.screen?.height ?? 1080)
         mask: Region { item: left }
 
         Notch {
@@ -235,7 +237,9 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         implicitWidth: right.maxWidth
-        implicitHeight: right.maxHeight
+        // Fixed screen-tall surface: resizing a layer surface makes Hyprland animate it,
+        // which looked like the popup dropping whenever its content grew.
+        implicitHeight: Math.max(right.maxHeight, root.screen?.height ?? 1080)
         mask: Region { item: right }
 
         PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
