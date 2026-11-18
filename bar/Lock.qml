@@ -4,8 +4,10 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 import Quickshell.Services.UPower
+import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 
 // Session lock (ext-session-lock). The compositor keeps the session locked even if this shell
 // crashes, and every screen, including ones plugged in while locked, gets its own lock surface.
@@ -139,9 +141,56 @@ Scope {
         }
     }
 
+    // Weather for the lock screen card, from wttr.in (location guessed from the IP address).
+    // Fetched on lock and every 30 min while locked; the card hides when there is no answer.
+    property var weather: null
+    Process {
+        id: weatherFetch
+        command: ["curl", "-sf", "--max-time", "8", "https://wttr.in/?format=j1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const j = JSON.parse(text)
+                    const c = j.current_condition[0]
+                    const d = j.weather[0]
+                    root.weather = {
+                        temp: c.temp_C,
+                        desc: c.weatherDesc[0].value.trim(),
+                        code: Number(c.weatherCode),
+                        wind: c.windspeedKmph,
+                        high: d.maxtempC,
+                        low: d.mintempC,
+                        place: j.nearest_area?.[0]?.areaName?.[0]?.value ?? ""
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+    Timer {
+        interval: 30 * 60 * 1000
+        repeat: true
+        running: root.locked
+        triggeredOnStart: true
+        onTriggered: weatherFetch.running = true
+    }
+    // wttr.in weather codes to Material Symbols.
+    function weatherIcon(code) {
+        if (code === 113) return "sunny"
+        if (code === 116) return "partly_cloudy_day"
+        if (code === 119 || code === 122) return "cloud"
+        if ([143, 248, 260].includes(code)) return "foggy"
+        if ([200, 386, 389, 392, 395].includes(code)) return "thunderstorm"
+        if ([179, 227, 230, 323, 326, 329, 332, 335, 338, 368, 371].includes(code)) return "ac_unit"
+        return "rainy"
+    }
+
+    // CPU / memory / disk readings for the system card, polled only while locked.
+    Binding { target: SystemStats; property: "active"; value: true; when: root.locked }
+
+    function gb(bytes) { return (bytes / 1073741824).toFixed(bytes >= 107374182400 ? 0 : 1) }
+
     WlSessionLock {
         id: lock
-
 
         surface: Component {
             WlSessionLockSurface {
@@ -150,162 +199,561 @@ Scope {
 
                 SystemClock { id: clock; precision: SystemClock.Minutes }
 
-                readonly property string statusText: root.waitLeft > 0
+                readonly property bool waiting: root.waitLeft > 0
+                readonly property bool typing: field.text !== ""
+                readonly property bool statusIsError: waiting || (pam.error !== "" && !pam.busy)
+                readonly property bool capsWarn: Keyboard.caps && !waiting && !pam.busy
+                readonly property string statusText: waiting
                     ? "Too many attempts — try again in " + root.waitLeft + " s"
-                    : (pam.busy ? "Checking…" : pam.error)
-                readonly property bool statusIsError: root.waitLeft > 0 || (pam.error !== "" && !pam.busy)
+                    : pam.busy ? "Checking…"
+                    : pam.error !== "" ? pam.error
+                    : capsWarn ? "Caps Lock is on"
+                    : typing ? "Press Enter to unlock"
+                    : "Enter your password to unlock"
 
                 // Whatever happens, keep the field focused so typing always lands in it.
                 Component.onCompleted: field.forceActiveFocus()
                 TapHandler { onTapped: field.forceActiveFocus() }
 
-                // Clock + date
-                ColumnLayout {
-                    anchors { top: parent.top; topMargin: parent.height / 6; horizontalCenter: parent.horizontalCenter }
-                    spacing: 6
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: Qt.formatDateTime(clock.date, "HH:mm")
-                        color: Theme.text
-                        font { family: Theme.fontNum; pixelSize: Theme.fsClock; weight: Font.Medium; letterSpacing: -4 }
-                        lineHeight: 1
-                        lineHeightMode: Text.ProportionalHeight
-                    }
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
-                        color: Theme.textSoft
-                        font { family: Theme.font; pixelSize: Theme.fsTitle; weight: Font.Medium }
-                    }
+                // Blurred, dimmed wallpaper. Decoding it small keeps the blur cheap and strong.
+                Image {
+                    id: wall
+                    anchors.fill: parent
+                    source: "file://" + Theme.wallpaper
+                    sourceSize.width: 640
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    visible: false
                 }
-
-                // Unlock form
-                ColumnLayout {
-                    anchors { top: parent.top; topMargin: parent.height / 6 + 132 + 6 + 24 + 120; horizontalCenter: parent.horizontalCenter }
-                    spacing: 14
-
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: 72
-                        Layout.preferredHeight: 72
-                        radius: 36
-                        color: Theme.surface3
-                        Text {
-                            anchors.centerIn: parent
-                            text: root.user.slice(0, 1).toUpperCase()
-                            color: Theme.text
-                            font { family: Theme.fontNum; pixelSize: Theme.fsHeading; weight: Font.DemiBold }
-                        }
-                    }
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: root.user
-                        color: Theme.text
-                        font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
-                    }
-
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: 320
-                        Layout.preferredHeight: 48
-                        radius: 24
-                        color: Theme.surface
-                        border.width: 2
-                        border.color: surface.statusIsError ? Theme.attention : Theme.accent
-                        opacity: pam.busy || root.waitLeft > 0 ? 0.6 : 1
-
-                        RowLayout {
-                            anchors { fill: parent; leftMargin: 18; rightMargin: 5 }
-                            spacing: 10
-
-                            TextInput {
-                                id: field
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                echoMode: TextInput.Password
-                                passwordCharacter: "•"
-                                color: Theme.text
-                                enabled: !pam.busy && root.waitLeft === 0
-                                clip: true
-                                font { family: Theme.font; pixelSize: Theme.fsTitle; weight: Font.Medium; letterSpacing: 3 }
-                                onAccepted: { pam.submit(text); text = "" }
-                                onTextChanged: if (text !== "" && root.waitLeft === 0) pam.error = ""
-
-                                Text {
-                                    visible: field.text === ""
-                                    text: "Password"
-                                    color: Theme.muted
-                                    font { family: Theme.font; pixelSize: Theme.fsTitle; weight: Font.Medium }
-                                }
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 36
-                                Layout.preferredHeight: 36
-                                radius: 18
-                                color: Theme.accent
-                                Icon {
-                                    anchors.centerIn: parent
-                                    name: "arrow_forward"
-                                    color: Theme.accentInk
-                                    font.pixelSize: Theme.fsIcon
-                                }
-                                TapHandler { onTapped: { pam.submit(field.text); field.text = "" } }
-                            }
-                        }
-                    }
-
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredHeight: 18
-                        text: surface.statusText
-                        color: surface.statusIsError ? Theme.error : Theme.muted
-                        font { family: Theme.font; pixelSize: Theme.fsLabel }
-                    }
+                MultiEffect {
+                    anchors.fill: parent
+                    source: wall
+                    autoPaddingEnabled: false
+                    blurEnabled: true
+                    blur: 1
+                    blurMax: 64
+                    saturation: 0.15
                 }
+                Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.45) }
 
-                // Bottom left: battery, layout, hidden notifications
-                RowLayout {
-                    anchors { left: parent.left; leftMargin: 32; bottom: parent.bottom; bottomMargin: 28 }
-                    spacing: 14
+                Rectangle {
+                    id: panel
+                    anchors.centerIn: parent
+                    width: Math.min(1160, parent.width - 64)
+                    height: Math.min(640, parent.height - 160)
+                    radius: 36
+                    color: Qt.rgba(12 / 255, 13 / 255, 16 / 255, 0.78)
+                    border { width: 1; color: Qt.rgba(1, 1, 1, 0.07) }
+                    // Side columns need 300 px each plus a centre of at least 440 px; narrower screens get the centre only.
+                    readonly property bool sides: width >= 300 * 2 + 440 + 16 * 4
 
                     RowLayout {
-                        visible: UPower.displayDevice?.isPresent ?? false
-                        spacing: 6
-                        Icon { name: UPower.onBattery ? "battery_5_bar" : "battery_charging_full"; color: Theme.textSoft }
-                        Text {
-                            readonly property real p: UPower.displayDevice?.percentage ?? 0
-                            text: Math.round(p <= 1 ? p * 100 : p) + "%"
-                            color: Theme.textSoft
-                            font { family: Theme.font; pixelSize: Theme.fsLabel }
+                        anchors { fill: parent; margins: 16 }
+                        spacing: 16
+
+                        // Left: weather, system
+                        ColumnLayout {
+                            visible: panel.sides
+                            Layout.fillWidth: false
+                            Layout.minimumWidth: 300
+                            Layout.maximumWidth: 300
+                            Layout.preferredWidth: 300
+                            Layout.fillHeight: true
+                            spacing: 16
+
+                            LockCard {
+                                visible: root.weather !== null
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } text: "Weather"; Layout.fillWidth: true }
+                                    Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } text: root.weather?.place ?? "" }
+                                }
+                                RowLayout {
+                                    spacing: 16
+                                    Icon {
+                                        name: root.weatherIcon(root.weather?.code ?? 0)
+                                        color: Theme.accent
+                                        font.pixelSize: 52
+                                    }
+                                    ColumnLayout {
+                                        spacing: 4
+                                        Text {
+                                            text: (root.weather?.temp ?? "") + "°"
+                                            color: Theme.text
+                                            font { family: Theme.fontNum; pixelSize: Theme.fsDisplay; weight: Font.Medium }
+                                        }
+                                        Text {
+                                            text: root.weather?.desc ?? ""
+                                            color: Theme.textSoft
+                                            font { family: Theme.font; pixelSize: Theme.fsLabel }
+                                        }
+                                    }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    Repeater {
+                                        model: [
+                                            { label: "High", value: (root.weather?.high ?? "") + "°" },
+                                            { label: "Low", value: (root.weather?.low ?? "") + "°" },
+                                            { label: "Wind", value: (root.weather?.wind ?? "") + " km/h" }
+                                        ]
+                                        Rectangle {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            Layout.preferredWidth: 1
+                                            implicitHeight: 56
+                                            radius: 14
+                                            color: Theme.surface2
+                                            ColumnLayout {
+                                                anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                                                spacing: 2
+                                                Text { text: modelData.label; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsCaption } }
+                                                Text { text: modelData.value; color: Theme.text; font { family: Theme.fontNum; pixelSize: Theme.fsTitle } }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            LockCard {
+                                Layout.fillHeight: true
+                                spacing: 16
+                                Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } text: "System" }
+                                Repeater {
+                                    model: [
+                                        { label: "CPU", value: Math.round(SystemStats.cpu * 100) + "%", frac: SystemStats.cpu },
+                                        { label: "Memory", value: root.gb(SystemStats.memUsed) + " / " + root.gb(SystemStats.memTotal) + " GB", frac: SystemStats.mem },
+                                        { label: "Disk", value: root.gb(SystemStats.diskUsed) + " / " + root.gb(SystemStats.diskTotal) + " GB", frac: SystemStats.disk }
+                                    ]
+                                    ColumnLayout {
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text { Layout.fillWidth: true; text: modelData.label; color: Theme.textSoft; font { family: Theme.font; pixelSize: Theme.fsLabel } }
+                                            Text { text: modelData.value; color: Theme.text; font { family: Theme.fontNum; pixelSize: Theme.fsLead } }
+                                        }
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 8
+                                            radius: 4
+                                            color: Theme.track
+                                            Rectangle {
+                                                width: parent.width * Math.max(0, Math.min(1, modelData.frac))
+                                                height: parent.height
+                                                radius: 4
+                                                color: Theme.accent
+                                            }
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    visible: UPower.displayDevice?.isPresent ?? false
+                                    Layout.fillWidth: true
+                                    implicitHeight: 46
+                                    radius: 14
+                                    color: Theme.surface2
+                                    RowLayout {
+                                        anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
+                                        spacing: 10
+                                        Icon { name: UPower.onBattery ? "battery_5_bar" : "battery_charging_full"; color: Theme.textSoft }
+                                        Text { Layout.fillWidth: true; text: "Battery"; color: Theme.textSoft; font { family: Theme.font; pixelSize: Theme.fsLabel } }
+                                        Text {
+                                            readonly property real p: UPower.displayDevice?.percentage ?? 0
+                                            text: Math.round(p <= 1 ? p * 100 : p) + "%"
+                                            color: Theme.text
+                                            font { family: Theme.fontNum; pixelSize: Theme.fsLead }
+                                        }
+                                    }
+                                }
+                                Item { Layout.fillHeight: true }
+                            }
                         }
-                    }
-                    Rectangle {
-                        visible: root.layoutBadge !== ""
-                        Layout.preferredHeight: 22
-                        Layout.preferredWidth: badge.implicitWidth + 16
-                        radius: 6
-                        color: Theme.surface
-                        Text {
-                            id: badge
-                            anchors.centerIn: parent
-                            text: root.layoutBadge
-                            color: Theme.textSoft
-                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+
+                        // Centre: clock, user, password
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 400
+                            clip: true
+                            Layout.fillHeight: true
+                            radius: 24
+                            color: Theme.surface
+
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: 0
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: Qt.formatDateTime(clock.date, "HH:mm")
+                                    color: Theme.text
+                                    font { family: Theme.fontNum; pixelSize: Theme.fsClock; weight: Font.Medium; letterSpacing: -4 }
+                                    lineHeight: 0.95
+                                    lineHeightMode: Text.ProportionalHeight
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.topMargin: 14
+                                    text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
+                                    color: Theme.textSoft
+                                    font { family: Theme.font; pixelSize: 18 }
+                                }
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.topMargin: 48
+                                    Layout.preferredWidth: 76
+                                    Layout.preferredHeight: 76
+                                    radius: 38
+                                    color: Theme.surface3
+                                    border { width: 2; color: Theme.accent }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: root.user.slice(0, 1).toUpperCase()
+                                        color: Theme.accent
+                                        font { family: Theme.fontNum; pixelSize: 28; weight: Font.Medium }
+                                    }
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.topMargin: 12
+                                    text: root.user
+                                    color: Theme.text
+                                    font { family: Theme.font; pixelSize: Theme.fsTitle; weight: Font.Medium }
+                                }
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.topMargin: 20
+                                    Layout.preferredWidth: 360
+                                    Layout.preferredHeight: 52
+                                    radius: 26
+                                    color: Theme.surface2
+                                    border {
+                                        width: 1
+                                        color: surface.statusIsError ? Theme.error
+                                            : surface.capsWarn ? Theme.attention
+                                            : (surface.typing && !pam.busy) ? Theme.accent
+                                            : Theme.border
+                                    }
+                                    opacity: pam.busy || surface.waiting ? 0.6 : 1
+
+                                    RowLayout {
+                                        anchors { fill: parent; leftMargin: 18; rightMargin: 6 }
+                                        spacing: 10
+
+                                        Icon { name: "lock"; color: Theme.muted; font.pixelSize: 18 }
+
+                                        TextInput {
+                                            id: field
+                                            Layout.fillWidth: true
+                                            Layout.alignment: Qt.AlignVCenter
+                                            echoMode: TextInput.Password
+                                            passwordCharacter: "•"
+                                            color: Theme.text
+                                            enabled: !pam.busy && !surface.waiting
+                                            clip: true
+                                            font { family: Theme.font; pixelSize: 18; letterSpacing: 4 }
+                                            onAccepted: { pam.submit(text); text = "" }
+                                            onTextChanged: if (text !== "" && !surface.waiting) pam.error = ""
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: field.text === ""
+                                                text: surface.waiting ? "Wait " + root.waitLeft + " s" : "Password"
+                                                color: Theme.muted
+                                                font { family: Theme.font; pixelSize: 15 }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            visible: Keyboard.caps
+                                            Layout.preferredHeight: 22
+                                            Layout.preferredWidth: capsText.implicitWidth + 14
+                                            radius: 8
+                                            color: Theme.attention
+                                            Text {
+                                                id: capsText
+                                                anchors.centerIn: parent
+                                                text: "CAPS"
+                                                color: Theme.attentionInk
+                                                font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
+                                            }
+                                        }
+                                        Rectangle {
+                                            visible: root.layoutBadge !== ""
+                                            Layout.preferredHeight: 22
+                                            Layout.preferredWidth: badge.implicitWidth + 14
+                                            radius: 8
+                                            color: Theme.border
+                                            Text {
+                                                id: badge
+                                                anchors.centerIn: parent
+                                                text: root.layoutBadge
+                                                color: Theme.muted
+                                                font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            readonly property bool ready: surface.typing && !pam.busy && !surface.waiting
+                                            Layout.preferredWidth: 40
+                                            Layout.preferredHeight: 40
+                                            radius: 20
+                                            color: ready ? Theme.accent : Theme.border
+                                            Icon {
+                                                id: goIcon
+                                                anchors.centerIn: parent
+                                                name: pam.busy ? "progress_activity" : surface.waiting ? "schedule" : "arrow_forward"
+                                                color: parent.ready ? Theme.accentInk : pam.busy ? Theme.accent : Theme.muted
+                                                font.pixelSize: Theme.fsIcon
+                                                RotationAnimation on rotation {
+                                                    running: pam.busy
+                                                    from: 0; to: 360; duration: 900
+                                                    loops: Animation.Infinite
+                                                    onRunningChanged: if (!running) goIcon.rotation = 0
+                                                }
+                                            }
+                                            TapHandler { onTapped: { pam.submit(field.text); field.text = "" } }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.topMargin: 10
+                                    text: surface.statusText
+                                    color: surface.statusIsError ? Theme.error
+                                        : surface.capsWarn ? Theme.attentionText
+                                        : Theme.muted
+                                    font { family: Theme.font; pixelSize: Theme.fsBody }
+                                }
+                            }
                         }
-                    }
-                    Text {
-                        visible: Notifs.count > 0
-                        text: Notifs.count + (Notifs.count === 1 ? " notification" : " notifications") + " hidden"
-                        color: Theme.muted
-                        font { family: Theme.font; pixelSize: Theme.fsLabel }
+
+                        // Right: media, notifications
+                        ColumnLayout {
+                            visible: panel.sides
+                            Layout.fillWidth: false
+                            Layout.minimumWidth: 300
+                            Layout.maximumWidth: 300
+                            Layout.preferredWidth: 300
+                            Layout.fillHeight: true
+                            spacing: 16
+
+                            LockCard {
+                                id: media
+                                readonly property var player: Mpris.players.values[0] ?? null
+                                readonly property real length: player?.lengthSupported ? player.length : 0
+                                readonly property real progress: length > 0 ? Math.min(1, (player?.position ?? 0) / length) : 0
+                                function time(s) {
+                                    s = Math.max(0, Math.floor(s))
+                                    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+                                }
+
+                                // MPRIS does not push the position; poll it while something plays.
+                                Timer {
+                                    interval: 1000
+                                    repeat: true
+                                    running: root.locked && (media.player?.isPlaying ?? false)
+                                    onTriggered: media.player.positionChanged()
+                                }
+
+                                Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } text: "Now playing" }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 14
+                                    Rectangle {
+                                        Layout.preferredWidth: 72
+                                        Layout.preferredHeight: 72
+                                        radius: 16
+                                        color: Theme.surface3
+                                        clip: true
+                                        Icon {
+                                            anchors.centerIn: parent
+                                            visible: art.status !== Image.Ready
+                                            name: "music_note"
+                                            color: Theme.accent
+                                            font.pixelSize: 28
+                                        }
+                                        Image {
+                                            id: art
+                                            anchors.fill: parent
+                                            source: media.player?.trackArtUrl ?? ""
+                                            fillMode: Image.PreserveAspectCrop
+                                        }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 3
+                                        Text {
+                                            Layout.fillWidth: true
+                                            elide: Text.ElideRight
+                                            text: media.player ? (media.player.trackTitle || "Unknown track") : "Nothing playing"
+                                            color: Theme.text
+                                            font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            elide: Text.ElideRight
+                                            visible: text !== ""
+                                            text: [media.player?.trackArtist ?? "", media.player?.identity ?? ""].filter(s => s !== "").join(" · ")
+                                            color: Theme.muted
+                                            font { family: Theme.font; pixelSize: Theme.fsLabel }
+                                        }
+                                    }
+                                }
+                                ColumnLayout {
+                                    visible: media.length > 0
+                                    Layout.fillWidth: true
+                                    spacing: 6
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        implicitHeight: 4
+                                        radius: 2
+                                        color: Theme.track
+                                        Rectangle { width: parent.width * media.progress; height: parent.height; radius: 2; color: Theme.accent }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { Layout.fillWidth: true; text: media.time(media.player?.position ?? 0); color: Theme.muted; font { family: Theme.fontNum; pixelSize: Theme.fsCaption } }
+                                        Text { text: media.time(media.length); color: Theme.muted; font { family: Theme.fontNum; pixelSize: Theme.fsCaption } }
+                                    }
+                                }
+                                RowLayout {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    spacing: 14
+                                    opacity: media.player ? 1 : 0.35
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 44
+                                        Layout.preferredHeight: 44
+                                        radius: 22
+                                        color: Theme.surface2
+                                        Icon { anchors.centerIn: parent; name: "skip_previous"; filled: true }
+                                        TapHandler { enabled: media.player?.canGoPrevious ?? false; onTapped: media.player.previous() }
+                                    }
+                                    Rectangle {
+                                        Layout.preferredWidth: 52
+                                        Layout.preferredHeight: 52
+                                        radius: 18
+                                        color: Theme.accent
+                                        Icon {
+                                            anchors.centerIn: parent
+                                            name: media.player?.isPlaying ? "pause" : "play_arrow"
+                                            filled: true
+                                            color: Theme.accentInk
+                                            font.pixelSize: Theme.fsIcon
+                                        }
+                                        TapHandler { enabled: media.player?.canTogglePlaying ?? false; onTapped: media.player.togglePlaying() }
+                                    }
+                                    Rectangle {
+                                        Layout.preferredWidth: 44
+                                        Layout.preferredHeight: 44
+                                        radius: 22
+                                        color: Theme.surface2
+                                        Icon { anchors.centerIn: parent; name: "skip_next"; filled: true }
+                                        TapHandler { enabled: media.player?.canGoNext ?? false; onTapped: media.player.next() }
+                                    }
+                                }
+                            }
+
+                            // Notifications: only app names and counts, so nothing private shows while locked.
+                            LockCard {
+                                id: notifs
+                                Layout.fillHeight: true
+                                spacing: 12
+                                readonly property var groups: {
+                                    const now = clock.date.getTime()
+                                    const by = {}
+                                    for (const n of Notifs.all.values) {
+                                        const k = n.appName || "Unknown"
+                                        const t = Notifs.arrived[n.id] ?? 0
+                                        if (!by[k]) by[k] = { app: k, count: 0, last: t, n: n }
+                                        by[k].count += 1
+                                        if (t >= by[k].last) { by[k].last = t; by[k].n = n }
+                                    }
+                                    return Object.values(by).sort((a, b) => b.last - a.last).slice(0, 4)
+                                        .map(g => ({ app: g.app, count: g.count, ago: Notifs.ago(g.n, now) }))
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } Layout.fillWidth: true; text: "Notifications" }
+                                    Rectangle {
+                                        visible: Notifs.count > 0
+                                        Layout.preferredHeight: 20
+                                        Layout.preferredWidth: Math.max(20, countText.implicitWidth + 14)
+                                        radius: 8
+                                        color: Theme.accent
+                                        Text {
+                                            id: countText
+                                            anchors.centerIn: parent
+                                            text: Notifs.count
+                                            color: Theme.accentInk
+                                            font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
+                                        }
+                                    }
+                                }
+                                Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel }
+                                    visible: Notifs.count === 0
+                                    text: "No notifications"
+                                }
+                                Repeater {
+                                    model: notifs.groups
+                                    Rectangle {
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        implicitHeight: 56
+                                        radius: 16
+                                        color: Theme.surface2
+                                        RowLayout {
+                                            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                                            spacing: 12
+                                            Rectangle {
+                                                Layout.preferredWidth: 32
+                                                Layout.preferredHeight: 32
+                                                radius: 10
+                                                color: Theme.border
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: modelData.app.slice(0, 1).toUpperCase()
+                                                    color: Theme.textSoft
+                                                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
+                                                }
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    elide: Text.ElideRight
+                                                    text: modelData.app
+                                                    color: Theme.text
+                                                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
+                                                }
+                                                Text {
+                                                    text: modelData.count + (modelData.count === 1 ? " notification" : " notifications")
+                                                    color: Theme.textSoft
+                                                    font { family: Theme.font; pixelSize: Theme.fsBody }
+                                                }
+                                            }
+                                            Text { text: modelData.ago; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsCaption } }
+                                        }
+                                    }
+                                }
+                                Item { Layout.fillHeight: true }
+                            }
+                        }
                     }
                 }
 
-                // Bottom right: suspend, restart, shut down (second click confirms)
+                // Below the panel: suspend, restart, shut down (second click confirms)
                 RowLayout {
-                    anchors { right: parent.right; rightMargin: 28; bottom: parent.bottom; bottomMargin: 20 }
-                    spacing: 8
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 28 }
+                    spacing: 12
                     SessionButton { size: 44; icon: "bedtime"; label: "Suspend"; confirm: true; onActivated: Session.suspend() }
                     SessionButton { size: 44; icon: "restart_alt"; label: "Restart"; confirm: true; onActivated: Session.reboot() }
                     SessionButton { size: 44; icon: "power_settings_new"; label: "Shut down"; confirm: true; onActivated: Session.shutdown() }

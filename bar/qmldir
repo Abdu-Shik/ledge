@@ -19,6 +19,7 @@ OsdWindow 1.0 OsdWindow.qml
 singleton Brightness 1.0 Brightness.qml
 Dock 1.0 Dock.qml
 Lock 1.0 Lock.qml
+LockCard 1.0 LockCard.qml
 LevelBar 1.0 LevelBar.qml
 singleton Apps 1.0 Apps.qml
 singleton Fullscreen 1.0 Fullscreen.qml
