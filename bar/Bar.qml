@@ -224,12 +224,14 @@ Scope {
                     name: (Pipewire.defaultAudioSink?.audio.muted ?? false) ? "volume_off" : "volume_up"
                 }
                 RowLayout {
+                    id: battery
+                    readonly property real p: UPower.displayDevice?.percentage ?? 0
+                    readonly property real frac: p <= 1 ? p : p / 100
                     visible: UPower.displayDevice?.isPresent ?? false
-                    spacing: 3
-                    Icon { name: UPower.onBattery ? "battery_5_bar" : "battery_charging_full" }
+                    spacing: 4
+                    BatteryIcon { level: battery.frac; charging: !UPower.onBattery }
                     Text {
-                        readonly property real p: UPower.displayDevice?.percentage ?? 0
-                        text: Math.round(p <= 1 ? p * 100 : p)
+                        text: Math.round(battery.frac * 100)
                         color: Theme.text
                         font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                     }
