@@ -79,6 +79,15 @@ ShellRoot {
         function dump(): string { return JSON.stringify(Displays.draft.map(c => ({ n: c.name, w: c.w, h: c.h, x: c.x, y: c.y, off: c.disabled, mir: c.mirror, s: c.scale }))) }
     }
 
+    // qs ipc call capture screenshot region|window|screen | pick | record region|screen | stop
+    IpcHandler {
+        target: "capture"
+        function screenshot(mode: string): void { Capture.screenshot(mode) }
+        function pick(): void { Capture.pickColor() }
+        function record(mode: string): void { Capture.toggleRecording(mode) }
+        function stop(): void { Capture.stopRecording() }
+    }
+
     // Dev only: qs ipc call keyboard caps true|false
     IpcHandler {
         target: "keyboard"

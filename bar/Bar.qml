@@ -167,6 +167,13 @@ Scope {
                 anchors.fill: parent
                 spacing: 12
                 Item { Layout.fillWidth: true }
+                Icon {
+                    visible: Capture.recording
+                    name: "fiber_manual_record"
+                    filled: true
+                    color: Theme.error
+                    TapHandler { onTapped: Capture.stopRecording() }
+                }
                 Icon { visible: Keyboard.caps; name: "keyboard_capslock"; filled: true; color: Theme.accent }
                 Text {
                     visible: Keyboard.multi

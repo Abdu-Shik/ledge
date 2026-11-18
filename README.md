@@ -64,6 +64,19 @@ screencopy {
 Test without a portal: run the script in the session (set `XDPH_WINDOW_SHARING_LIST` for windows),
 then `qs ipc -p shell.qml call share confirm|cancel`. Region needs `slurp`.
 
+### Screenshots, recording, color picker
+
+Bind these to keys (host config); nothing is bound by default:
+
+```sh
+qs ipc -p shell.qml call capture screenshot region   # or: screen, window  (-> ~/Pictures/Screenshots, clipboard)
+qs ipc -p shell.qml call capture record region       # or: screen; run again (or `capture stop`) to finish
+qs ipc -p shell.qml call capture pick                # hyprpicker, copies the hex colour
+```
+
+Needs `grim`, `slurp`, `wl-clipboard`, `wf-recorder`, `hyprpicker`, `jq`. A red dot in the status
+notch shows while recording; click it to stop.
+
 ### Notifications
 
 The shell is the notification daemon (`bar/Notifs.qml`, toasts in `bar/Toasts.qml`).
