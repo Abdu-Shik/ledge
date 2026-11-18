@@ -7,6 +7,15 @@ with hover popups and hidden edge drawers.
 Design canvas: https://claude.ai/artifact/9CtF28gk5mV5gmZfsherRh
 UX checklist: [docs/de-checklist.md](docs/de-checklist.md)
 
+## Fonts
+
+```sh
+dev/install-fonts.sh       # Inter + Space Grotesk into ~/.local/share/fonts/ledge
+```
+
+Without them Qt falls back to Noto Sans. Icons need Material Symbols Rounded and the
+clipboard rows need JetBrainsMono Nerd Font (both from your distro packages).
+
 ## Develop in a nested Hyprland
 
 ```sh
@@ -33,6 +42,7 @@ Force one open without the mouse, from a terminal in the nested session:
 ```sh
 qs ipc -p shell.qml call popups toggle workspaces   # or: island, status
 qs ipc -p shell.qml call popups close
+qs ipc -p shell.qml call popups detail wifi         # or: bluetooth, none (list page in status)
 ```
 
 The nested window only renders while it is visible on the host. Put it on the
