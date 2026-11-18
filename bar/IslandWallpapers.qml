@@ -11,6 +11,9 @@ Item {
     width: parent.width
     implicitHeight: col.implicitHeight + 4
 
+    // Centre of the finished tab (780 px notch minus 2 × 16 px padding). The popup is as wide as
+    // the notch is while it grows open, so centring on the live width made the items slide right.
+    readonly property real centre: 748 / 2
     readonly property int itemW: 224
     readonly property int itemH: 134
     // Distance of each slot's centre from the middle, and its scale / opacity (slot 0 = current).
@@ -137,7 +140,7 @@ Item {
                     width: root.itemW
                     height: root.itemH
                     y: 4
-                    x: stage.width / 2 - width / 2 + (off < 0 ? -1 : 1) * (far ? root.dist[3] + 140 : root.dist[slot])
+                    x: root.centre - width / 2 + (off < 0 ? -1 : 1) * (far ? root.dist[3] + 140 : root.dist[slot])
                     scale: root.scales[slot]
                     opacity: far ? 0 : root.fades[slot]
                     visible: opacity > 0.01
