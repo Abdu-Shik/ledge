@@ -25,6 +25,11 @@ Item {
     readonly property real maxWidth: expandedWidth + (leftEar ? Theme.ear : 0) + (rightEar ? Theme.ear : 0)
     readonly property real maxHeight: Theme.barHeight + popupHeight + (side === "center" ? 0 : Theme.ear)
 
+    // Collapsed width never drops below what the header content needs.
+    readonly property real headerWidth: headerItem.children.length > 0
+        ? (headerItem.children[0].implicitWidth ?? 0) + cornerMargin + sideMargin : 0
+    readonly property real restWidth: Math.max(collapsedWidth, headerWidth)
+
     property bool open: false
     readonly property bool shown: open || (popupName !== "" && Popups.pinned === popupName)
 
@@ -53,7 +58,7 @@ Item {
     Rectangle {
         id: shape
         x: root.leftEar ? Theme.ear : 0
-        width: root.shown ? root.expandedWidth : root.collapsedWidth
+        width: root.shown ? root.expandedWidth : root.restWidth
         height: Theme.barHeight + (root.shown ? root.popupHeight : 0)
         color: Theme.bg
         clip: true
