@@ -153,11 +153,14 @@ Scope {
                     enabled: island.shown
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                 }
-                // Live audio spectrum (cava). Idle bars stay as small ticks.
+                // Live audio spectrum (cava). Fades away when nothing is playing.
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: 2
                     height: 14
+                    opacity: Cava.playing ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 250 } }
                     Repeater {
                         model: Cava.bars
                         Rectangle {
