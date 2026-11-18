@@ -26,3 +26,4 @@ singleton Share 1.0 Share.qml
 singleton Displays 1.0 Displays.qml
 Select 1.0 Select.qml
 Settings 1.0 Settings.qml
+singleton NightLight 1.0 NightLight.qml

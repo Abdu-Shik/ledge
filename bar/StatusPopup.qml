@@ -122,6 +122,26 @@ ColumnLayout {
             onToggled: Notifs.dnd = !Notifs.dnd
         }
         Toggle {
+            icon: NightLight.on ? "nightlight" : "light_mode"
+            title: "Night light"
+            subtitle: NightLight.on ? "On · " + NightLight.temperature + " K" : "Off"
+            on: NightLight.on
+            onToggled: NightLight.toggle()
+        }
+        Toggle {
+            readonly property bool hasPerf: PowerProfiles.hasPerformanceProfile
+            icon: "speed"
+            title: "Power profile"
+            subtitle: root.profileName
+            on: PowerProfiles.profile !== PowerProfile.Balanced
+            onToggled: {
+                const p = PowerProfiles.profile
+                if (p === PowerProfile.PowerSaver) PowerProfiles.profile = PowerProfile.Balanced
+                else if (p === PowerProfile.Balanced) PowerProfiles.profile = hasPerf ? PowerProfile.Performance : PowerProfile.PowerSaver
+                else PowerProfiles.profile = PowerProfile.PowerSaver
+            }
+        }
+        Toggle {
             icon: "desktop_windows"
             title: "Displays"
             subtitle: root.displaysSubtitle
