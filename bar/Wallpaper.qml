@@ -2,7 +2,9 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 
-// Wallpaper layer, one per screen. Sits below every window; a change crossfades.
+// Wallpaper layer, one per screen. Sits below every window.
+// Two images ping-pong: a new one loads hidden on top of the current one and fades in only
+// once it is ready, so the old wallpaper stays visible while the new one decodes.
 PanelWindow {
     id: win
 
@@ -14,30 +16,48 @@ PanelWindow {
     WlrLayershell.namespace: "ledge-wallpaper"
 
     readonly property size decodeSize: Qt.size(width * screen.devicePixelRatio, height * screen.devicePixelRatio)
+    readonly property string wanted: "file://" + Theme.wallpaper
 
-    // Bottom holds the previous image; top fades in over it.
-    Image {
-        id: below
-        anchors.fill: parent
-        fillMode: Image.PreserveAspectCrop
-        sourceSize: win.decodeSize
+    property bool aFront: true
+    readonly property Image front: aFront ? imgA : imgB
+    readonly property Image back: aFront ? imgB : imgA
+
+    function show() {
+        if (front.source == wanted && !fade.running) return
+        // A fade still running: finish it at once, then start the next one.
+        if (fade.running) { fade.stop(); back.opacity = 1; aFront = !aFront }
+        if (front.source == wanted) return
+        back.opacity = 0
+        back.source = wanted
+        // Already decoded (cached): no status change will come.
+        if (back.status === Image.Ready) fadeIn()
     }
-    Image {
-        id: above
-        anchors.fill: parent
-        source: "file://" + Theme.wallpaper
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        sourceSize: win.decodeSize
-        opacity: 0
+    function fadeIn() {
+        fade.target = back
+        fade.restart()
+    }
 
-        property string shown: ""
-        onStatusChanged: if (status === Image.Ready) {
-            below.source = shown
-            shown = source
-            opacity = 0
-            fade.restart()
-        }
-        NumberAnimation { id: fade; target: above; property: "opacity"; to: 1; duration: 350 }
+    onWantedChanged: show()
+    Component.onCompleted: { imgA.source = wanted; imgA.opacity = 1 }
+
+    WallpaperImage {
+        id: imgA
+        sourceSize: win.decodeSize
+        z: win.aFront ? 0 : 1
+        onStatusChanged: if (status === Image.Ready && win.back === this && source == win.wanted) win.fadeIn()
+    }
+    WallpaperImage {
+        id: imgB
+        sourceSize: win.decodeSize
+        z: win.aFront ? 1 : 0
+        onStatusChanged: if (status === Image.Ready && win.back === this && source == win.wanted) win.fadeIn()
+    }
+
+    NumberAnimation {
+        id: fade
+        property: "opacity"
+        to: 1
+        duration: 350
+        onFinished: win.aFront = !win.aFront
     }
 }
