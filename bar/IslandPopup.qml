@@ -11,6 +11,12 @@ ColumnLayout {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
+    // Tap the date to open a month view; arrows move between months.
+    // (Popups.detail = "month", so `qs ipc call popups detail month` opens it too.)
+    readonly property bool monthOpen: Popups.detail === "month"
+    property int monthOffset: 0
+    onVisibleChanged: if (!visible) { if (monthOpen) Popups.detail = ""; monthOffset = 0 }
+
     RowLayout {
         Layout.fillWidth: true
         spacing: 16
@@ -28,10 +34,46 @@ ColumnLayout {
                 lineHeight: 1
                 lineHeightMode: Text.ProportionalHeight
             }
-            Text {
-                text: Qt.formatDate(clock.date, "dddd, d MMMM")
-                color: Theme.muted
-                font { family: Theme.font; pixelSize: Theme.fsLabel }
+            RowLayout {
+                spacing: 4
+                Text {
+                    text: Qt.formatDate(clock.date, "dddd, d MMMM")
+                    color: dateHover.hovered ? Theme.text : Theme.muted
+                    font { family: Theme.font; pixelSize: Theme.fsLabel }
+                }
+                Icon {
+                    name: root.monthOpen ? "expand_less" : "expand_more"
+                    color: Theme.muted
+                    font.pixelSize: Theme.fsTitle
+                }
+                HoverHandler { id: dateHover }
+                TapHandler { onTapped: { Popups.detail = root.monthOpen ? "" : "month"; root.monthOffset = 0 } }
+            }
+
+            // Month header
+            RowLayout {
+                visible: root.monthOpen
+                Layout.fillWidth: true
+                spacing: 4
+                Text {
+                    Layout.fillWidth: true
+                    text: Qt.formatDate(week.shownMonth, "MMMM yyyy")
+                    color: Theme.text
+                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
+                }
+                Repeater {
+                    model: [{ icon: "chevron_left", step: -1 }, { icon: "chevron_right", step: 1 }]
+                    Rectangle {
+                        required property var modelData
+                        Layout.preferredWidth: 26
+                        Layout.preferredHeight: 26
+                        radius: 8
+                        color: navHover.hovered ? Theme.surface2 : "transparent"
+                        Icon { anchors.centerIn: parent; name: parent.modelData.icon; font.pixelSize: Theme.fsTitle }
+                        HoverHandler { id: navHover }
+                        TapHandler { onTapped: root.monthOffset += parent.modelData.step }
+                    }
+                }
             }
 
             GridLayout {
@@ -42,9 +84,11 @@ ColumnLayout {
                 columnSpacing: 2
                 rowSpacing: 2
 
-                // Monday of the current week.
+                // First day of the month being shown (month view only).
+                readonly property date shownMonth: new Date(clock.date.getFullYear(), clock.date.getMonth() + root.monthOffset, 1)
+                // First cell: Monday of this week, or the Monday on or before the 1st in month view.
                 readonly property date monday: {
-                    const d = new Date(clock.date)
+                    const d = root.monthOpen ? new Date(shownMonth) : new Date(clock.date)
                     d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
                     return d
                 }
@@ -63,7 +107,7 @@ ColumnLayout {
                     }
                 }
                 Repeater {
-                    model: 7
+                    model: root.monthOpen ? 42 : 7
                     Rectangle {
                         required property int index
                         readonly property date day: new Date(week.monday.getFullYear(), week.monday.getMonth(), week.monday.getDate() + index)
@@ -73,11 +117,12 @@ ColumnLayout {
                         Layout.minimumWidth: 0
                         Layout.preferredHeight: 26
                         radius: 6
+                        readonly property bool otherMonth: root.monthOpen && day.getMonth() !== week.shownMonth.getMonth()
                         color: today ? Theme.accent : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: parent.day.getDate()
-                            color: parent.today ? Theme.accentInk : Theme.muted
+                            color: parent.today ? Theme.accentInk : (parent.otherMonth ? Theme.dim : (root.monthOpen ? Theme.textSoft : Theme.muted))
                             font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: parent.today ? Font.DemiBold : Font.Medium }
                         }
                     }

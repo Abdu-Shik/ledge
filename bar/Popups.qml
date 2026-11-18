@@ -9,7 +9,7 @@ Singleton {
     property real rightExtent: 0
     // Number of notification drawers currently open; toasts hide while this is above zero.
     property int notifDrawers: 0
-    // Connection list expanded in the status popup: "", "wifi" or "bluetooth".
+    // Sub-page expanded in a popup: "wifi" / "bluetooth" (status) or "month" (island); "" = none.
     property string detail: ""
 
     function toggle(name) { pinned = (pinned === name) ? "" : name }
