@@ -53,8 +53,9 @@ PanelWindow {
                 readonly property var n: modelData
                 readonly property bool critical: n.urgency === NotificationUrgency.Critical
 
-                // Decided once, when the notification arrives.
-                property bool shown: !Notifs.quiet || critical
+                // Decided once, when the notification arrives. Notifications kept across a shell
+                // reload were already toasted, so they stay in the drawer only.
+                property bool shown: Notifs.isNew(n) && (!Notifs.quiet || critical)
                 readonly property bool onScreen: shown && win.rankOf(n.id) < win.maxVisible
                 property real progress: 1       // time left, 1 → 0
 

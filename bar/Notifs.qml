@@ -12,7 +12,17 @@ Singleton {
     // Toasts stay silent for manual DND and automatically while a screen is being shared.
     readonly property bool quiet: dnd || Share.active
     // Arrival time (ms since epoch) per notification id; the server does not provide one.
-    property var arrived: ({})
+    // Kept across reloads, like the notifications themselves (keepOnReload).
+    readonly property var arrived: persist.arrived
+    PersistentProperties {
+        id: persist
+        reloadableId: "notifsArrived"
+        property var arrived: ({})
+    }
+    // When this shell (re)loaded. Notifications older than this were already toasted before the
+    // reload and must not pop up again.
+    readonly property real loadedAt: Date.now()
+    function isNew(n) { return (persist.arrived[n.id] ?? 0) >= loadedAt }
     readonly property var all: server.trackedNotifications
     readonly property int count: server.trackedNotifications.values.length
 
@@ -38,6 +48,12 @@ Singleton {
         imageSupported: true
         persistenceSupported: true
 
-        onNotification: n => { n.tracked = true; root.arrived[n.id] = Date.now() }
+        // Record the arrival first: tracking the notification creates its toast, which reads it.
+        onNotification: n => {
+            const a = Object.assign({}, persist.arrived)
+            a[n.id] = Date.now()
+            persist.arrived = a
+            n.tracked = true
+        }
     }
 }
