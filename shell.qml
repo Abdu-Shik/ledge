@@ -83,6 +83,16 @@ ShellRoot {
         function shutdown(): void { Session.shutdown() }
     }
 
+    // Load the idle chain at startup (singletons are created on first use).
+    Connections { target: Idle }
+
+    // qs ipc call idle keepAwake true|false / toggle
+    IpcHandler {
+        target: "idle"
+        function keepAwake(on: bool): void { Idle.keepAwake = on }
+        function toggle(): void { Idle.toggle() }
+    }
+
     // qs ipc call popups toggle <workspaces|island|status>
     IpcHandler {
         target: "popups"

@@ -175,6 +175,15 @@ ColumnLayout {
             }
         }
         Toggle {
+            icon: "coffee"
+            title: "Keep awake"
+            subtitle: Idle.keepAwake ? "On"
+                : Idle.paused ? "Auto · " + Idle.pausedBy
+                : "Off · sleeps after " + Idle.span(Idle.times.suspend)
+            on: Idle.paused
+            onToggled: Idle.toggle()
+        }
+        Toggle {
             icon: "desktop_windows"
             title: "Displays"
             subtitle: root.displaysSubtitle
