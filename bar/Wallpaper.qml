@@ -22,10 +22,16 @@ PanelWindow {
     readonly property Image front: aFront ? imgA : imgB
     readonly property Image back: aFront ? imgB : imgA
 
+    // The faded-in image becomes the front; the old front goes hidden, or it would sit on top.
+    function swap() {
+        const old = front
+        aFront = !aFront
+        old.opacity = 0
+    }
     function show() {
         if (front.source == wanted && !fade.running) return
         // A fade still running: finish it at once, then start the next one.
-        if (fade.running) { fade.stop(); back.opacity = 1; aFront = !aFront }
+        if (fade.running) { fade.stop(); back.opacity = 1; swap() }
         if (front.source == wanted) return
         back.opacity = 0
         back.source = wanted
@@ -58,6 +64,6 @@ PanelWindow {
         property: "opacity"
         to: 1
         duration: 350
-        onFinished: win.aFront = !win.aFront
+        onFinished: win.swap()
     }
 }
