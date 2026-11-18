@@ -23,5 +23,5 @@ hl.window_rule({ match = { title = "ledge greeter" }, float = false, fullscreen 
 -- When the greeter exits (after Greetd.launch, or on a crash), end this compositor so greetd
 -- can start the chosen session (or restart the greeter).
 hl.on("hyprland.start", function()
-    hl.exec_cmd("sh -c 'qs -p /usr/share/ledge-greeter/shell.qml; hyprctl dispatch exit'")
+    hl.exec_cmd("sh -c 'qs -p /usr/share/ledge-greeter/shell.qml; hyprctl eval "hl.dispatch(hl.dsp.exit())"'")
 end)
