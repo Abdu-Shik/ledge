@@ -39,6 +39,9 @@ ShellRoot {
 
     SharePicker {}
 
+    // Polkit agent: admin password prompts in the lock screen's style.
+    PolkitPrompt {}
+
     Overview { id: overview }
 
     Shortcuts { overview: overview }

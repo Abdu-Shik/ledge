@@ -57,3 +57,4 @@ CloseButton 1.0 CloseButton.qml
 RecDot 1.0 RecDot.qml
 RecordingCard 1.0 RecordingCard.qml
 RecordingOutline 1.0 RecordingOutline.qml
+PolkitPrompt 1.0 PolkitPrompt.qml

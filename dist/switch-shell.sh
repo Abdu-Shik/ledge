@@ -25,6 +25,8 @@ PY
 
 if [ "$target" = ledge ]; then
     qs -c caelestia kill 2>/dev/null || true
+    # ledge is the polkit agent now; only one agent can register.
+    pkill -f polkit-gnome-authentication-agent-1 2>/dev/null || true
     sleep 0.5
     hyprctl reload
     setsid qs -p "$root/shell.qml" -d >/dev/null 2>&1
@@ -33,5 +35,6 @@ else
     sleep 0.5
     hyprctl reload
     setsid caelestia shell -d >/dev/null 2>&1
+    setsid /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 >/dev/null 2>&1 &
 fi
 echo "switched to $target"
