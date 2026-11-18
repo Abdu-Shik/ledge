@@ -64,6 +64,8 @@ ShellRoot {
         target: "popups"
         function toggle(name: string): void { Popups.toggle(name) }
         function close(): void { Popups.close() }
+        // qs ipc call popups query <text>: open the launcher with that search
+        function query(text: string): void { Popups.pinned = "launcher"; Popups.query = text }
         // qs ipc call popups detail <wifi|bluetooth|month|none>: expand a sub-page in a popup
         function detail(name: string): void { Popups.detail = name === "none" ? "" : name }
     }

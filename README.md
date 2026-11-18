@@ -42,6 +42,7 @@ Force one open without the mouse, from a terminal in the nested session:
 ```sh
 qs ipc -p shell.qml call popups toggle workspaces   # or: island, status
 qs ipc -p shell.qml call popups close
+qs ipc -p shell.qml call popups query "de-check"    # open the launcher with a search
 qs ipc -p shell.qml call popups detail wifi         # or: bluetooth, none (list page in status)
 ```
 

@@ -12,6 +12,9 @@ Singleton {
     // Sub-page expanded in a popup: "wifi" / "bluetooth" / "apps" (status) or "month" (island); "" = none.
     property string detail: ""
 
+    // Launcher search text set from outside (qs ipc call popups query <text>).
+    property string query: ""
+
     function toggle(name) { pinned = (pinned === name) ? "" : name }
     function close() { pinned = ""; detail = "" }
 }

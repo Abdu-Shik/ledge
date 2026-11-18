@@ -21,6 +21,9 @@ PanelWindow {
     readonly property bool calcMode: field.text.trim().startsWith("=")
     readonly property var calcResult: calcMode ? calc(field.text.trim().slice(1)) : null
 
+    // File index for search: [{ isFile, name, path, comment }], rebuilt (async) each time the drawer opens.
+    property var files: []
+
     // Recent text clips from cliphist: [{ id, text }]
     property var clips: []
 
@@ -56,12 +59,21 @@ PanelWindow {
     function search(text) {
         const q = text.trim().toLowerCase()
         if (q === "") return []
-        return DesktopEntries.applications.values
+        const apps = DesktopEntries.applications.values
             .filter(e => !e.noDisplay)
             .map(e => ({ e, s: Math.max(score(q, e.name), score(q, e.genericName || "") - 2, score(q, e.id || "") - 4) }))
             .filter(r => r.s >= 0)
             .sort((a, b) => b.s - a.s)
             .map(r => r.e)
+        // Apps first, then up to 6 matching files (queries of 2+ characters only).
+        if (q.length < 2) return apps
+        const found = files
+            .map(f => ({ f, s: score(q, f.name) }))
+            .filter(r => r.s >= 0)
+            .sort((a, b) => b.s - a.s)
+            .slice(0, 6)
+            .map(r => r.f)
+        return apps.concat(found)
     }
 
     // Arithmetic only (+ - * / % ^ and parens); anything else gives null.
@@ -124,7 +136,8 @@ PanelWindow {
 
     function launch(entry) {
         if (!entry) return
-        entry.execute()
+        if (entry.isFile) Quickshell.execDetached(["xdg-open", entry.path])
+        else entry.execute()
         close()
     }
 
@@ -144,9 +157,29 @@ PanelWindow {
         field.text = ""
     }
 
+    Connections {
+        target: Popups
+        function onQueryChanged() { if (win.shown && Popups.query !== "") field.text = Popups.query }
+    }
+
     onShownChanged: {
-        if (shown) { field.forceActiveFocus(); clipReader.running = true }
-        else field.text = ""
+        if (shown) { field.forceActiveFocus(); clipReader.running = true; fileIndexer.running = true }
+        else { field.text = ""; Popups.query = "" }
+    }
+
+    // Files under $HOME (hidden files and gitignored paths skipped), 6 levels deep.
+    Process {
+        id: fileIndexer
+        command: ["rg", "--files", "--max-depth", "6", "-g", "!node_modules", "-g", "!__pycache__", Quickshell.env("HOME")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const home = Quickshell.env("HOME") + "/"
+                win.files = text.split("\n").filter(p => p !== "").map(p => {
+                    const i = p.lastIndexOf("/")
+                    return { isFile: true, path: p, name: p.slice(i + 1), comment: p.slice(0, i).replace(home, "~/") }
+                })
+            }
+        }
     }
 
     Process {
@@ -243,7 +276,7 @@ PanelWindow {
 
                         Text {
                             visible: field.text === ""
-                            text: "Search apps or type = to calculate"
+                            text: "Search apps and files, or = to calculate"
                             color: Theme.muted
                             font: field.font
                         }
@@ -416,8 +449,17 @@ PanelWindow {
                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                         spacing: 12
                         IconImage {
+                            visible: row.modelData.isFile !== true
                             implicitSize: 28
-                            source: Quickshell.iconPath(row.modelData.icon, "application-x-executable")
+                            source: row.modelData.isFile ? "" : Quickshell.iconPath(row.modelData.icon, "application-x-executable")
+                        }
+                        Icon {
+                            visible: row.modelData.isFile === true
+                            name: "description"
+                            color: Theme.muted
+                            font.pixelSize: Theme.fsHeading
+                            Layout.preferredWidth: 28
+                            horizontalAlignment: Text.AlignHCenter
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -432,7 +474,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 visible: text !== ""
-                                text: row.modelData.genericName || row.modelData.comment || ""
+                                text: row.modelData.isFile ? row.modelData.comment : (row.modelData.genericName || row.modelData.comment || "")
                                 color: Theme.muted
                                 elide: Text.ElideRight
                                 font { family: Theme.font; pixelSize: Theme.fsCaption }
@@ -444,7 +486,7 @@ PanelWindow {
                 Text {
                     anchors.centerIn: parent
                     visible: list.count === 0
-                    text: "No apps match"
+                    text: "Nothing matches"
                     color: Theme.muted
                     font { family: Theme.font; pixelSize: Theme.fsLabel }
                 }
