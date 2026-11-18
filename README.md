@@ -48,6 +48,22 @@ qs ipc -p shell.qml call popups detail wifi         # or: bluetooth, none (list 
 The nested window only renders while it is visible on the host. Put it on the
 host workspace you are looking at before screenshotting it (`grim` hangs otherwise).
 
+### Screen-share picker
+
+`dist/ledge-share-picker` replaces `hyprland-share-picker` in xdg-desktop-portal-hyprland: it asks the
+running shell to show the picker dialog (screen, window or region) and prints the choice back to the
+portal. It falls back to the stock picker when the shell is not running. Enable it in
+`~/.config/hypr/xdph.conf`, then restart the portal:
+
+```
+screencopy {
+    custom_picker_binary = /home/you/Projects/myde/dist/ledge-share-picker
+}
+```
+
+Test without a portal: run the script in the session (set `XDPH_WINDOW_SHARING_LIST` for windows),
+then `qs ipc -p shell.qml call share confirm|cancel`. Region needs `slurp`.
+
 ### Notifications
 
 The shell is the notification daemon (`bar/Notifs.qml`, toasts in `bar/Toasts.qml`).

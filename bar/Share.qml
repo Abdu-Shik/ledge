@@ -13,6 +13,11 @@ Singleton {
     // Dev mode only (qs ipc call share simulate ...): pretend a share is running.
     property var simulated: null
 
+    // Share picker: directory handed over by dist/ledge-share-picker while a request is pending.
+    property string pickerDir: ""
+    signal confirmRequested()
+    signal cancelRequested()
+
     readonly property var nodes: Pipewire.nodes.values
     PwObjectTracker { objects: root.nodes }
 

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Screen-share picker for xdg-desktop-portal-hyprland: shows the ledge dialog and prints the
+# selection in hyprland-share-picker's format. Falls back to the stock picker if ledge is not running.
+# Enable in ~/.config/hypr/xdph.conf:
+#   screencopy { custom_picker_binary = /path/to/dist/ledge-share-picker }
+set -u
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+mkfifo "$dir/out"
+printf '%s' "${XDPH_WINDOW_SHARING_LIST:-}" > "$dir/windows"
+
+if qs ipc -p "${LEDGE_SHELL:-$root/shell.qml}" call share pick "$dir" >/dev/null 2>&1; then
+    # Give up after 5 minutes so a dead shell cannot hang the portal.
+    timeout 300 cat "$dir/out"
+else
+    exec hyprland-share-picker "$@"
+fi

@@ -18,6 +18,8 @@ ShellRoot {
     // Session lock (all screens, PAM).
     Lock { id: sessionLock }
 
+    SharePicker {}
+
     // Single notification stack (not per screen).
     Toasts {}
 
@@ -53,6 +55,10 @@ ShellRoot {
         target: "share"
         function simulate(app: string, target: string): void { if (Session.dev) Share.simulated = { app, target } }
         function clear(): void { Share.simulated = null }
+        // Used by dist/ledge-share-picker; confirm/cancel also work from a keybind.
+        function pick(dir: string): void { Share.pickerDir = dir }
+        function confirm(): void { Share.confirmRequested() }
+        function cancel(): void { Share.cancelRequested() }
     }
 
     // qs ipc call displays mode <extend|mirror|external|builtin> | apply | keep | revert | dump
