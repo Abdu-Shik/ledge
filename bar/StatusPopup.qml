@@ -17,6 +17,8 @@ ColumnLayout {
     PwObjectTracker { objects: [root.sink].concat(root.sinks) }
     property bool devicesOpen: false
     property bool powerOpen: false
+    // Back to the tile grid whenever the popup closes.
+    onVisibleChanged: if (!visible) Popups.detail = ""
 
     component Toggle: Rectangle {
         id: t
@@ -69,7 +71,7 @@ ColumnLayout {
             color: chevHover.hovered ? Qt.rgba(0, 0, 0, 0.12) : "transparent"
             Icon {
                 anchors.centerIn: parent
-                name: t.expanded ? "expand_less" : "expand_more"
+                name: "chevron_right"
                 color: t.on ? Theme.accentInk : Theme.muted
                 font.pixelSize: Theme.fsTitle
             }
@@ -115,6 +117,7 @@ ColumnLayout {
 
     // Quick toggles
     GridLayout {
+        visible: Popups.detail === ""
         Layout.fillWidth: true
         columns: 2
         columnSpacing: 8
@@ -177,26 +180,52 @@ ColumnLayout {
         }
     }
 
-    // Wi-Fi / Bluetooth lists
-    Rectangle {
+    // Drill-down page for Wi-Fi / Bluetooth: replaces the tiles until Back is pressed.
+    ColumnLayout {
         visible: Popups.detail !== ""
         Layout.fillWidth: true
-        Layout.preferredHeight: detailBody.implicitHeight + 16
-        radius: 14
-        color: Theme.surface
-        clip: true
+        spacing: 8
 
-        Item {
-            id: detailBody
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-            implicitHeight: Popups.detail === "wifi" ? wifi.implicitHeight : bt.implicitHeight
-            WifiList { id: wifi; width: parent.width; visible: Popups.detail === "wifi" }
-            BluetoothList { id: bt; width: parent.width; visible: Popups.detail === "bluetooth" }
+        Rectangle {
+            Layout.preferredHeight: 36
+            Layout.preferredWidth: backRow.implicitWidth + 20
+            radius: 18
+            color: backHover.hovered ? Theme.surface2 : Theme.surface
+            RowLayout {
+                id: backRow
+                anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
+                spacing: 4
+                Icon { name: "chevron_left"; font.pixelSize: Theme.fsIcon }
+                Text {
+                    text: Popups.detail === "wifi" ? "Wi-Fi" : "Bluetooth"
+                    color: Theme.text
+                    font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
+                }
+            }
+            HoverHandler { id: backHover }
+            TapHandler { onTapped: Popups.detail = "" }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.max(detailBody.implicitHeight, 150) + 16
+            radius: 14
+            color: Theme.surface
+            clip: true
+
+            Item {
+                id: detailBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                implicitHeight: Popups.detail === "wifi" ? wifi.implicitHeight : bt.implicitHeight
+                WifiList { id: wifi; width: parent.width; visible: Popups.detail === "wifi" }
+                BluetoothList { id: bt; width: parent.width; visible: Popups.detail === "bluetooth" }
+            }
         }
     }
 
     // Volume + brightness
     Rectangle {
+        visible: Popups.detail === ""
         Layout.fillWidth: true
         Layout.preferredHeight: levels.implicitHeight + 24
         radius: 14
@@ -311,6 +340,7 @@ ColumnLayout {
 
     // Footer: battery · profile, lock, power
     RowLayout {
+        visible: Popups.detail === ""
         Layout.fillWidth: true
         spacing: 6
 
@@ -341,7 +371,7 @@ ColumnLayout {
 
     // Power menu: expands under the footer. Each action needs a second click.
     RowLayout {
-        visible: root.powerOpen
+        visible: root.powerOpen && Popups.detail === ""
         Layout.fillWidth: true
         spacing: 6
         Text {
