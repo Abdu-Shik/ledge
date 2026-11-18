@@ -40,6 +40,8 @@ Singleton {
     property bool pendingSound: false
     property string recordTarget: ""        // for the recording card: "the screen · eDP-1" / "an area"
     property bool recordSound: false
+    // Region being recorded, in global logical pixels (empty while recording a whole screen).
+    property var recordRegion: null          // { x, y, w, h }
     property real recordStart: 0            // ms since epoch
     property real now: Date.now()
     readonly property int elapsed: recording ? Math.max(0, Math.floor((now - recordStart) / 1000)) : 0
@@ -56,6 +58,12 @@ Singleton {
         if (mode === "region") { selecting = true; selector.running = true }
         else launchRecorder("")
     }
+    // Record a known area ("x,y wxh", global logical pixels) without the picker.
+    function recordArea(geom) {
+        if (recording || selecting) return
+        pendingSound = false
+        launchRecorder(geom)
+    }
     function launchRecorder(geom) {
         const dir = home + "/Videos/Recordings"
         recordFile = dir + "/" + stamp() + ".mp4"
@@ -66,6 +74,8 @@ Singleton {
             "_", dir, recordFile, pendingSound ? "sound" : "", geom]
         recordTarget = geom === "" ? "the screen · " + (Hyprland.focusedMonitor?.name ?? "") : "an area"
         recordSound = pendingSound
+        const m = geom.match(/^(-?\d+),(-?\d+) (\d+)x(\d+)$/)
+        recordRegion = m ? { x: Number(m[1]), y: Number(m[2]), w: Number(m[3]), h: Number(m[4]) } : null
         recordStart = Date.now()
         now = recordStart
         recorder.running = true
@@ -98,6 +108,7 @@ Singleton {
     Process {
         id: recorder
         onExited: (code) => {
+            root.recordRegion = null
             if (code === 0 || code === 130)
                 Quickshell.execDetached(["notify-send", "-a", "Recorder", "Recording saved", root.recordFile])
             else

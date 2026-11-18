@@ -24,6 +24,16 @@ ShellRoot {
         }
     }
 
+    // Dashed outline around a region recording.
+    Variants {
+        model: Quickshell.screens
+
+        RecordingOutline {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
     // Session lock (all screens, PAM).
     Lock { id: sessionLock }
 
@@ -111,6 +121,8 @@ ShellRoot {
         function screenshot(mode: string): void { Capture.screenshot(mode) }
         function pick(): void { Capture.pickColor() }
         function record(mode: string): void { Capture.toggleRecording(mode) }
+        // qs ipc call capture area "x,y wxh": record that area (global coordinates), no picker
+        function area(geom: string): void { Capture.recordArea(geom) }
         function stop(): void { Capture.stopRecording() }
     }
 
