@@ -234,6 +234,9 @@ Scope {
                 SystemClock { id: clock; precision: SystemClock.Minutes }
 
                 readonly property bool waiting: root.waitLeft > 0
+                // Show the password in plain text (eye button). Every submit hides it again.
+                property bool reveal: false
+                function submit() { reveal = false; pam.submit(field.text); field.text = "" }
                 readonly property bool typing: field.text !== ""
                 readonly property bool statusIsError: waiting || (pam.error !== "" && !pam.busy)
                 readonly property bool capsWarn: Keyboard.caps && !waiting && !pam.busy
@@ -584,13 +587,13 @@ Scope {
                                             id: field
                                             Layout.fillWidth: true
                                             Layout.alignment: Qt.AlignVCenter
-                                            echoMode: TextInput.Password
+                                            echoMode: surface.reveal ? TextInput.Normal : TextInput.Password
                                             passwordCharacter: "•"
                                             color: Theme.text
                                             enabled: !pam.busy && !surface.waiting && !root.unlocking
                                             clip: true
-                                            font { family: Theme.font; pixelSize: 18; letterSpacing: 4 }
-                                            onAccepted: { pam.submit(text); text = "" }
+                                            font { family: Theme.font; pixelSize: 18; letterSpacing: surface.reveal ? 0.5 : 4 }
+                                            onAccepted: surface.submit()
                                             onTextChanged: if (text !== "" && !surface.waiting) pam.error = ""
 
                                             Text {
@@ -600,6 +603,23 @@ Scope {
                                                 color: Theme.muted
                                                 font { family: Theme.font; pixelSize: 15 }
                                             }
+                                        }
+
+                                        // Eye: shows or hides the typed password.
+                                        Rectangle {
+                                            visible: surface.typing
+                                            Layout.preferredWidth: 30
+                                            Layout.preferredHeight: 30
+                                            radius: 15
+                                            color: eyeHover.hovered ? Theme.border : "transparent"
+                                            Icon {
+                                                anchors.centerIn: parent
+                                                name: surface.reveal ? "visibility_off" : "visibility"
+                                                color: surface.reveal ? Theme.accent : Theme.muted
+                                                font.pixelSize: 18
+                                            }
+                                            HoverHandler { id: eyeHover; cursorShape: Qt.PointingHandCursor }
+                                            TapHandler { onTapped: { surface.reveal = !surface.reveal; field.forceActiveFocus() } }
                                         }
 
                                         Rectangle {
@@ -650,7 +670,7 @@ Scope {
                                                     onRunningChanged: if (!running) goIcon.rotation = 0
                                                 }
                                             }
-                                            TapHandler { onTapped: { pam.submit(field.text); field.text = "" } }
+                                            TapHandler { onTapped: surface.submit() }
                                         }
                                     }
                                 }
