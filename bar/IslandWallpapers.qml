@@ -42,15 +42,24 @@ Item {
     }
     onCurrentChanged: if (!syncing) applyTimer.restart()
     Connections { target: Wallpapers.folder; function onCountChanged() { root.sync() } }
-    Connections { target: Wallpapers; function onCurrentChanged() { if (!applyTimer.running) root.sync() } }
+    // Follow wallpaper changes made elsewhere (IPC), but not our own: by the time our apply
+    // lands the carousel may already have moved on, and syncing would yank it back.
+    property string lastApplied: ""
+    Connections {
+        target: Wallpapers
+        function onCurrentChanged() {
+            if (Wallpapers.current !== root.lastApplied && !applyTimer.running) root.sync()
+        }
+    }
     Component.onCompleted: sync()
 
     Timer {
         id: applyTimer
-        interval: 350
+        // Longer than the gap between wheel/drag steps, so images scrolled past are never applied.
+        interval: 500
         onTriggered: {
             const p = Wallpapers.folder.get(root.current, "filePath")
-            if (p && p !== Wallpapers.current) Wallpapers.set(p)
+            if (p && p !== Wallpapers.current) { root.lastApplied = p; Wallpapers.set(p) }
         }
     }
 
