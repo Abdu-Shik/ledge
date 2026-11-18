@@ -12,9 +12,18 @@ Singleton {
     // Sub-page expanded in a popup: "wifi" / "bluetooth" / "apps" (status) or "month" (island); "" = none.
     property string detail: ""
 
+    // Active tab of the island popup: "overview" / "performance" / "wallpapers".
+    property string islandTab: "overview"
+    // Wallpapers tab pins the island open (hover would drop it while browsing); other tabs unpin it.
+    function setIslandTab(name) {
+        islandTab = name
+        if (name === "wallpapers") pinned = "island"
+        else if (pinned === "island") pinned = ""
+    }
+
     // Launcher search text set from outside (qs ipc call popups query <text>).
     property string query: ""
 
     function toggle(name) { pinned = (pinned === name) ? "" : name }
-    function close() { pinned = ""; detail = "" }
+    function close() { pinned = ""; detail = ""; if (islandTab === "wallpapers") islandTab = "overview" }
 }

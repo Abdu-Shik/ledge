@@ -86,6 +86,7 @@ Scope {
 
     // CENTER: island
     PanelWindow {
+        id: islandWindow
         screen: root.screen
         anchors { top: true }
         exclusionMode: ExclusionMode.Ignore
@@ -93,8 +94,18 @@ Scope {
         implicitWidth: island.maxWidth
         implicitHeight: island.maxHeight
         mask: Region { item: island }
+        WlrLayershell.keyboardFocus: Popups.pinned === "island" && Popups.islandTab === "wallpapers" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         SystemClock { id: clock; precision: SystemClock.Minutes }
+
+        // Pinned (Wallpapers tab): a click outside, or Esc, closes it.
+        HyprlandFocusGrab {
+            windows: [islandWindow]
+            // One grab at a time: only the focused monitor's island holds it.
+            active: Popups.pinned === "island" && Popups.islandTab === "wallpapers"
+                && Hyprland.focusedMonitor?.name === root.screen?.name
+            onCleared: Popups.close()
+        }
 
         Notch {
             id: island
@@ -116,7 +127,7 @@ Scope {
                 }
                 Text {
                     anchors.centerIn: parent
-                    text: island.shown ? "Today" : Qt.formatDateTime(clock.date, "HH:mm")
+                    text: island.shown ? ({ overview: "Today", performance: "Performance", wallpapers: "Wallpapers" })[Popups.islandTab] : Qt.formatDateTime(clock.date, "HH:mm")
                     color: Theme.text
                     font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
                 }

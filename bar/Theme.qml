@@ -32,8 +32,7 @@ Singleton {
     readonly property int edgeDwell: 150
 
     // Wallpaper drawn by the shell and shown in workspace thumbnails.
-    // LEDGE_WALLPAPER overrides the bundled forest image.
-    readonly property string wallpaper: Quickshell.env("LEDGE_WALLPAPER") || Quickshell.shellPath("assets/wallpaper.jpg")
+    readonly property string wallpaper: Wallpapers.current
 
     readonly property string font: "Inter"
     readonly property string fontNum: "Space Grotesk"

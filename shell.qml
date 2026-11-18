@@ -75,9 +75,12 @@ ShellRoot {
         target: "popups"
         function toggle(name: string): void { Popups.toggle(name) }
         function close(): void { Popups.close() }
+        function tab(name: string): void { Popups.setIslandTab(name); Popups.pinned = "island" }
         // qs ipc call popups query <text>: open the launcher with that search
         function query(text: string): void { Popups.pinned = "launcher"; Popups.query = text }
-        // qs ipc call popups detail <wifi|bluetooth|month|none>: expand a sub-page in a popup
+        // qs ipc call popups tab <overview|performance|wallpapers>: open the island on that tab
+    // (also: qs ipc call wallpaper set <path>)
+    // qs ipc call popups detail <wifi|bluetooth|month|none>: expand a sub-page in a popup
         function detail(name: string): void { Popups.detail = name === "none" ? "" : name }
     }
 
@@ -115,6 +118,13 @@ ShellRoot {
     IpcHandler {
         target: "keyboard"
         function caps(on: bool): void { if (Session.dev) Keyboard.simulateCaps(on) }
+    }
+
+    // qs ipc call wallpaper set <absolute path>
+    IpcHandler {
+        target: "wallpaper"
+        function set(path: string): void { Wallpapers.set(path) }
+        function get(): string { return Wallpapers.current }
     }
 
     // qs ipc call osd volume|brightness  (call after changing it from a keybind)
