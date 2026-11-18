@@ -24,9 +24,22 @@ Scope {
     // Active keyboard layout as a short badge ("US"), refreshed on layout switches.
     property string layoutBadge: ""
 
+    // Crash recovery: while locked, a marker file exists in the runtime dir (tmpfs, per Wayland
+    // display). The compositor keeps the session locked if this shell dies; a restarted shell finds
+    // the marker and takes the lock again, so it can show the password prompt instead of leaving a
+    // locked screen nobody can answer.
+    readonly property string marker: (Quickshell.env("XDG_RUNTIME_DIR") ?? "/tmp") + "/ledge-locked-" + (Quickshell.env("WAYLAND_DISPLAY") ?? "0")
+
     function lock_() {
+        if (!lock.locked) Quickshell.execDetached(["touch", marker])
         lock.locked = true
         layoutReader.running = true
+    }
+
+    Process {
+        command: ["test", "-f", root.marker]
+        running: true
+        onExited: code => { if (code === 0) root.lock_() }
     }
 
     // Dev mode only: unlock without a password so the nested session can be recovered.
@@ -122,6 +135,9 @@ Scope {
 
     WlSessionLock {
         id: lock
+
+        // Only a real unlock clears the marker.
+        onLockedChanged: if (!locked) Quickshell.execDetached(["rm", "-f", root.marker])
 
         surface: Component {
             WlSessionLockSurface {

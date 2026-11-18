@@ -34,6 +34,15 @@ Inside the nested session the modifier is **ALT** (the host keeps SUPER):
 QML reloads automatically on save. Logs: run `qs log -p shell.qml` from a
 terminal inside the nested session.
 
+### Lock crash recovery
+
+The compositor keeps the session locked if the shell dies. While locked, the shell keeps a marker
+file in `$XDG_RUNTIME_DIR` (`ledge-locked-<wayland display>`); a restarted shell (the systemd unit
+does this) finds it and takes the lock again, so the password prompt comes back. This needs
+`misc { allow_session_lock_restore = true }` in the Hyprland config (set in `dev/hypr-dev.lua`;
+add it to your own config too). Without it Hyprland rejects the new lock client and shows its
+"lockscreen app died" screen; recover from a TTY with `hyprctl eval 'hl.clear_crashed_lockscreen()'`.
+
 ### Popups
 
 Hovering a notch grows it into its popup (workspaces, island, quick settings).

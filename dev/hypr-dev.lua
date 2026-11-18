@@ -18,6 +18,8 @@ hl.config({
         layout = "dwindle",
     },
     misc = {
+        -- Lets a restarted shell take over a lock whose client died (crash recovery).
+        allow_session_lock_restore = true,
         force_default_wallpaper = 0,
         disable_hyprland_logo   = true,
     },
