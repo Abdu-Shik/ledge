@@ -546,11 +546,40 @@ Scope {
                                     radius: 38
                                     color: Theme.surface3
                                     border { width: 2; color: Theme.accent }
+                                    // Initial as the fallback when ~/.face is missing or unreadable.
                                     Text {
                                         anchors.centerIn: parent
+                                        visible: avatar.status !== Image.Ready
                                         text: root.user.slice(0, 1).toUpperCase()
                                         color: Theme.accent
                                         font { family: Theme.fontNum; pixelSize: 28; weight: Font.Medium }
+                                    }
+                                    // ~/.face, cropped to a circle inside the accent ring.
+                                    Image {
+                                        id: avatar
+                                        anchors { fill: parent; margins: 3 }
+                                        source: "file://" + Quickshell.env("HOME") + "/.face"
+                                        sourceSize { width: 152; height: 152 }
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        cache: false
+                                        visible: false
+                                    }
+                                    Rectangle {
+                                        id: avatarMask
+                                        anchors.fill: avatar
+                                        radius: width / 2
+                                        layer.enabled: true
+                                        visible: false
+                                    }
+                                    MultiEffect {
+                                        anchors.fill: avatar
+                                        visible: avatar.status === Image.Ready
+                                        source: avatar
+                                        maskEnabled: true
+                                        maskSource: avatarMask
+                                        maskThresholdMin: 0.5
+                                        maskSpreadAtMin: 1
                                     }
                                 }
                                 Text {
