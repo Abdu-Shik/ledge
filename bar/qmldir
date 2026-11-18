@@ -33,3 +33,4 @@ AudioRow 1.0 AudioRow.qml
 SharePicker 1.0 SharePicker.qml
 LowBattery 1.0 LowBattery.qml
 singleton Keyboard 1.0 Keyboard.qml
+TrayRow 1.0 TrayRow.qml

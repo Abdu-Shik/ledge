@@ -176,6 +176,11 @@ ColumnLayout {
         }
     }
 
+    TrayRow {
+        visible: Popups.detail === "" && items.length > 0
+        Layout.fillWidth: true
+    }
+
     // Drill-down page for Wi-Fi / Bluetooth: replaces the tiles until Back is pressed.
     ColumnLayout {
         visible: Popups.detail !== ""
