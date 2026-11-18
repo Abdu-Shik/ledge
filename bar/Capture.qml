@@ -31,28 +31,69 @@ Singleton {
             'c=$(hyprpicker -a -n) && [ -n "$c" ] && notify-send -a "Color picker" "Copied $c" "Color copied to the clipboard"'])
     }
 
-    // mode: "region" | "screen" (the focused monitor; wf-recorder cannot pick one itself); sound: also record what the speakers play (default sink monitor).
+    // --- Recording -------------------------------------------------------------------------
+    // mode: "region" | "screen" (the focused monitor; wf-recorder cannot pick one itself);
+    // sound: also record what the speakers play (default sink monitor).
     property string recordFile: ""
+    property bool selecting: false          // waiting for the region to be picked
+    property bool pendingSound: false
+    property real recordStart: 0            // ms since epoch
+    property real now: Date.now()
+    readonly property int elapsed: recording ? Math.max(0, Math.floor((now - recordStart) / 1000)) : 0
+    // "m:ss", or "h:mm:ss" past the hour.
+    readonly property string elapsedText: {
+        const h = Math.floor(elapsed / 3600), m = Math.floor(elapsed % 3600 / 60), s = elapsed % 60
+        const two = n => (n < 10 ? "0" : "") + n
+        return h > 0 ? h + ":" + two(m) + ":" + two(s) : m + ":" + two(s)
+    }
+
     function startRecording(mode, sound) {
-        if (recording) return
+        if (recording || selecting) return
+        pendingSound = sound === true
+        if (mode === "region") { selecting = true; selector.running = true }
+        else launchRecorder("")
+    }
+    function launchRecorder(geom) {
         const dir = home + "/Videos/Recordings"
         recordFile = dir + "/" + stamp() + ".mp4"
         recorder.command = ["sh", "-c",
-            'mkdir -p "$1"; a=""; [ "$4" = sound ] && a="--audio=$(pactl get-default-sink).monitor"; ' +
-            'if [ "$3" = region ]; then g=$(slurp) || exit 1; notify-send -a Recorder "Recording started" "Press the key again to stop"; exec wf-recorder $a -g "$g" -f "$2"; ' +
-            'else o=$(hyprctl monitors -j | jq -r \'.[] | select(.focused) | .name\'); notify-send -a Recorder "Recording started" "Press the key again to stop"; exec wf-recorder $a -o "$o" -f "$2"; fi',
-            "_", dir, recordFile, mode, sound ? "sound" : ""]
+            'mkdir -p "$1"; a=""; [ "$3" = sound ] && a="--audio=$(pactl get-default-sink).monitor"; ' +
+            'if [ -n "$4" ]; then t="-g"; v="$4"; else t="-o"; v=$(hyprctl monitors -j | jq -r \'.[] | select(.focused) | .name\'); fi; ' +
+            'notify-send -a Recorder "Recording started" "Press the key again to stop"; exec wf-recorder $a $t "$v" -f "$2"',
+            "_", dir, recordFile, pendingSound ? "sound" : "", geom]
+        recordStart = Date.now()
+        now = recordStart
         recorder.running = true
     }
-    function stopRecording() { if (recording) recorder.signal(2) }   // SIGINT finalises the file
-    function toggleRecording(mode, sound) { recording ? stopRecording() : startRecording(mode, sound === true) }
+    // Stops a running recording (SIGINT finalises the mp4) or cancels a pending region pick.
+    function stopRecording() {
+        if (selecting) selector.signal(15)
+        else if (recording) recorder.signal(2)
+    }
+    function toggleRecording(mode, sound) { (recording || selecting) ? stopRecording() : startRecording(mode, sound === true) }
+
+    Timer { interval: 1000; repeat: true; running: root.recording; onTriggered: root.now = Date.now() }
+
+    // Region picker. Kept apart from the recorder so the red dot only shows once recording starts.
+    Process {
+        id: selector
+        command: ["slurp"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const g = text.trim()
+                root.selecting = false
+                if (g !== "") root.launchRecorder(g)
+            }
+        }
+        onExited: root.selecting = false
+    }
 
     Process {
         id: recorder
         onExited: (code) => {
             if (code === 0 || code === 130)
                 Quickshell.execDetached(["notify-send", "-a", "Recorder", "Recording saved", root.recordFile])
-            else if (code !== 1)   // 1 = region selection cancelled
+            else
                 Quickshell.execDetached(["notify-send", "-a", "Recorder", "-u", "critical", "Recording failed", "wf-recorder exited with " + code])
         }
     }
