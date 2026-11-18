@@ -5,6 +5,7 @@ import Qt.labs.folderlistmodel
 
 // Wallpapers tab: cyclic carousel. The centred image is the current wallpaper; scroll,
 // arrow keys, the arrows or a click on a neighbour move it, and it applies once it settles.
+// Works for any number of images: with few of them the ring is simply shorter.
 Item {
     id: root
     width: parent.width
@@ -12,9 +13,19 @@ Item {
 
     readonly property int itemW: 224
     readonly property int itemH: 134
-    readonly property int step: 205          // distance between item centres on the path
-    readonly property int slots: Math.min(7, Wallpapers.folder.count)
+    // Distance of each slot's centre from the middle, and its scale / opacity (slot 0 = current).
+    readonly property var dist: [0, 200, 346, 457]
+    readonly property var scales: [1, 0.72, 0.52, 0.4]
+    readonly property var fades: [1, 0.8, 0.5, 0.2]
+
+    readonly property int count: Wallpapers.folder.count
+    property int current: 0
     property bool syncing: false
+
+    function move(by) {
+        if (count < 2) return
+        current = ((current + by) % count + count) % count
+    }
 
     // Put the carousel on the wallpaper that is currently set.
     function sync() {
@@ -22,27 +33,33 @@ Item {
         for (let i = 0; i < m.count; i++) {
             if (m.get(i, "filePath") === Wallpapers.current) {
                 syncing = true
-                view.currentIndex = i
+                current = i
                 syncing = false
                 return
             }
         }
+        if (current >= count) current = 0
     }
+    onCurrentChanged: if (!syncing) applyTimer.restart()
     Connections { target: Wallpapers.folder; function onCountChanged() { root.sync() } }
-    Connections { target: Wallpapers; function onCurrentChanged() { if (!view.moving) root.sync() } }
+    Connections { target: Wallpapers; function onCurrentChanged() { if (!applyTimer.running) root.sync() } }
     Component.onCompleted: sync()
 
     Timer {
         id: applyTimer
         interval: 350
         onTriggered: {
-            const p = Wallpapers.folder.get(view.currentIndex, "filePath")
+            const p = Wallpapers.folder.get(root.current, "filePath")
             if (p && p !== Wallpapers.current) Wallpapers.set(p)
         }
     }
 
+    focus: visible
+    Keys.onLeftPressed: move(-1)
+    Keys.onRightPressed: move(1)
+
     Text {
-        visible: Wallpapers.folder.count === 0
+        visible: root.count === 0
         anchors.centerIn: parent
         text: "No images in ~/Pictures/Wallpapers"
         color: Theme.muted
@@ -51,81 +68,51 @@ Item {
 
     ColumnLayout {
         id: col
-        visible: Wallpapers.folder.count > 0
+        visible: root.count > 0
         width: parent.width
-        spacing: 12
+        spacing: 10
 
         Item {
+            id: stage
             Layout.fillWidth: true
             Layout.preferredHeight: root.itemH + 8
             clip: true
 
-            PathView {
-                id: view
-                anchors.fill: parent
+            WheelHandler {
+                onWheel: e => root.move((e.angleDelta.y > 0 || e.angleDelta.x > 0) ? -1 : 1)
+            }
+
+            Repeater {
                 model: Wallpapers.folder
-                pathItemCount: root.slots
-                preferredHighlightBegin: 0.5
-                preferredHighlightEnd: 0.5
-                highlightRangeMode: PathView.StrictlyEnforceRange
-                highlightMoveDuration: 300
-                snapMode: PathView.SnapToItem
-                focus: root.visible
-                onCurrentIndexChanged: if (!root.syncing) applyTimer.restart()
-
-                Keys.onLeftPressed: decrementCurrentIndex()
-                Keys.onRightPressed: incrementCurrentIndex()
-                WheelHandler {
-                    onWheel: e => (e.angleDelta.y > 0 || e.angleDelta.x > 0) ? view.decrementCurrentIndex() : view.incrementCurrentIndex()
-                }
-
-                // Items sit `step` apart; the path is wider than the view so the outer slots clip away.
-                readonly property real span: root.step * Math.max(1, root.slots)
-                readonly property real x0: width / 2 - span / 2
-                function px(f) { return x0 + f * span }
-                readonly property real u: 1 / Math.max(1, root.slots)
-
-                path: Path {
-                    startX: view.px(0); startY: view.height / 2
-                    PathAttribute { name: "sc"; value: 0.4 }
-                    PathAttribute { name: "op"; value: 0 }
-                    PathLine { x: view.px(0.5 - 3 * view.u); y: view.height / 2 }
-                    PathAttribute { name: "sc"; value: 0.4 }
-                    PathAttribute { name: "op"; value: 0 }
-                    PathLine { x: view.px(0.5 - 2 * view.u); y: view.height / 2 }
-                    PathAttribute { name: "sc"; value: 0.52 }
-                    PathAttribute { name: "op"; value: 0.38 }
-                    PathLine { x: view.px(0.5 - view.u); y: view.height / 2 }
-                    PathAttribute { name: "sc"; value: 0.72 }
-                    PathAttribute { name: "op"; value: 0.7 }
-                    PathLine { x: view.px(0.5); y: view.height / 2 }
-                    PathAttribute { name: "sc"; value: 1 }
-                    PathAttribute { name: "op"; value: 1 }
-                    PathLine { x: view.px(0.5 + view.u); y: view.height / 2 }
-                    PathAttribute { name: "sc"; value: 0.72 }
-                    PathAttribute { name: "op"; value: 0.7 }
-                    PathLine { x: view.px(0.5 + 2 * view.u); y: view.height / 2 }
-                    PathAttribute { name: "sc"; value: 0.52 }
-                    PathAttribute { name: "op"; value: 0.38 }
-                    PathLine { x: view.px(0.5 + 3 * view.u); y: view.height / 2 }
-                    PathAttribute { name: "sc"; value: 0.4 }
-                    PathAttribute { name: "op"; value: 0 }
-                    PathLine { x: view.px(1); y: view.height / 2 }
-                    PathAttribute { name: "sc"; value: 0.4 }
-                    PathAttribute { name: "op"; value: 0 }
-                }
-
                 delegate: Rectangle {
                     id: item
                     required property int index
                     required property string filePath
+
+                    // Signed position relative to the centred image, wrapped around the ring.
+                    readonly property int off: {
+                        let o = index - root.current
+                        if (o > root.count / 2) o -= root.count
+                        if (o < -root.count / 2) o += root.count
+                        return o
+                    }
+                    readonly property int slot: Math.min(3, Math.abs(off))
+                    readonly property bool far: Math.abs(off) > 3
+
                     width: root.itemW
                     height: root.itemH
+                    y: 4
+                    x: stage.width / 2 - width / 2 + (off < 0 ? -1 : 1) * (far ? root.dist[3] + 140 : root.dist[slot])
+                    scale: root.scales[slot]
+                    opacity: far ? 0 : root.fades[slot]
+                    visible: opacity > 0.01
+                    z: 10 - slot
                     radius: 14
                     color: Theme.surface
-                    scale: PathView.sc
-                    opacity: PathView.op
-                    z: PathView.isCurrentItem ? 10 : 0
+
+                    Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 240 } }
 
                     // Rounded-corner mask for the image.
                     Item {
@@ -136,7 +123,6 @@ Item {
                         Rectangle { anchors.fill: parent; radius: item.radius }
                     }
                     Image {
-                        id: img
                         anchors.fill: parent
                         source: "file://" + item.filePath
                         fillMode: Image.PreserveAspectCrop
@@ -149,65 +135,68 @@ Item {
                         anchors.fill: parent
                         radius: parent.radius
                         color: "transparent"
-                        border { width: item.PathView.isCurrentItem ? 2 : 0; color: Theme.accent }
+                        border { width: item.off === 0 ? 2 : 0; color: Theme.accent }
                     }
-                    TapHandler { onTapped: view.currentIndex = item.index }
+                    TapHandler { onTapped: root.current = item.index }
                 }
             }
 
             // Fade the ends so the loop has no hard edge.
             Rectangle {
                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                width: 70
+                width: 60
+                z: 20
                 gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.bg } GradientStop { position: 1; color: "transparent" } }
             }
             Rectangle {
                 anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-                width: 70
+                width: 60
+                z: 20
                 gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Theme.bg } }
             }
         }
 
+        // Arrows sit right next to the name.
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
-            spacing: 14
+            Layout.maximumWidth: 360
+            spacing: 12
 
-            Repeater {
-                model: [{ icon: "chevron_left", step: -1 }]
-                Rectangle {
-                    required property var modelData
-                    Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
-                    color: arrowHover.hovered ? Theme.surface3 : Theme.surface
-                    Icon { anchors.centerIn: parent; name: parent.modelData.icon }
-                    HoverHandler { id: arrowHover }
-                    TapHandler { onTapped: view.decrementCurrentIndex() }
-                }
+            Rectangle {
+                Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
+                opacity: root.count > 1 ? 1 : 0.35
+                color: prevHover.hovered && root.count > 1 ? Theme.surface3 : Theme.surface
+                Icon { anchors.centerIn: parent; name: "chevron_left" }
+                HoverHandler { id: prevHover }
+                TapHandler { onTapped: root.move(-1) }
             }
             ColumnLayout {
-                Layout.preferredWidth: 300
+                Layout.preferredWidth: 260
+                Layout.maximumWidth: 260
                 spacing: 2
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideMiddle
-                    text: Wallpapers.folder.count > 0 ? Wallpapers.folder.get(view.currentIndex, "fileName") ?? "" : ""
+                    text: root.count > 0 ? (Wallpapers.folder.get(root.current, "fileName") ?? "") : ""
                     color: Theme.text
                     font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                 }
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    text: (view.currentIndex + 1) + " / " + Wallpapers.folder.count + " · applied to all screens"
+                    text: (root.current + 1) + " / " + root.count + " · applied to all screens"
                     color: Theme.muted
                     font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.Medium }
                 }
             }
             Rectangle {
-                Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
-                color: arrowHover2.hovered ? Theme.surface3 : Theme.surface
+                Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
+                opacity: root.count > 1 ? 1 : 0.35
+                color: nextHover.hovered && root.count > 1 ? Theme.surface3 : Theme.surface
                 Icon { anchors.centerIn: parent; name: "chevron_right" }
-                HoverHandler { id: arrowHover2 }
-                TapHandler { onTapped: view.incrementCurrentIndex() }
+                HoverHandler { id: nextHover }
+                TapHandler { onTapped: root.move(1) }
             }
         }
     }

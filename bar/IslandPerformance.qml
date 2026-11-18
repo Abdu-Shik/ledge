@@ -81,7 +81,7 @@ Item {
                 spacing: 6
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Storage"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsBody } }
+                    Text { text: "Storage · all disks"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsBody } }
                     Item { Layout.fillWidth: true }
                     Text {
                         text: root.bytes(SystemStats.diskUsed) + " / " + root.bytes(SystemStats.diskTotal)

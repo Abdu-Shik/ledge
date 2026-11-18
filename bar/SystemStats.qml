@@ -44,6 +44,8 @@ Singleton {
     }
 
     function poll() {
+        // FileView keeps its first read: reload each file so the numbers move.
+        for (const f of [statFile, memFile, netFile, gpuFile, freqFile, cpuTempFile, gpuTempFile]) f.reload()
         // CPU: delta of the aggregate jiffies line.
         const f = statFile.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
         const idle = f[3] + f[4]
@@ -130,14 +132,22 @@ Singleton {
         }
     }
 
-    // Root filesystem usage.
     Process {
         id: dfProc
-        command: ["df", "-B1", "--output=used,size", "/"]
+        // Every real disk filesystem (/ and /home are separate partitions), each device once.
+        command: ["df", "-B1", "-x", "tmpfs", "-x", "devtmpfs", "-x", "efivarfs", "-x", "vfat", "-x", "squashfs", "-x", "overlay",
+                  "--output=source,used,size"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const p = text.trim().split("\n")[1]?.trim().split(/\s+/)
-                if (p) { root.diskUsed = Number(p[0]); root.diskTotal = Number(p[1]) }
+                const seen = {}
+                let used = 0, total = 0
+                for (const line of text.trim().split("\n").slice(1)) {
+                    const p = line.trim().split(/\s+/)
+                    if (p.length < 3 || !p[0].startsWith("/") || seen[p[0]]) continue
+                    seen[p[0]] = true
+                    used += Number(p[1]); total += Number(p[2])
+                }
+                root.diskUsed = used; root.diskTotal = total
             }
         }
     }
