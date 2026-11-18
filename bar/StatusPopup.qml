@@ -18,6 +18,8 @@ ColumnLayout {
     readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream)
     PwObjectTracker { objects: [root.sink, root.source].concat(root.sinks, root.sources) }
     property bool powerOpen: false
+    readonly property bool pageOpen: ["wifi", "bluetooth", "apps"].includes(Popups.detail)
+    readonly property var appStreams: Pipewire.nodes.values.filter(n => n.isStream && n.audio && n.properties["media.class"] === "Stream/Output/Audio")
     // Back to the tile grid whenever the popup closes.
     onVisibleChanged: if (!visible) Popups.detail = ""
 
@@ -113,7 +115,7 @@ ColumnLayout {
 
     // Quick toggles
     GridLayout {
-        visible: Popups.detail === ""
+        visible: !root.pageOpen
         Layout.fillWidth: true
         columns: 2
         columnSpacing: 8
@@ -177,13 +179,13 @@ ColumnLayout {
     }
 
     TrayRow {
-        visible: Popups.detail === "" && items.length > 0
+        visible: !root.pageOpen && items.length > 0
         Layout.fillWidth: true
     }
 
     // Drill-down page for Wi-Fi / Bluetooth: replaces the tiles until Back is pressed.
     ColumnLayout {
-        visible: Popups.detail !== ""
+        visible: root.pageOpen
         Layout.fillWidth: true
         spacing: 8
 
@@ -202,7 +204,7 @@ ColumnLayout {
                     spacing: 4
                     Icon { name: "chevron_left"; font.pixelSize: Theme.fsIcon }
                     Text {
-                        text: Popups.detail === "wifi" ? "Wi-Fi" : "Bluetooth"
+                        text: ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", apps: "App volume" })[Popups.detail] ?? ""
                         color: Theme.text
                         font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
                     }
@@ -216,6 +218,7 @@ ColumnLayout {
             // On/off switch for the radio
             Rectangle {
                 id: sw
+                visible: Popups.detail !== "apps"
                 readonly property bool isWifi: Popups.detail === "wifi"
                 readonly property bool on: isWifi ? Networking.wifiEnabled : (Bluetooth.defaultAdapter?.enabled ?? false)
                 enabled: isWifi || Bluetooth.defaultAdapter !== null
@@ -252,8 +255,9 @@ ColumnLayout {
             Item {
                 id: detailBody
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                implicitHeight: Popups.detail === "wifi" ? wifi.implicitHeight : bt.implicitHeight
+                implicitHeight: Popups.detail === "wifi" ? wifi.implicitHeight : (Popups.detail === "apps" ? apps.implicitHeight : bt.implicitHeight)
                 WifiList { id: wifi; width: parent.width; visible: Popups.detail === "wifi" }
+                AppVolumeList { id: apps; width: parent.width; visible: Popups.detail === "apps" }
                 BluetoothList { id: bt; width: parent.width; visible: Popups.detail === "bluetooth" }
             }
         }
@@ -261,7 +265,7 @@ ColumnLayout {
 
     // Volume + brightness
     Rectangle {
-        visible: Popups.detail === ""
+        visible: !root.pageOpen
         Layout.fillWidth: true
         Layout.preferredHeight: levels.implicitHeight + 24
         radius: 14
@@ -314,9 +318,32 @@ ColumnLayout {
         }
     }
 
+    // App volume entry (only while something is playing)
+    Rectangle {
+        visible: !root.pageOpen && root.appStreams.length > 0
+        Layout.fillWidth: true
+        Layout.preferredHeight: 40
+        radius: 14
+        color: appsHover.hovered ? Theme.surface2 : Theme.surface
+        RowLayout {
+            anchors { fill: parent; leftMargin: 12; rightMargin: 8 }
+            spacing: 10
+            Icon { name: "graphic_eq" }
+            Text {
+                Layout.fillWidth: true
+                text: "App volume · " + root.appStreams.length + " playing"
+                color: Theme.text
+                font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium }
+            }
+            Icon { name: "chevron_right"; color: Theme.muted }
+        }
+        HoverHandler { id: appsHover }
+        TapHandler { onTapped: Popups.detail = "apps" }
+    }
+
     // Footer: battery · profile, lock, power
     RowLayout {
-        visible: Popups.detail === ""
+        visible: !root.pageOpen
         Layout.fillWidth: true
         spacing: 6
 
@@ -347,7 +374,7 @@ ColumnLayout {
 
     // Power menu: expands under the footer. Each action needs a second click.
     RowLayout {
-        visible: root.powerOpen && Popups.detail === ""
+        visible: root.powerOpen && !root.pageOpen
         Layout.fillWidth: true
         spacing: 6
         Text {
