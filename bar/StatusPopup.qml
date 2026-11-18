@@ -280,24 +280,13 @@ ColumnLayout {
 
     // Volume + brightness
     Rectangle {
-        id: levelsCard
         visible: !root.pageOpen
         Layout.fillWidth: true
         Layout.preferredHeight: levels.implicitHeight + 24
         radius: 14
         color: Theme.surface
         clip: true
-        // Animate only height changes from inside (e.g. an output list opening). While hidden its
-        // rows collapse, so re-showing it (Back from a detail page) would otherwise grow it from 24
-        // and push everything below down. Re-enable once the layout has settled.
-        property bool animate: false
-        onVisibleChanged: { animate = false; if (visible) settle.restart() }
-        Timer { id: settle; interval: 250; onTriggered: levelsCard.animate = levelsCard.visible }
-        Component.onCompleted: animate = visible
-        Behavior on Layout.preferredHeight {
-            enabled: levelsCard.animate
-            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
-        }
+        Behavior on Layout.preferredHeight { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
         ColumnLayout {
             id: levels
