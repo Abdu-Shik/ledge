@@ -20,6 +20,16 @@ ShellRoot {
 
     SharePicker {}
 
+    Overview { id: overview }
+
+    // qs ipc call overview next|prev|confirm  (Alt+Tab style switcher; also: popups toggle overview)
+    IpcHandler {
+        target: "overview"
+        function next(): void { overview.open(1) }
+        function prev(): void { overview.open(-1) }
+        function confirm(): void { overview.confirm() }
+    }
+
     LowBattery { id: lowBattery }
 
     // Dev only: qs ipc call battery simulate <percent>  (-1 = real battery)

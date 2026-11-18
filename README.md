@@ -64,6 +64,18 @@ screencopy {
 Test without a portal: run the script in the session (set `XDPH_WINDOW_SHARING_LIST` for windows),
 then `qs ipc -p shell.qml call share confirm|cancel`. Region needs `slurp`.
 
+### Window overview / switcher
+
+A grid of live window previews on the focused monitor. Bind Alt+Tab to `overview next` and
+Alt+Shift+Tab to `overview prev` (opens it and moves the selection), then press Enter or click a
+card to focus that window; Esc or a click outside closes it. Hyprland gives no key-release events,
+so releasing Alt does not confirm.
+
+```sh
+qs ipc -p shell.qml call overview next      # or: prev, confirm
+qs ipc -p shell.qml call popups toggle overview
+```
+
 ### Screenshots, recording, color picker
 
 Bind these to keys (host config); nothing is bound by default:

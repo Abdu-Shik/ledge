@@ -35,3 +35,4 @@ LowBattery 1.0 LowBattery.qml
 singleton Keyboard 1.0 Keyboard.qml
 TrayRow 1.0 TrayRow.qml
 singleton Capture 1.0 Capture.qml
+Overview 1.0 Overview.qml
