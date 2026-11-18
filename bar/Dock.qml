@@ -14,6 +14,11 @@ PanelWindow {
     readonly property real stripHeight: 4
     property bool hovered: false
     readonly property bool shown: hovered || Popups.pinned === "dock"
+    // Set when the dock hides. If the pointer is on the strip at that moment (it left the pill along
+    // the bottom edge), the strip must be left before it can reopen the dock, instead of bouncing.
+    property bool suppressed: false
+    onShownChanged: if (!shown) { suppressed = true; unsuppress.restart() }
+    Timer { id: unsuppress; interval: 300; onTriggered: if (!stripHover.hovered) win.suppressed = false }
 
     // One item per app: pinned first, then other running apps. Windows are grouped by desktop entry.
     readonly property var items: {
@@ -47,13 +52,18 @@ PanelWindow {
         anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 420; rightMargin: 420 }
         // Open only after the pointer has rested on the edge, so a passing cursor does not trigger it.
         HoverHandler {
+            id: stripHover
             enabled: !Fullscreen.active
             onHoveredChanged: {
-                if (hovered) dwell.restart()
-                else dwell.stop()
+                if (hovered) { if (!win.suppressed) dwell.restart() }
+                else { dwell.stop(); win.suppressed = false }
             }
         }
-        Timer { id: dwell; interval: Theme.edgeDwell; onTriggered: { closeTimer.stop(); win.hovered = true } }
+        Timer { id: dwell; interval: Theme.edgeDwell; onTriggered: { closeTimer.stop(); win.hovered = true; grace.restart() } }
+        // The strip is wider than the pill and stops receiving events once the mask switches to the
+        // pill, so the pill's HoverHandler may never see an enter (and thus never an exit). Close
+        // again unless the pointer reaches the pill shortly after it slides up.
+        Timer { id: grace; interval: 400; onTriggered: if (!pillHover.hovered) win.hovered = false }
     }
 
     Rectangle {
@@ -73,8 +83,9 @@ PanelWindow {
         Ear { corner: "bottomLeft"; anchors { left: parent.right; bottom: parent.bottom } }
 
         HoverHandler {
+            id: pillHover
             onHoveredChanged: {
-                if (hovered) { closeTimer.stop(); win.hovered = true }
+                if (hovered) { grace.stop(); closeTimer.stop(); win.hovered = true }
                 else closeTimer.restart()
             }
         }
