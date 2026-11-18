@@ -17,6 +17,9 @@ PanelWindow {
     readonly property bool pinned: Popups.pinned === "launcher"
     readonly property bool shown: hovered || pinned
     readonly property bool searching: field.text.trim() !== ""
+    // "=2*(3+4)" evaluates a calculation; Enter copies the result.
+    readonly property bool calcMode: field.text.trim().startsWith("=")
+    readonly property var calcResult: calcMode ? calc(field.text.trim().slice(1)) : null
 
     // Recent text clips from cliphist: [{ id, text }]
     property var clips: []
@@ -61,6 +64,64 @@ PanelWindow {
             .map(r => r.e)
     }
 
+    // Arithmetic only (+ - * / % ^ and parens); anything else gives null.
+    function calc(expr) {
+        const src = expr.replace(/,/g, ".").replace(/\s+/g, "")
+        if (src === "" || !/^[0-9+\-*\/%^().]+$/.test(src)) return null
+        let i = 0
+        const fail = () => { throw new Error("syntax") }
+        function number() {
+            const m = /^[0-9]*\.?[0-9]+|^[0-9]+\./.exec(src.slice(i))
+            if (!m) fail()
+            i += m[0].length
+            return parseFloat(m[0])
+        }
+        function atom() {
+            if (src[i] === "(") {
+                i++
+                const v = sum()
+                if (src[i++] !== ")") fail()
+                return v
+            }
+            if (src[i] === "-") { i++; return -atom() }
+            if (src[i] === "+") { i++; return atom() }
+            return number()
+        }
+        function power() {
+            const base = atom()
+            if (src[i] === "^") { i++; return Math.pow(base, power()) }
+            return base
+        }
+        function product() {
+            let v = power()
+            while (src[i] === "*" || src[i] === "/" || src[i] === "%") {
+                const op = src[i++]
+                const r = power()
+                v = op === "*" ? v * r : (op === "/" ? v / r : v % r)
+            }
+            return v
+        }
+        function sum() {
+            let v = product()
+            while (src[i] === "+" || src[i] === "-") {
+                const op = src[i++]
+                const r = product()
+                v = op === "+" ? v + r : v - r
+            }
+            return v
+        }
+        try {
+            const v = sum()
+            if (i !== src.length || !isFinite(v)) return null
+            return String(Math.round(v * 1e10) / 1e10)
+        } catch (err) { return null }
+    }
+
+    function copyText(t) {
+        Quickshell.execDetached(["wl-copy", t])
+        close()
+    }
+
     function launch(entry) {
         if (!entry) return
         entry.execute()
@@ -70,6 +131,11 @@ PanelWindow {
     function copyClip(id) {
         Quickshell.execDetached(["sh", "-c", "cliphist decode \"$1\" | wl-copy", "_", id])
         close()
+    }
+
+    function activate() {
+        if (calcMode) { if (calcResult !== null) copyText(calcResult) }
+        else if (searching) launch(list.model[list.currentIndex])
     }
 
     function close() {
@@ -170,14 +236,14 @@ PanelWindow {
                         font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.Medium }
                         onTextChanged: { list.currentIndex = 0; list.positionViewAtBeginning() }
                         Keys.onEscapePressed: win.close()
-                        Keys.onReturnPressed: if (win.searching) win.launch(list.model[list.currentIndex])
-                        Keys.onEnterPressed: if (win.searching) win.launch(list.model[list.currentIndex])
+                        Keys.onReturnPressed: win.activate()
+                        Keys.onEnterPressed: win.activate()
                         Keys.onDownPressed: list.currentIndex = Math.min(list.currentIndex + 1, list.count - 1)
                         Keys.onUpPressed: list.currentIndex = Math.max(list.currentIndex - 1, 0)
 
                         Text {
                             visible: field.text === ""
-                            text: "Search apps"
+                            text: "Search apps or type = to calculate"
                             color: Theme.muted
                             font: field.font
                         }
@@ -291,10 +357,39 @@ PanelWindow {
                 Item { Layout.fillHeight: true }
             }
 
+            // Calculator result
+            Rectangle {
+                visible: win.calcMode
+                Layout.fillWidth: true
+                implicitHeight: 72
+                radius: 12
+                color: Theme.surface
+                ColumnLayout {
+                    anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
+                    spacing: 2
+                    Item { Layout.fillHeight: true }
+                    Text {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: win.calcResult !== null ? "= " + win.calcResult : "Type a calculation"
+                        color: win.calcResult !== null ? Theme.accent : Theme.muted
+                        font { family: Theme.fontNum; pixelSize: Theme.fsHeading; weight: Font.DemiBold }
+                    }
+                    Text {
+                        visible: win.calcResult !== null
+                        text: "Enter to copy"
+                        color: Theme.muted
+                        font { family: Theme.font; pixelSize: Theme.fsCaption }
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+                TapHandler { onTapped: if (win.calcResult !== null) win.copyText(win.calcResult) }
+            }
+
             // Search results
             ListView {
                 id: list
-                visible: win.searching
+                visible: win.searching && !win.calcMode
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
