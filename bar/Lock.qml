@@ -213,7 +213,14 @@ Scope {
 
                 // Whatever happens, keep the field focused so typing always lands in it.
                 Component.onCompleted: field.forceActiveFocus()
-                TapHandler { onTapped: field.forceActiveFocus() }
+                // A click anywhere except on the session buttons also cancels a pending confirmation.
+                TapHandler {
+                    onTapped: eventPoint => {
+                        field.forceActiveFocus()
+                        const p = sessionRow.mapFromItem(null, eventPoint.scenePosition)
+                        if (!sessionRow.contains(p)) sessionRow.disarm(null)
+                    }
+                }
 
                 // Blurred, dimmed wallpaper. Decoding it small keeps the blur cheap and strong.
                 Image {
@@ -349,6 +356,7 @@ Scope {
                                         }
                                     }
                                 }
+                                Item { Layout.fillHeight: true }
                                 Rectangle {
                                     visible: UPower.displayDevice?.isPresent ?? false
                                     Layout.fillWidth: true
@@ -368,7 +376,6 @@ Scope {
                                         }
                                     }
                                 }
-                                Item { Layout.fillHeight: true }
                             }
                         }
 
@@ -751,12 +758,17 @@ Scope {
                 }
 
                 // Below the panel: suspend, restart, shut down (second click confirms)
+                // Only one of them asks for confirmation at a time.
                 RowLayout {
+                    id: sessionRow
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 28 }
                     spacing: 12
-                    SessionButton { size: 44; icon: "bedtime"; label: "Suspend"; confirm: true; onActivated: Session.suspend() }
-                    SessionButton { size: 44; icon: "restart_alt"; label: "Restart"; confirm: true; onActivated: Session.reboot() }
-                    SessionButton { size: 44; icon: "power_settings_new"; label: "Shut down"; confirm: true; onActivated: Session.shutdown() }
+                    function disarm(except) {
+                        for (const b of [suspendBtn, rebootBtn, offBtn]) if (b !== except) b.armed = false
+                    }
+                    SessionButton { id: suspendBtn; size: 44; icon: "bedtime"; label: "Suspend"; confirm: true; onActivated: Session.suspend(); onArmedChanged: if (armed) sessionRow.disarm(suspendBtn) }
+                    SessionButton { id: rebootBtn; size: 44; icon: "restart_alt"; label: "Restart"; confirm: true; onActivated: Session.reboot(); onArmedChanged: if (armed) sessionRow.disarm(rebootBtn) }
+                    SessionButton { id: offBtn; size: 44; icon: "power_settings_new"; label: "Shut down"; confirm: true; onActivated: Session.shutdown(); onArmedChanged: if (armed) sessionRow.disarm(offBtn) }
                 }
             }
         }

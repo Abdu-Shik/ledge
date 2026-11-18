@@ -13,7 +13,8 @@ Rectangle {
 
     ColumnLayout {
         id: col
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 22 }
+        // Fills the card, so a spacer item can push content to the bottom of a card taller than its content.
+        anchors { fill: parent; margins: 22 }
         spacing: 14
     }
 }
