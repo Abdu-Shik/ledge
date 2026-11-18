@@ -79,7 +79,7 @@ Scope {
                         implicitWidth: active ? 26 : 8
                         implicitHeight: 8
                         radius: 4
-                        color: active ? Theme.accent : (ws ? Theme.text : Theme.dim)
+                        color: active ? Theme.accent : (ws ? Theme.textSoft : Theme.dim)
                         Behavior on implicitWidth { NumberAnimation { duration: 150 } }
                     }
                 }

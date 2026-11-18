@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
+import QtQuick.Effects
 
 // 3x2 grid of workspace thumbnails: wallpaper with the real window layout, "N · apps" label,
 // and a dashed Scratchpad tile.
@@ -43,15 +44,15 @@ GridLayout {
 
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            Layout.preferredHeight: 78 + 12 + 6 + 16
+            Layout.preferredHeight: 78 + 6 + 16 + 2 * 8
             radius: 14
             color: Theme.surface
             border.width: 2
             border.color: active ? Theme.accent : "transparent"
-            opacity: windows.length === 0 && !active ? 0.9 : 1
 
+            // Inset = 2 px border + 6 px padding, as in the design.
             ColumnLayout {
-                anchors { fill: parent; margins: 6 }
+                anchors { fill: parent; margins: 8 }
                 spacing: 6
 
                 // Thumbnail: wallpaper + a black miniature per window.
@@ -60,12 +61,22 @@ GridLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 78
 
+                    // Rounded-corner mask: `clip` only cuts to the bounding box, not the radius.
+                    Item {
+                        id: thumbMask
+                        anchors.fill: parent
+                        layer.enabled: true
+                        visible: false
+                        Rectangle { anchors.fill: parent; radius: 9 }
+                    }
+
                     Rectangle {
                         anchors.fill: parent
                         radius: 9
                         color: Theme.accentInk
-                        clip: true
                         opacity: card.windows.length === 0 ? 0.5 : 1
+                        layer.enabled: true
+                        layer.effect: MultiEffect { maskEnabled: true; maskSource: thumbMask }
 
                         Image {
                             anchors.fill: parent
@@ -76,19 +87,26 @@ GridLayout {
                             sourceSize.width: 320
                         }
 
-                        Repeater {
-                            model: card.windows
-                            Rectangle {
-                                required property var modelData
-                                readonly property var at: modelData.lastIpcObject?.at ?? [0, 0]
-                                readonly property var size: modelData.lastIpcObject?.size ?? [0, 0]
-                                visible: size[0] > 0
-                                x: (at[0] - root.monX) / root.monW * thumb.width
-                                y: (at[1] - root.monY) / root.monH * thumb.height
-                                width: size[0] / root.monW * thumb.width
-                                height: size[1] / root.monH * thumb.height
-                                radius: 4
-                                color: Qt.rgba(0, 0, 0, 0.75)
+                        // Windows map into a 4 px inset and each shrinks 2 px per side:
+                        // 6 px to the thumbnail edge, ~4 px between windows (as in the design).
+                        Item {
+                            id: winArea
+                            anchors { fill: parent; margins: 4 }
+
+                            Repeater {
+                                model: card.windows
+                                Rectangle {
+                                    required property var modelData
+                                    readonly property var at: modelData.lastIpcObject?.at ?? [0, 0]
+                                    readonly property var size: modelData.lastIpcObject?.size ?? [0, 0]
+                                    visible: size[0] > 0
+                                    x: (at[0] - root.monX) / root.monW * winArea.width + 2
+                                    y: (at[1] - root.monY) / root.monH * winArea.height + 2
+                                    width: Math.max(0, size[0] / root.monW * winArea.width - 4)
+                                    height: Math.max(0, size[1] / root.monH * winArea.height - 4)
+                                    radius: 4
+                                    color: Qt.rgba(0, 0, 0, 0.75)
+                                }
                             }
                         }
                     }
@@ -112,7 +130,7 @@ GridLayout {
     Item {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
-        Layout.preferredHeight: 78 + 12 + 6 + 16
+        Layout.preferredHeight: 78 + 6 + 16 + 2 * 8
 
         Shape {
             id: dashed
