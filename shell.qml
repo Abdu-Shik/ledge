@@ -20,6 +20,14 @@ ShellRoot {
 
     SharePicker {}
 
+    LowBattery { id: lowBattery }
+
+    // Dev only: qs ipc call battery simulate <percent>  (-1 = real battery)
+    IpcHandler {
+        target: "battery"
+        function simulate(percent: int): void { if (Session.dev) lowBattery.simulated = percent }
+    }
+
     // Single notification stack (not per screen).
     Toasts {}
 

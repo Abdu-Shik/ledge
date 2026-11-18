@@ -31,3 +31,4 @@ WifiList 1.0 WifiList.qml
 BluetoothList 1.0 BluetoothList.qml
 AudioRow 1.0 AudioRow.qml
 SharePicker 1.0 SharePicker.qml
+LowBattery 1.0 LowBattery.qml
