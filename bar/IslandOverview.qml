@@ -198,7 +198,7 @@ ColumnLayout {
                     rowSpacing: 1
 
                     Repeater {
-                        model: ["M", "T", "W", "T", "F", "S", "S"]
+                        model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
                         Text {
                             required property string modelData
                             required property int index
