@@ -105,7 +105,7 @@ ShellRoot {
         function query(text: string): void { Popups.pinned = "launcher"; Popups.query = text }
         // qs ipc call popups tab <overview|performance|wallpapers>: open the island on that tab
     // (also: qs ipc call wallpaper set <path>)
-    // qs ipc call popups detail <wifi|bluetooth|month|none>: expand a sub-page in a popup
+    // qs ipc call popups detail <wifi|bluetooth|power|none>: expand a sub-page in a popup
         function detail(name: string): void { Popups.detail = name === "none" ? "" : name }
     }
 

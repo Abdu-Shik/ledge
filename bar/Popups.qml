@@ -9,7 +9,7 @@ Singleton {
     property real rightExtent: 0
     // Number of notification drawers currently open; toasts hide while this is above zero.
     property int notifDrawers: 0
-    // Sub-page expanded in a popup: "wifi" / "bluetooth" / "apps" (status) or "month" (island); "" = none.
+    // Sub-page expanded in a popup: "wifi" / "bluetooth" / "apps" / "power" (status); "" = none.
     property string detail: ""
 
     // Active tab of the island popup: "overview" / "performance" / "wallpapers".
