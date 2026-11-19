@@ -11,7 +11,9 @@ Item {
     readonly property var dev: UPower.displayDevice
     // Dev only: qs ipc call battery simulate <percent|-1>
     property real simulated: -1
-    readonly property bool present: simulated >= 0 || (dev?.isPresent ?? false)
+    // displayDevice is handed out before UPower has filled in its properties; until `ready`,
+    // percentage reads 0 and would fire a bogus "0 %" warning at login.
+    readonly property bool present: simulated >= 0 || ((dev?.ready ?? false) && (dev?.isPresent ?? false))
     readonly property bool discharging: simulated >= 0 || UPower.onBattery
     readonly property real percent: simulated >= 0 ? simulated
         : Math.round((dev?.percentage ?? 1) <= 1 ? (dev?.percentage ?? 1) * 100 : dev.percentage)
