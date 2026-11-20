@@ -20,7 +20,7 @@ GridLayout {
     onVisibleChanged: if (visible) { Hyprland.refreshMonitors(); Hyprland.refreshToplevels() }
 
     Repeater {
-        model: 5
+        model: Prefs.bar.workspaceCount
 
         Rectangle {
             id: card

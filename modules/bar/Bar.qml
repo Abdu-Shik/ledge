@@ -65,6 +65,7 @@ Scope {
             id: left
             side: "left"
             popupName: "workspaces"
+            hoverOpens: Prefs.bar.workspacePreview
             collapsedWidth: 168
             expandedWidth: 520
 
@@ -80,20 +81,37 @@ Scope {
                     font { family: Theme.fontMono; pixelSize: 17 }
                     Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
                     HoverHandler { id: archHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: Popups.toggle("launcher") }
+                    TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: Popups.toggle("launcher") }
                 }
+                // Settings › Bar › Left pill: dots (active one stretched) or numbers.
                 Repeater {
-                    model: 5
-                    Rectangle {
+                    model: Prefs.bar.workspaces ? Prefs.bar.workspaceCount : 0
+                    Item {
+                        id: wsItem
                         required property int index
                         readonly property var ws: Hyprland.workspaces.values.find(w => w.id === index + 1)
                         readonly property bool active: Hyprland.focusedWorkspace?.id === index + 1
+                        readonly property color tint: active ? Theme.accent : (ws ? Theme.textSoft : Theme.dim)
+                        readonly property bool numbers: Prefs.bar.workspaceStyle === "numbers"
                         Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: active ? 26 : 8
-                        implicitHeight: 8
-                        radius: 4
-                        color: active ? Theme.accent : (ws ? Theme.textSoft : Theme.dim)
+                        implicitWidth: numbers ? Math.max(10, num.implicitWidth) : (active ? 26 : 8)
+                        implicitHeight: numbers ? num.implicitHeight : 8
                         Behavior on implicitWidth { NumberAnimation { duration: Theme.ms(150) } }
+
+                        Rectangle {
+                            visible: !wsItem.numbers
+                            anchors.fill: parent
+                            radius: 4
+                            color: wsItem.tint
+                        }
+                        Text {
+                            id: num
+                            visible: wsItem.numbers
+                            anchors.centerIn: parent
+                            text: wsItem.index + 1
+                            color: wsItem.tint
+                            font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: wsItem.active ? Font.Bold : Font.DemiBold }
+                        }
                     }
                 }
                 Item { Layout.fillWidth: true }
@@ -380,6 +398,7 @@ Scope {
             anchors.right: parent.right
             side: "right"
             popupName: "status"
+            hoverOpens: Prefs.bar.statusHover
             collapsedWidth: 168
             expandedWidth: 380
             keepLaidOut: true
@@ -395,9 +414,11 @@ Scope {
                     color: Theme.text
                     font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
-                Icon { name: Networking.wifiEnabled ? "wifi" : "wifi_off" }
-                Icon { name: Bluetooth.defaultAdapter?.enabled ? "bluetooth" : "bluetooth_disabled" }
+                // Settings › Bar › Right pill
+                Icon { visible: Prefs.bar.wifi; name: Networking.wifiEnabled ? "wifi" : "wifi_off" }
+                Icon { visible: Prefs.bar.bluetooth; name: Bluetooth.defaultAdapter?.enabled ? "bluetooth" : "bluetooth_disabled" }
                 Icon {
+                    visible: Prefs.bar.volume
                     name: (Pipewire.defaultAudioSink?.audio.muted ?? false) ? "volume_off" : "volume_up"
                 }
                 RowLayout {
@@ -408,6 +429,7 @@ Scope {
                     spacing: 4
                     BatteryIcon { level: battery.frac; charging: !UPower.onBattery }
                     Text {
+                        visible: Prefs.bar.batteryPercent
                         text: Math.round(battery.frac * 100)
                         color: Theme.text
                         font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }

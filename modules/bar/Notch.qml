@@ -37,7 +37,8 @@ Item {
         ? (headerItem.children[0].implicitWidth ?? 0) + cornerMargin + sideMargin : 0
     readonly property real restWidth: Math.max(collapsedWidth, headerWidth)
 
-    // Hover opens the popup (else only Popups.pinned does), after `openDelay` ms of resting.
+    // Hover opens the popup after `openDelay` ms of resting. With hover off, a click on the
+    // closed notch toggles it instead (Popups.pinned).
     property bool hoverOpens: true
     property int openDelay: 0
 
@@ -63,6 +64,13 @@ Item {
     // Closes as soon as the pointer leaves (no grace period).
     Timer { id: closeTimer; interval: 0; onTriggered: root.open = false }
     Timer { id: openTimer; interval: root.openDelay; onTriggered: root.open = true }
+    // Exclusive on press, so a control in the header with its own TapHandler (deeper, delivered
+    // first and also exclusive) keeps its tap.
+    TapHandler {
+        enabled: !root.hoverOpens && root.popupName !== ""
+        gesturePolicy: TapHandler.WithinBounds
+        onTapped: Popups.toggle(root.popupName)
+    }
 
     Ear {
         visible: root.leftEar

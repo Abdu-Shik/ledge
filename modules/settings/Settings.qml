@@ -266,7 +266,7 @@ PanelWindow {
 
     Component { id: displaysPage; DisplaysPage {} }
     Component { id: appearancePage; AppearancePage {} }
-    Component { id: barPage; PendingPage { title: "Bar"; description: "The left and right pills. The centre pill is the island." } }
+    Component { id: barPage; BarPage {} }
     Component { id: launcherPage; PendingPage { title: "Launcher and edges"; description: "The three screen edges, the launcher search and the dock." } }
     Component { id: lockPage; PendingPage { title: "Lock and login"; description: "The lockscreen and the login screen." } }
     Component { id: aboutPage; PendingPage { title: "About"; description: "What is running and where its files live." } }

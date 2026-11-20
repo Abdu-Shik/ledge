@@ -18,6 +18,7 @@ Singleton {
 
     readonly property alias appearance: adapter.appearance
     readonly property alias island: adapter.island
+    readonly property alias bar: adapter.bar
     readonly property alias notifications: adapter.notifications
     readonly property alias capture: adapter.capture
     readonly property alias power: adapter.power
@@ -63,6 +64,20 @@ Singleton {
                 property bool audioBars: true
                 property bool charging: true
                 property int holdTime: 1500 // ms an indicator stays after it stops; 0 = off
+            }
+
+            property JsonObject bar: JsonObject {
+                // Left pill
+                property bool workspaces: true
+                property int workspaceCount: 5
+                property string workspaceStyle: "dots" // "dots" | "numbers"
+                property bool workspacePreview: true   // hover opens the thumbnails
+                // Right pill
+                property bool wifi: true
+                property bool bluetooth: true
+                property bool volume: true
+                property bool batteryPercent: true
+                property bool statusHover: true        // hover opens quick settings
             }
 
             property JsonObject notifications: JsonObject {
