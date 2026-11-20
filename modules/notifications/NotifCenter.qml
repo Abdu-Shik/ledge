@@ -26,7 +26,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     implicitWidth: drawerWidth
-    mask: Region { item: shown ? panel : (Fullscreen.active ? null : strip) }
+    mask: Region { item: shown ? panel : (Theme.edgeOn("right") ? strip : null) }
     WlrLayershell.namespace: "ledge-notifs"
     WlrLayershell.keyboardFocus: pinned ? WlrKeyboardFocus.Exclusive
         : (shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
@@ -50,7 +50,7 @@ PanelWindow {
         anchors.right: parent.right
         // Open only after the pointer has rested on the edge, so a passing cursor does not trigger it.
         HoverHandler {
-            enabled: !Fullscreen.active
+            enabled: Theme.edgeOn("right")
             onHoveredChanged: {
                 if (hovered) dwell.restart()
                 else dwell.stop()

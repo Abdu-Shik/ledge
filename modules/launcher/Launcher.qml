@@ -21,7 +21,7 @@ PanelWindow {
     readonly property bool shown: hovered || pinned
     readonly property bool searching: field.text.trim() !== ""
     // "=2*(3+4)" evaluates a calculation; Enter copies the result.
-    readonly property bool calcMode: field.text.trim().startsWith("=")
+    readonly property bool calcMode: Prefs.launcher.calculator && field.text.trim().startsWith("=")
     readonly property var calcResult: calcMode ? calc(field.text.trim().slice(1)) : null
 
     // File index for search: [{ isFile, name, path, comment }], rebuilt (async) each time the drawer opens.
@@ -36,7 +36,7 @@ PanelWindow {
     color: "transparent"
     implicitWidth: drawerWidth
     // Closed: only a thin strip on the screen edge catches the pointer.
-    mask: Region { item: shown ? panel : (Fullscreen.active ? null : strip) }
+    mask: Region { item: shown ? panel : (Theme.edgeOn("left") ? strip : null) }
     WlrLayershell.namespace: "ledge-launcher"
     WlrLayershell.keyboardFocus: pinned ? WlrKeyboardFocus.Exclusive
         : (shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
@@ -62,14 +62,15 @@ PanelWindow {
     function search(text) {
         const q = text.trim().toLowerCase()
         if (q === "") return []
-        const apps = DesktopEntries.applications.values
+        // Settings › Launcher and edges › Launcher search picks the sources.
+        const apps = !Prefs.launcher.searchApps ? [] : DesktopEntries.applications.values
             .filter(e => !e.noDisplay)
             .map(e => ({ e, s: Math.max(score(q, e.name), score(q, e.genericName || "") - 2, score(q, e.id || "") - 4) }))
             .filter(r => r.s >= 0)
             .sort((a, b) => b.s - a.s)
             .map(r => r.e)
         // Apps first, then up to 6 matching files (queries of 2+ characters only).
-        if (q.length < 2) return apps
+        if (q.length < 2 || !Prefs.launcher.searchFiles) return apps
         const found = files
             .map(f => ({ f, s: score(q, f.name) }))
             .filter(r => r.s >= 0)
@@ -166,7 +167,11 @@ PanelWindow {
     }
 
     onShownChanged: {
-        if (shown) { field.forceActiveFocus(); clipReader.running = true; fileIndexer.running = true }
+        if (shown) {
+            field.forceActiveFocus()
+            if (Prefs.launcher.clipboard) clipReader.running = true; else clips = []
+            if (Prefs.launcher.searchFiles) fileIndexer.running = true; else files = []
+        }
         else { field.text = ""; Popups.query = "" }
     }
 
@@ -211,7 +216,7 @@ PanelWindow {
         height: parent.height - 2 * Theme.ear
         // Open only after the pointer has rested on the edge, so a passing cursor does not trigger it.
         HoverHandler {
-            enabled: !Fullscreen.active
+            enabled: Theme.edgeOn("left")
             onHoveredChanged: {
                 if (hovered) dwell.restart()
                 else dwell.stop()
@@ -279,7 +284,11 @@ PanelWindow {
 
                         Text {
                             visible: field.text === ""
-                            text: "Search apps and files, or = to calculate"
+                            text: {
+                                const s = [Prefs.launcher.searchApps ? "apps" : "", Prefs.launcher.searchFiles ? "files" : ""].filter(x => x)
+                                const what = s.length ? "Search " + s.join(" and ") : "Search"
+                                return Prefs.launcher.calculator ? what + ", or = to calculate" : what
+                            }
                             color: Theme.muted
                             font: field.font
                         }

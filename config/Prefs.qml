@@ -19,16 +19,17 @@ Singleton {
     readonly property alias appearance: adapter.appearance
     readonly property alias island: adapter.island
     readonly property alias bar: adapter.bar
+    readonly property alias launcher: adapter.launcher
     readonly property alias notifications: adapter.notifications
     readonly property alias capture: adapter.capture
     readonly property alias power: adapter.power
 
-    readonly property var sections: ["appearance", "island", "bar", "notifications", "capture", "power"]
+    readonly property var sections: ["appearance", "island", "bar", "launcher", "notifications", "capture", "power"]
 
-    // JsonAdapter resets a key that is missing from the file to false / 0 / "" rather than to its
-    // declared default (a new setting, or one deleted by hand). So the defaults are copied before
-    // the file is first read, and any key the file lacks gets its default back (which also writes
-    // it into the file).
+    // JsonAdapter leaves a key that is missing from the file at whatever value it had (a new
+    // setting, or one deleted by hand), not at its declared default. So the defaults are copied
+    // before the file is first read, and any key the file lacks gets its default back. The file is
+    // written once at the end: a write per key would reload the half-filled file in between.
     property var defaults: ({})
     function snapshotDefaults() {
         const d = {}
@@ -42,14 +43,22 @@ Singleton {
         }
         defaults = d
     }
+    property bool filling: false
     function fillMissing() {
         let raw = {}
         try { raw = JSON.parse(file.text()) ?? {} } catch (e) { return }
+        let missing = false
+        filling = true
         for (const name of sections) {
             const have = raw[name] ?? {}
-            for (const k in defaults[name])
-                if (!(k in have)) adapter[name][k] = defaults[name][k]
+            for (const k in defaults[name]) {
+                if (k in have) continue
+                adapter[name][k] = defaults[name][k]
+                missing = true
+            }
         }
+        filling = false
+        if (missing) file.writeAdapter()
     }
 
     Component.onCompleted: {
@@ -70,7 +79,7 @@ Singleton {
             root.loaded = true
         }
         // A setting changed in the shell: write it out.
-        onAdapterUpdated: writeAdapter()
+        onAdapterUpdated: if (!root.filling) writeAdapter()
         onLoadFailed: err => {
             root.loaded = true
             if (err !== FileViewError.FileNotFound) return
@@ -117,6 +126,23 @@ Singleton {
                 property bool volume: true
                 property bool batteryPercent: true
                 property bool statusHover: true        // hover opens quick settings
+            }
+
+            property JsonObject launcher: JsonObject {
+                // Edges
+                property bool edgeLeft: true            // launcher drawer
+                property bool edgeRight: true           // notification drawer
+                property bool edgeBottom: true          // dock
+                property int edgeDwell: 150             // ms on the edge before it opens
+                property bool ignoreEdgesInFullscreen: true
+                // Launcher search
+                property bool searchApps: true
+                property bool searchFiles: true
+                property bool calculator: true
+                property bool clipboard: true
+                // Dock
+                property bool runningDots: true
+                property string dockSize: "medium"      // "small" | "medium" | "large"
             }
 
             property JsonObject notifications: JsonObject {

@@ -48,8 +48,14 @@ Singleton {
     // Edge drawers float between these insets from the top/bottom screen edges.
     readonly property int drawerInset: 120
     readonly property int drawerRadius: 24
-    // Pointer must rest this long (ms) on a screen edge before its drawer opens.
-    readonly property int edgeDwell: 150
+    // Pointer must rest this long (ms) on a screen edge before its drawer opens (Settings).
+    readonly property int edgeDwell: Prefs.launcher.edgeDwell
+    // Settings › Launcher and edges: whether an edge ("left" / "right" / "bottom") opens its drawer.
+    function edgeOn(side: string): bool {
+        if (Fullscreen.active && Prefs.launcher.ignoreEdgesInFullscreen) return false
+        return side === "left" ? Prefs.launcher.edgeLeft
+            : side === "right" ? Prefs.launcher.edgeRight : Prefs.launcher.edgeBottom
+    }
 
     // Wallpaper drawn by the shell and shown in workspace thumbnails.
     readonly property string wallpaper: Wallpapers.current

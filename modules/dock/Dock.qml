@@ -13,7 +13,9 @@ import qs.services
 PanelWindow {
     id: win
 
-    readonly property real dockHeight: 72
+    // Settings › Launcher and edges › Dock size: tile, icon and slot sizes scale together.
+    readonly property real unit: ({ small: 0.82, medium: 1, large: 1.18 })[Prefs.launcher.dockSize] ?? 1
+    readonly property real dockHeight: Math.round(72 * unit)
     readonly property real stripHeight: 4
     property bool hovered: false
     readonly property bool shown: hovered || Popups.pinned === "dock"
@@ -45,7 +47,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     implicitHeight: dockHeight
-    mask: Region { item: shown ? pill : (Fullscreen.active ? null : strip) }
+    mask: Region { item: shown ? pill : (Theme.edgeOn("bottom") ? strip : null) }
     WlrLayershell.namespace: "ledge-dock"
 
     Item {
@@ -56,7 +58,7 @@ PanelWindow {
         // Open only after the pointer has rested on the edge, so a passing cursor does not trigger it.
         HoverHandler {
             id: stripHover
-            enabled: !Fullscreen.active
+            enabled: Theme.edgeOn("bottom")
             onHoveredChanged: {
                 if (hovered) { if (!win.suppressed) dwell.restart() }
                 else { dwell.stop(); win.suppressed = false }
@@ -108,8 +110,8 @@ PanelWindow {
                     readonly property var windows: modelData.windows
                     readonly property bool running: windows.length > 0
 
-                    implicitWidth: 52
-                    implicitHeight: 62
+                    implicitWidth: Math.round(52 * win.unit)
+                    implicitHeight: Math.round(62 * win.unit)
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -118,15 +120,15 @@ PanelWindow {
                         Item { Layout.fillHeight: true }
                         Rectangle {
                             Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: 44
-                            Layout.preferredHeight: 44
-                            radius: 12
+                            Layout.preferredWidth: Math.round(44 * win.unit)
+                            Layout.preferredHeight: Math.round(44 * win.unit)
+                            radius: Math.round(12 * win.unit)
                             color: appHover.hovered ? Theme.surface2 : Theme.surface2
                             Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
 
                             IconImage {
                                 anchors.centerIn: parent
-                                implicitSize: 28
+                                implicitSize: Math.round(28 * win.unit)
                                 source: Quickshell.iconPath(app.modelData.entry?.icon ?? app.modelData.id, "application-x-executable")
                             }
                         }
@@ -136,7 +138,7 @@ PanelWindow {
                             Layout.preferredWidth: 5
                             Layout.preferredHeight: 5
                             radius: 3
-                            color: app.running ? Theme.accent : "transparent"
+                            color: app.running && Prefs.launcher.runningDots ? Theme.accent : "transparent"
                         }
                         Item { Layout.fillHeight: true }
                     }
