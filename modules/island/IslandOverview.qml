@@ -110,9 +110,9 @@ ColumnLayout {
 
                 Item { Layout.fillHeight: true }
 
-                // Weather, when it could be fetched.
+                // Weather, when it could be fetched and is not turned off in Settings › Island.
                 RowLayout {
-                    visible: Weather.available
+                    visible: Weather.available && Prefs.island.weather
                     Layout.bottomMargin: 8
                     spacing: 6
                     Icon { name: Weather.icon; font.pixelSize: Theme.fsTitle }

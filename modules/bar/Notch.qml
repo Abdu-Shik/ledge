@@ -37,6 +37,10 @@ Item {
         ? (headerItem.children[0].implicitWidth ?? 0) + cornerMargin + sideMargin : 0
     readonly property real restWidth: Math.max(collapsedWidth, headerWidth)
 
+    // Hover opens the popup (else only Popups.pinned does), after `openDelay` ms of resting.
+    property bool hoverOpens: true
+    property int openDelay: 0
+
     property bool open: false
     readonly property bool shown: open || (popupName !== "" && Popups.pinned === popupName)
 
@@ -47,14 +51,18 @@ Item {
         onHoveredChanged: {
             if (hovered) {
                 closeTimer.stop()
-                root.open = true
+                if (!root.hoverOpens) return
+                if (root.openDelay > 0) openTimer.restart()
+                else root.open = true
             } else {
+                openTimer.stop()
                 closeTimer.restart()
             }
         }
     }
     // Closes as soon as the pointer leaves (no grace period).
     Timer { id: closeTimer; interval: 0; onTriggered: root.open = false }
+    Timer { id: openTimer; interval: root.openDelay; onTriggered: root.open = true }
 
     Ear {
         visible: root.leftEar

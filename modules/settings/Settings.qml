@@ -270,7 +270,7 @@ PanelWindow {
     Component { id: launcherPage; PendingPage { title: "Launcher and edges"; description: "The three screen edges, the launcher search and the dock." } }
     Component { id: lockPage; PendingPage { title: "Lock and login"; description: "The lockscreen and the login screen." } }
     Component { id: aboutPage; PendingPage { title: "About"; description: "What is running and where its files live." } }
-    Component { id: islandPage; PendingPage { title: "Island"; description: "How the central notch opens, what it shows and what the closed notch may display." } }
+    Component { id: islandPage; IslandPage {} }
     Component { id: notificationsPage; NotificationsPage {} }
     Component { id: capturePage; PendingPage { title: "Capture"; description: "Screenshots and screen recording." } }
     Component { id: powerPage; PowerPage {} }

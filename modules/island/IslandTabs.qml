@@ -8,11 +8,12 @@ Row {
     id: root
     spacing: 4
 
+    // Overview always; the others unless hidden in Settings › Island › Tabs.
     readonly property var tabs: [
         { id: "overview", label: "Overview", icon: "today" },
         { id: "performance", label: "Performance", icon: "speed" },
         { id: "wallpapers", label: "Wallpapers", icon: "wallpaper" }
-    ]
+    ].filter(t => Popups.islandTabShown(t.id))
 
     Repeater {
         model: root.tabs

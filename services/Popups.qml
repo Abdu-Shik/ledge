@@ -1,6 +1,7 @@
 pragma Singleton
 import Quickshell
 import QtQuick
+import qs.config
 
 // Shared popup state. `pinned` forces a popup open (IPC / keybind); empty = none.
 Singleton {
@@ -14,8 +15,19 @@ Singleton {
 
     // Active tab of the island popup: "overview" / "performance" / "wallpapers".
     property string islandTab: "overview"
+    // Tabs hidden in Settings › Island fall back to the overview.
+    function islandTabShown(name) {
+        return name === "performance" ? Prefs.island.performanceTab
+            : name === "wallpapers" ? Prefs.island.wallpapersTab : true
+    }
+    Connections {
+        target: Prefs.island
+        function onPerformanceTabChanged() { if (!Popups.islandTabShown(Popups.islandTab)) Popups.setIslandTab("overview") }
+        function onWallpapersTabChanged() { if (!Popups.islandTabShown(Popups.islandTab)) Popups.setIslandTab("overview") }
+    }
     // Wallpapers tab pins the island open (hover would drop it while browsing); other tabs unpin it.
     function setIslandTab(name) {
+        if (!islandTabShown(name)) name = "overview"
         islandTab = name
         if (name === "wallpapers") pinned = "island"
         else if (pinned === "island") pinned = ""

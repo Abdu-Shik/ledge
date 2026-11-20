@@ -4,6 +4,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import QtQuick
+import qs.config
 
 // What the closed centre notch shows besides the clock.
 //
@@ -17,7 +18,7 @@ import QtQuick
 //   "audio"     something playing
 //   "charging"  plugged in and charging
 // The left and right slots take the first two; the rest only show in the open island. One that
-// stops is held 1.5 s so the slots do not rearrange on brief pauses.
+// stops is held 1.5 s (Settings › Island › Hold time) so the slots do not rearrange on brief pauses.
 Singleton {
     id: root
 
@@ -98,16 +99,19 @@ Singleton {
         function onTrackTitleChanged() { root.track = root.player.trackTitle || root.player.identity || "" }
     }
 
-    onAudioLiveChanged: if (audioLive) { audio = true; audioHold.stop() } else audioHold.restart()
-    onChargingLiveChanged: if (chargingLive) { charging = true; chargingHold.stop() } else chargingHold.restart()
-    Timer { id: audioHold; interval: 1500; onTriggered: root.audio = false }
-    Timer { id: chargingHold; interval: 1500; onTriggered: root.charging = false }
+    // Settings › Island › Hold time (0 = drop at once).
+    readonly property int hold: Prefs.island.holdTime
+    onAudioLiveChanged: if (audioLive) { audio = true; audioHold.stop() } else if (hold > 0) audioHold.restart(); else audio = false
+    onChargingLiveChanged: if (chargingLive) { charging = true; chargingHold.stop() } else if (hold > 0) chargingHold.restart(); else charging = false
+    Timer { id: audioHold; interval: root.hold; onTriggered: root.audio = false }
+    Timer { id: chargingHold; interval: root.hold; onTriggered: root.charging = false }
     Component.onCompleted: { audio = audioLive; charging = chargingLive }
 
+    // Audio and charging can be turned off in Settings › Island › Closed notch; sharing cannot.
     readonly property var items: [
         Share.active ? "share" : "",
-        audio ? "audio" : "",
-        charging ? "charging" : ""
+        audio && Prefs.island.audioBars ? "audio" : "",
+        charging && Prefs.island.charging ? "charging" : ""
     ].filter(k => k !== "")
     readonly property string left: items[0] ?? ""
     readonly property string right: items[1] ?? ""

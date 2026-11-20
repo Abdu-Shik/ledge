@@ -137,6 +137,9 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             side: "center"
             popupName: "island"
+            // Settings › Island › Opening
+            hoverOpens: Prefs.island.openOnHover
+            openDelay: Prefs.island.openDelay
             // Closed width follows what the notch shows (see NotchState); only the width changes.
             collapsedWidth: islandHeader.want
             // Each tab sizes the island to its own content.
@@ -157,7 +160,7 @@ Scope {
                     : (solo && NotchState.left === "audio") ? 300 : 240
 
                 // Side slot contents for the normal face.
-                readonly property string leftKind: NotchState.items.length === 0 ? "date"
+                readonly property string leftKind: NotchState.items.length === 0 ? (Prefs.island.date ? "date" : "")
                     : NotchState.left === "audio" ? (solo ? "track" : "bars")
                     : NotchState.left === "charging" ? "bolt" : "share"
                 readonly property string rightKind: NotchState.items.length === 0 ? ""

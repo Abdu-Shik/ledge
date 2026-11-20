@@ -54,14 +54,12 @@ Singleton {
 
             property JsonObject island: JsonObject {
                 property bool openOnHover: true
-                property int openDelay: 250 // ms
+                property int openDelay: 0 // ms the pointer rests before the island opens
                 property bool performanceTab: true
                 property bool wallpapersTab: true
                 property bool weather: true
-                property bool events: true
                 // Closed notch
                 property bool date: true
-                property bool timer: true
                 property bool audioBars: true
                 property bool charging: true
                 property int holdTime: 1500 // ms an indicator stays after it stops; 0 = off
