@@ -23,7 +23,8 @@ PanelWindow {
     mask: Region { item: stack }
     WlrLayershell.namespace: "ledge-toasts"
 
-    readonly property int maxVisible: 4
+    // Settings › Notifications › Visible at once
+    readonly property int maxVisible: Prefs.notifications.maxToasts
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -95,14 +96,15 @@ PanelWindow {
 
                 HoverHandler { id: hover }
 
-                // Normal toasts hide after their timeout; hovering pauses it. Critical ones stay.
+                // Normal toasts hide after the app's timeout, else the one from Settings › Notifications;
+                // hovering pauses it unless that is turned off there. Critical ones stay.
                 NumberAnimation {
                     target: toast
                     property: "progress"
                     from: 1; to: 0
-                    duration: toast.n.expireTimeout > 0 ? toast.n.expireTimeout * 1000 : 6000
+                    duration: toast.n.expireTimeout > 0 ? toast.n.expireTimeout * 1000 : Prefs.notifications.toastTimeout
                     running: toast.onScreen && !toast.critical
-                    paused: hover.hovered
+                    paused: hover.hovered && Prefs.notifications.pauseOnHover
                     onFinished: toast.shown = false
                 }
 

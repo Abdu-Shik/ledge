@@ -147,7 +147,7 @@ ColumnLayout {
         Toggle {
             icon: Notifs.quiet ? "notifications_off" : "notifications"
             title: "Do not disturb"
-            subtitle: Notifs.dnd ? "On" : (Share.active ? "Auto while sharing" : "Off")
+            subtitle: Notifs.dnd ? "On" : (Notifs.quietForShare ? "Auto while sharing" : "Off")
             on: Notifs.quiet
             onToggled: Notifs.dnd = !Notifs.dnd
         }

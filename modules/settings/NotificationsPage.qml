@@ -1,0 +1,72 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.config
+import qs.services
+
+// Settings › Notifications: Do Not Disturb, and how long and how many toasts stay on screen.
+SettingsPage {
+    title: "Notifications"
+    description: "Toasts, Do Not Disturb and what stays on screen."
+
+    SettingHeading { text: "Do Not Disturb" }
+
+    SettingRow {
+        label: "Do Not Disturb"
+        description: "Toasts go straight to the drawer."
+        Switch {
+            on: Notifs.dnd
+            onToggled: Notifs.dnd = !Notifs.dnd
+        }
+    }
+
+    SettingRow {
+        label: "Silence during screen share"
+        description: "Keeps toasts out of shared screens."
+        Switch {
+            on: Prefs.notifications.silenceWhileSharing
+            onToggled: Prefs.notifications.silenceWhileSharing = !on
+        }
+    }
+
+    SettingHeading { text: "Toasts" }
+
+    SettingRow {
+        label: "Hide after"
+        description: "Normal toasts only, when the app sets no time of its own."
+        Segmented {
+            options: ["4 s", "6 s", "10 s"]
+            index: [4000, 6000, 10000].indexOf(Prefs.notifications.toastTimeout)
+            onPicked: i => Prefs.notifications.toastTimeout = [4000, 6000, 10000][i]
+        }
+    }
+
+    SettingRow {
+        label: "Visible at once"
+        description: "Extra toasts collapse into a +N pill."
+        Segmented {
+            options: ["3", "4", "5"]
+            index: [3, 4, 5].indexOf(Prefs.notifications.maxToasts)
+            onPicked: i => Prefs.notifications.maxToasts = [3, 4, 5][i]
+        }
+    }
+
+    SettingRow {
+        label: "Pause on hover"
+        description: "Stops the time-left line while you read."
+        Switch {
+            on: Prefs.notifications.pauseOnHover
+            onToggled: Prefs.notifications.pauseOnHover = !on
+        }
+    }
+
+    SettingRow {
+        label: "Critical toasts"
+        description: "Stay until dismissed."
+        Text {
+            text: "Always on"
+            color: Theme.muted
+            font { family: Theme.font; pixelSize: Theme.fsCaption }
+        }
+        Switch { locked: true }
+    }
+}

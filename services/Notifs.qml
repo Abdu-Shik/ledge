@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Services.Notifications
 import QtQuick
+import qs.config
 
 // org.freedesktop.Notifications server. `all` holds every notification that has not
 // been dismissed (history); toasts decide for themselves how long to stay visible.
@@ -9,8 +10,10 @@ Singleton {
     id: root
 
     property bool dnd: false
-    // Toasts stay silent for manual DND and automatically while a screen is being shared.
-    readonly property bool quiet: dnd || Share.active
+    // Toasts stay silent for manual DND and, unless turned off in Settings › Notifications,
+    // automatically while a screen is being shared.
+    readonly property bool quietForShare: Share.active && Prefs.notifications.silenceWhileSharing
+    readonly property bool quiet: dnd || quietForShare
     // Arrival time (ms since epoch) per notification id; the server does not provide one.
     // Kept across reloads, like the notifications themselves (keepOnReload).
     // Stored as JSON text: a JS object cannot move to the new engine on reload.

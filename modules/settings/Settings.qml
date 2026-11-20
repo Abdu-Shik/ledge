@@ -252,7 +252,7 @@ PanelWindow {
     Component { id: lockPage; PendingPage { title: "Lock and login"; description: "The lockscreen and the login screen." } }
     Component { id: aboutPage; PendingPage { title: "About"; description: "What is running and where its files live." } }
     Component { id: islandPage; PendingPage { title: "Island"; description: "How the central notch opens, what it shows and what the closed notch may display." } }
-    Component { id: notificationsPage; PendingPage { title: "Notifications"; description: "Toasts, Do Not Disturb and what stays on screen." } }
+    Component { id: notificationsPage; NotificationsPage {} }
     Component { id: capturePage; PendingPage { title: "Capture"; description: "Screenshots and screen recording." } }
     Component { id: powerPage; PendingPage { title: "Power and session"; description: "Confirmations, countdown and locking. Suspend never asks." } }
     Component { id: shortcutsPage; PendingPage { title: "Shortcuts"; description: "Actions you can bind to keys. Hyprland owns the binding; these run shell actions over IPC." } }
