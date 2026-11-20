@@ -63,3 +63,6 @@ singleton Idle 1.0 Idle.qml
 singleton NotchState 1.0 NotchState.qml
 singleton Weather 1.0 Weather.qml
 Tile 1.0 Tile.qml
+NotchFace 1.0 NotchFace.qml
+NotchBars 1.0 NotchBars.qml
+NotchSlot 1.0 NotchSlot.qml

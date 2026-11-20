@@ -154,102 +154,13 @@ Scope {
                     : NotchState.right === "audio" ? "bars"
                     : NotchState.right === "charging" ? "bolt" : "share"
 
-                component Face: Item {
-                    property bool active
-                    anchors.fill: parent
-                    opacity: active ? 1 : 0
-                    visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
-                }
-
-                // Four spectrum bars; static when cava is not running.
-                component Bars: Row {
-                    spacing: 2
-                    height: 12
-                    readonly property var v: Cava.playing ? Cava.grouped(4) : [0.5, 1, 0.2, 0.8]
-                    Repeater {
-                        model: 4
-                        Rectangle {
-                            required property int index
-                            anchors.bottom: parent.bottom
-                            width: 3
-                            height: 3 + (parent.v[index] ?? 0) * 9
-                            radius: 1
-                            color: Theme.accent
-                            Behavior on height { NumberAnimation { duration: 60 } }
-                        }
-                    }
-                }
-
-                component Slot: Item {
-                    id: slot
-                    property string kind
-                    property bool alignRight: false
-                    property date now
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.fillHeight: true
-                    Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        x: slot.alignRight ? parent.width - width : 0
-                        width: Math.min(implicitWidth, slot.width)
-                        spacing: 6
-                        Text {
-                            visible: slot.kind === "date"
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Qt.formatDate(slot.now, "ddd d")
-                            color: Theme.muted
-                            font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
-                        }
-                        Rectangle {
-                            visible: slot.kind === "share"
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 8; height: 8; radius: 4
-                            color: Theme.attention
-                        }
-                        Icon {
-                            visible: slot.kind === "track"
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "music_note"
-                            color: Theme.muted
-                            font.pixelSize: Theme.fsLead
-                        }
-                        Text {
-                            visible: slot.kind === "track"
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.min(implicitWidth, slot.width - 20)
-                            elide: Text.ElideRight
-                            text: NotchState.track
-                            textFormat: Text.PlainText
-                            color: Theme.textSoft
-                            font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
-                        }
-                        Bars { visible: slot.kind === "bars"; anchors.verticalCenter: parent.verticalCenter }
-                        Icon {
-                            visible: slot.kind === "bolt"
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "bolt"
-                            filled: true
-                            color: Theme.accent
-                            font.pixelSize: Theme.fsLead
-                        }
-                        Text {
-                            visible: slot.kind === "percent"
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Math.round(NotchState.battery * 100) + "%"
-                            color: Theme.text
-                            font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
-                        }
-                    }
-                }
-
                 // Normal: side slots around the clock, or the recording timer in its place.
-                Face {
+                NotchFace {
                     active: !island.shown && islandHeader.face === "normal"
                     RowLayout {
                         anchors.fill: parent
                         spacing: 8
-                        Slot { kind: islandHeader.leftKind; now: clock.date }
+                        NotchSlot { kind: islandHeader.leftKind; now: clock.date }
                         Text {
                             visible: !Capture.recording
                             Layout.alignment: Qt.AlignVCenter
@@ -268,12 +179,12 @@ Scope {
                                 font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
                             }
                         }
-                        Slot { kind: islandHeader.rightKind; alignRight: true }
+                        NotchSlot { kind: islandHeader.rightKind; alignRight: true }
                     }
                 }
 
                 // Volume / brightness: level bar in the centre. Caps lock: a label.
-                Face {
+                NotchFace {
                     active: !island.shown && islandHeader.face === "osd"
                     RowLayout {
                         anchors.fill: parent
@@ -328,7 +239,7 @@ Scope {
                 }
 
                 // Bluetooth device connected: replaces the time for a few seconds.
-                Face {
+                NotchFace {
                     active: !island.shown && islandHeader.face === "device"
                     RowLayout {
                         anchors.fill: parent
@@ -368,7 +279,7 @@ Scope {
                 }
 
                 // Picking an area for a screenshot or recording.
-                Face {
+                NotchFace {
                     active: !island.shown && islandHeader.face === "select"
                     Row {
                         anchors.centerIn: parent
@@ -416,7 +327,7 @@ Scope {
                         anchors.centerIn: parent
                         enabled: island.shown
                     }
-                    Bars {
+                    NotchBars {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         opacity: Cava.playing ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 250 } }
