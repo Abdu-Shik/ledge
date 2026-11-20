@@ -23,7 +23,7 @@ SettingsPage {
 
     SettingRow {
         label: "Open on hover"
-        description: "Off means the keybind is the only way in."
+        description: "Off means a click (or the island keybind) opens it."
         Switch { on: Prefs.island.openOnHover; onToggled: Prefs.island.openOnHover = !on }
     }
     SettingRow {
