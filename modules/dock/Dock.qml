@@ -1,0 +1,163 @@
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Widgets
+import QtQuick
+import QtQuick.Layouts
+import qs.components
+import qs.config
+import qs.services
+
+// Bottom edge drawer: pinned apps + other running apps. Hover the bottom edge (or
+// `qs ipc call popups toggle dock`) to raise it. Click focuses a window (cycling if the app has
+// several) or launches the app; middle click launches a new instance.
+PanelWindow {
+    id: win
+
+    readonly property real dockHeight: 72
+    readonly property real stripHeight: 4
+    property bool hovered: false
+    readonly property bool shown: hovered || Popups.pinned === "dock"
+    // Set when the dock hides. If the pointer is on the strip at that moment (it left the pill along
+    // the bottom edge), the strip must be left before it can reopen the dock, instead of bouncing.
+    property bool suppressed: false
+    onShownChanged: if (!shown) { suppressed = true; unsuppress.restart() }
+    Timer { id: unsuppress; interval: 300; onTriggered: if (!stripHover.hovered) win.suppressed = false }
+
+    // One item per app: pinned first, then other running apps. Windows are grouped by desktop entry.
+    readonly property var items: {
+        const byKey = {}
+        for (const t of ToplevelManager.toplevels.values) {
+            const e = DesktopEntries.heuristicLookup(t.appId)
+            const k = e ? e.id : (t.appId || "").toLowerCase()
+            if (!byKey[k]) byKey[k] = { entry: e, id: k, windows: [] }
+            byKey[k].windows.push(t)
+        }
+        const out = []
+        for (const e of Apps.dock) {
+            out.push({ entry: e, id: e.id, windows: byKey[e.id]?.windows ?? [] })
+            delete byKey[e.id]
+        }
+        for (const k of Object.keys(byKey)) out.push(byKey[k])
+        return out
+    }
+
+    anchors { bottom: true; left: true; right: true }
+    exclusionMode: ExclusionMode.Ignore
+    color: "transparent"
+    implicitHeight: dockHeight
+    mask: Region { item: shown ? pill : (Fullscreen.active ? null : strip) }
+    WlrLayershell.namespace: "ledge-dock"
+
+    Item {
+        id: strip
+        // Spans the middle of the bottom edge (420 px in from each side on a 1440 px screen).
+        height: win.stripHeight
+        anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 420; rightMargin: 420 }
+        // Open only after the pointer has rested on the edge, so a passing cursor does not trigger it.
+        HoverHandler {
+            id: stripHover
+            enabled: !Fullscreen.active
+            onHoveredChanged: {
+                if (hovered) { if (!win.suppressed) dwell.restart() }
+                else { dwell.stop(); win.suppressed = false }
+            }
+        }
+        Timer { id: dwell; interval: Theme.edgeDwell; onTriggered: { closeTimer.stop(); win.hovered = true; grace.restart() } }
+        // The strip is wider than the pill and stops receiving events once the mask switches to the
+        // pill, so the pill's HoverHandler may never see an enter (and thus never an exit). Close
+        // again unless the pointer reaches the pill shortly after it slides up.
+        Timer { id: grace; interval: 400; onTriggered: if (!pillHover.hovered) win.hovered = false }
+    }
+
+    Rectangle {
+        id: pill
+        width: Math.max(480, row.implicitWidth + 28)
+        height: win.dockHeight
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+        anchors.bottomMargin: win.shown ? 0 : -height
+        visible: anchors.bottomMargin > -height + 1
+        color: Theme.bg
+        topLeftRadius: Theme.drawerRadius
+        topRightRadius: Theme.drawerRadius
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+        // Concave fillets where the dock meets the bottom edge.
+        Ear { corner: "bottomRight"; anchors { right: parent.left; bottom: parent.bottom } }
+        Ear { corner: "bottomLeft"; anchors { left: parent.right; bottom: parent.bottom } }
+
+        HoverHandler {
+            id: pillHover
+            onHoveredChanged: {
+                if (hovered) { grace.stop(); closeTimer.stop(); win.hovered = true }
+                else closeTimer.restart()
+            }
+        }
+        Timer { id: closeTimer; interval: 0; onTriggered: win.hovered = false }
+
+        RowLayout {
+            id: row
+            anchors.centerIn: parent
+            spacing: 8
+
+            Repeater {
+                model: win.items
+
+                Item {
+                    id: app
+                    required property var modelData
+                    readonly property var windows: modelData.windows
+                    readonly property bool running: windows.length > 0
+
+                    implicitWidth: 52
+                    implicitHeight: 62
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 5
+
+                        Item { Layout.fillHeight: true }
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: 44
+                            Layout.preferredHeight: 44
+                            radius: 12
+                            color: appHover.hovered ? Theme.surface2 : Theme.surface2
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            IconImage {
+                                anchors.centerIn: parent
+                                implicitSize: 28
+                                source: Quickshell.iconPath(app.modelData.entry?.icon ?? app.modelData.id, "application-x-executable")
+                            }
+                        }
+                        // Running indicator; always takes its space so icons do not jump.
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: 5
+                            Layout.preferredHeight: 5
+                            radius: 3
+                            color: app.running ? Theme.accent : "transparent"
+                        }
+                        Item { Layout.fillHeight: true }
+                    }
+
+                    HoverHandler { id: appHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler {
+                        onTapped: {
+                            if (app.running) {
+                                const i = app.windows.findIndex(w => w.activated)
+                                app.windows[(i + 1) % app.windows.length].activate()
+                            } else if (app.modelData.entry) {
+                                app.modelData.entry.execute()
+                            }
+                        }
+                    }
+                    TapHandler {
+                        acceptedButtons: Qt.MiddleButton
+                        onTapped: if (app.modelData.entry) app.modelData.entry.execute()
+                    }
+                }
+            }
+        }
+    }
+}

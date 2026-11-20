@@ -2,7 +2,17 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import "bar"
+import qs.modules.bar
+import qs.modules.battery
+import qs.modules.capture
+import qs.modules.lock
+import qs.modules.notifications
+import qs.modules.overview
+import qs.modules.polkit
+import qs.modules.share
+import qs.modules.shortcuts
+import qs.modules.wallpaper
+import qs.services
 
 ShellRoot {
     // One set of notches per screen; screens appear/disappear on hotplug.

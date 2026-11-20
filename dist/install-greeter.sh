@@ -20,7 +20,8 @@ assemble() {
     local dest="$1"
     mkdir -p "$dest"
     cp -f "$root"/greeter/*.qml "$root"/greeter/qmldir "$dest"/
-    cp -f "$root"/bar/Icon.qml "$dest"/
+    # The greeter has its own Theme beside Icon.qml; drop the shell's qs.* imports.
+    sed '/^import qs\./d' "$root"/components/Icon.qml > "$dest"/Icon.qml
 }
 
 # Palette and wallpaper, read from the user's ledge state.

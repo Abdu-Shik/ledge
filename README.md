@@ -7,6 +7,21 @@ with hover popups and hidden edge drawers.
 Design canvas: https://claude.ai/artifact/9CtF28gk5mV5gmZfsherRh
 UX checklist: [docs/de-checklist.md](docs/de-checklist.md)
 
+## Layout
+
+```
+shell.qml        entry point: one bar per screen, plus the shell-wide windows
+config/          Theme (colors, sizes, fonts)
+services/        singletons holding state: audio, capture, notifications, popups, ...
+components/      small reusable pieces: Icon, Tile, Ear, RingGauge, ...
+modules/         one folder per surface: bar, island, status, launcher, lock, ...
+greeter/         login greeter, a separate Quickshell config for greetd
+dist/ dev/       install and switch scripts; nested-session tooling
+```
+
+Files import each other through Quickshell's `qs.*` modules (`import qs.services`,
+`import qs.modules.island`); there are no qmldir files outside `greeter/`.
+
 ## Fonts
 
 ```sh
@@ -127,7 +142,7 @@ notch shows while recording; click it to stop.
 
 ### Notifications
 
-The shell is the notification daemon (`bar/Notifs.qml`, toasts in `bar/Toasts.qml`).
+The shell is the notification daemon (`services/Notifs.qml`, toasts in `modules/notifications/Toasts.qml`).
 The nested session runs on its own D-Bus (`dbus-run-session`), so it never touches the
 host's notification service. Send test notifications to it with the nested bus address:
 
