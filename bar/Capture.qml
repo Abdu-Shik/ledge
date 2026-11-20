@@ -22,6 +22,16 @@ Singleton {
             screen: 'set -- -o "$(hyprctl monitors -j | jq -r \'.[] | select(.focused) | .name\')"'
         }[mode]
         if (geom === undefined) return
+        // Region: pick it with the shared selector so the notch shows "Drag to choose an area".
+        if (mode === "region") {
+            if (recording || selecting) return
+            pickFor = "shot"; selecting = true; selector.running = true
+            return
+        }
+        saveShot(geom)
+    }
+    // geom: shell snippet that sets the grim arguments ("set -- ...").
+    function saveShot(geom) {
         const dir = home + "/Pictures/Screenshots"
         const file = dir + "/" + stamp() + ".png"
         Quickshell.execDetached(["sh", "-c", 'd="$1"; f="$2"; mkdir -p "$d"; ' + geom + '; grim "$@" "$f" && wl-copy < "$f" && notify-send -a Screenshot -i "$f" "Screenshot saved" "$f"', "_", dir, file])
@@ -37,6 +47,7 @@ Singleton {
     // sound: also record what the speakers play (default sink monitor).
     property string recordFile: ""
     property bool selecting: false          // waiting for the region to be picked
+    property string pickFor: "record"       // what the picked region is for: "record" | "shot"
     property bool pendingSound: false
     property string recordTarget: ""        // for the recording card: "the screen · eDP-1" / "an area"
     property bool recordSound: false
@@ -55,7 +66,7 @@ Singleton {
     function startRecording(mode, sound) {
         if (recording || selecting) return
         pendingSound = sound === true
-        if (mode === "region") { selecting = true; selector.running = true }
+        if (mode === "region") { pickFor = "record"; selecting = true; selector.running = true }
         else launchRecorder("")
     }
     // Record a known area ("x,y wxh", global logical pixels) without the picker.
@@ -89,7 +100,7 @@ Singleton {
 
     Timer { interval: 1000; repeat: true; running: root.recording; onTriggered: root.now = Date.now() }
 
-    // Region picker. Kept apart from the recorder so the red dot only shows once recording starts.
+    // Region picker for recordings and screenshots. Kept apart from the recorder so the red dot only shows once recording starts.
     Process {
         id: selector
         // stdin must be closed: slurp reads predefined boxes from a non-terminal stdin and would wait
@@ -99,7 +110,9 @@ Singleton {
             onStreamFinished: {
                 const g = text.trim()
                 root.selecting = false
-                if (g !== "") root.launchRecorder(g)
+                if (g === "") return
+                if (root.pickFor === "shot") root.saveShot('set -- -g "' + g + '"')
+                else root.launchRecorder(g)
             }
         }
         onExited: root.selecting = false
