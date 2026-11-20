@@ -7,7 +7,7 @@ import QtQuick.Layouts
 Item {
     id: root
     width: parent.width
-    implicitHeight: row.implicitHeight + 4
+    implicitHeight: row.implicitHeight
 
     function bytes(n) {
         const u = ["B", "KB", "MB", "GB", "TB"]
@@ -23,13 +23,17 @@ Item {
     RowLayout {
         id: row
         width: parent.width
-        spacing: 22
+        spacing: 8
 
         // Rings
-        Item {
-            Layout.preferredWidth: 176
-            Layout.preferredHeight: 176
-            Layout.alignment: Qt.AlignVCenter
+        Tile {
+            Layout.preferredWidth: 200
+            Layout.fillHeight: true
+            Layout.minimumHeight: 200
+            Item {
+            anchors.centerIn: parent
+            width: 168
+            height: 168
             RingGauge { anchors.fill: parent; value: SystemStats.cpu; color: Theme.accent }
             RingGauge { anchors { fill: parent; margins: 18 } value: SystemStats.gpu; color: Theme.text }
             RingGauge { anchors { fill: parent; margins: 36 } value: SystemStats.mem; color: "#6b7280" }
@@ -48,12 +52,13 @@ Item {
                     font { family: Theme.font; pixelSize: Theme.fsCaption }
                 }
             }
+            }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 14
+            Layout.alignment: Qt.AlignTop
+            spacing: 8
 
             RowLayout {
                 Layout.fillWidth: true
@@ -76,12 +81,16 @@ Item {
             }
 
             // Storage
-            ColumnLayout {
+            Tile {
                 Layout.fillWidth: true
-                spacing: 6
+                Layout.preferredHeight: storage.implicitHeight + 24
+            ColumnLayout {
+                id: storage
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                spacing: 8
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Storage · all disks"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsBody } }
+                    Text { text: "Storage · all disks"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.DemiBold } }
                     Item { Layout.fillWidth: true }
                     Text {
                         text: root.bytes(SystemStats.diskUsed) + " / " + root.bytes(SystemStats.diskTotal)
@@ -105,19 +114,18 @@ Item {
                     }
                 }
             }
+            }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
 
                 // Network
-                Rectangle {
+                Tile {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 66
-                    radius: 14
-                    color: Theme.surface
+                    Layout.preferredHeight: 72
                     ColumnLayout {
-                        anchors { fill: parent; margins: 12; topMargin: 10; bottomMargin: 10 }
+                        anchors { fill: parent; margins: 12 }
                         spacing: 6
                         RowLayout {
                             Layout.fillWidth: true
@@ -157,17 +165,15 @@ Item {
                 }
 
                 // Battery
-                Rectangle {
+                Tile {
                     readonly property var dev: UPower.displayDevice
                     readonly property real level: dev ? (dev.percentage <= 1 ? dev.percentage : dev.percentage / 100) : 0
                     visible: dev && dev.isPresent
-                    Layout.preferredWidth: 92
-                    Layout.preferredHeight: 66
-                    radius: 14
-                    color: Theme.surface
+                    Layout.preferredWidth: 96
+                    Layout.preferredHeight: 72
                     ColumnLayout {
-                        anchors { fill: parent; margins: 12; topMargin: 10; bottomMargin: 10 }
-                        Text { text: "Battery"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsCaption } }
+                        anchors { fill: parent; margins: 12 }
+                        Text { text: "Battery"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.DemiBold } }
                         Text { text: root.pct(parent.parent.level); color: Theme.text; font { family: Theme.fontNum; pixelSize: 20; weight: Font.Medium } }
                         Rectangle {
                             Layout.fillWidth: true
