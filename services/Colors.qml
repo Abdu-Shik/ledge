@@ -132,6 +132,17 @@ Singleton {
         path: root.cachePath
         blockLoading: true
         watchChanges: false
+        onSaved: root.syncGreeter()
+    }
+
+    // The login greeter (greeter/, dist/install-greeter.sh) cannot read the home directory, so
+    // copy the palette and wallpaper to its state dir. Skipped when it is not installed.
+    function syncGreeter() {
+        Quickshell.execDetached(["sh", "-c",
+            'd=/var/lib/ledge-greeter; [ -w "$d" ] || exit 0; ' +
+            'cmp -s "$1" "$d/colors.json" || cp -f "$1" "$d/colors.json"; ' +
+            '[ -f "$2" ] && { cmp -s "$2" "$d/wallpaper" || { cp -f "$2" "$d/wallpaper.tmp" && mv -f "$d/wallpaper.tmp" "$d/wallpaper"; }; }',
+            "_", root.cachePath, Wallpapers.current])
     }
 
     FileView {
@@ -157,5 +168,6 @@ Singleton {
         } catch (e) {}
         if (ready) applyHypr(scheme)
         if (source !== Wallpapers.current) generate()
+        else syncGreeter()
     }
 }
