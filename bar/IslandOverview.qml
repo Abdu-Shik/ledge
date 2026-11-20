@@ -376,13 +376,14 @@ ColumnLayout {
                     }
                 }
 
-                // Faint spectrum along the bottom.
+                // Faint spectrum along the bottom, only while there is sound.
                 Row {
-                    visible: media.player !== null
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12 }
                     height: 40
                     spacing: 3
-                    opacity: 0.14
+                    opacity: media.player !== null && Cava.playing ? 0.14 : 0
+                    visible: opacity > 0.005
+                    Behavior on opacity { NumberAnimation { duration: 250 } }
                     Repeater {
                         model: Cava.bars
                         Rectangle {
