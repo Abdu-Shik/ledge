@@ -126,103 +126,300 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             side: "center"
             popupName: "island"
-            // Wider while choosing an area or recording (the timer replaces the clock).
-            collapsedWidth: Capture.selecting ? 290 : (Capture.recording ? 240 : 200)
+            // Closed width follows what the notch shows (see NotchState); only the width changes.
+            collapsedWidth: islandHeader.want
             // Each tab sizes the island to its own content.
-            expandedWidth: ({ overview: 560, performance: 680, wallpapers: 780 })[Popups.islandTab]
+            expandedWidth: ({ overview: 720, performance: 680, wallpapers: 780 })[Popups.islandTab]
 
             header: Item {
+                id: islandHeader
                 anchors.fill: parent
-                // Left: orange dot while the screen is shared; red dot + timer while recording (open island).
-                Row {
-                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                    spacing: 8
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 8; height: 8; radius: 4
-                        color: Share.active ? Theme.attention : "transparent"
+
+                // Which face the closed notch shows: the area prompt, a transient, or the
+                // clock with its two side slots.
+                readonly property string face: Capture.selecting ? "select"
+                    : NotchState.flash !== "" ? NotchState.flash : "normal"
+                readonly property bool solo: NotchState.items.length === 1
+                readonly property real want: face === "select" ? 290
+                    : face === "osd" ? (Osd.kind === "caps" ? 260 : 300)
+                    : face === "device" ? Math.max(320, deviceLabel.implicitWidth + 2 * 56 + 32)
+                    : (solo && NotchState.left === "audio") ? 300 : 240
+
+                // Side slot contents for the normal face.
+                readonly property string leftKind: NotchState.items.length === 0 ? "date"
+                    : NotchState.left === "audio" ? (solo ? "track" : "bars")
+                    : NotchState.left === "charging" ? "bolt" : "share"
+                readonly property string rightKind: NotchState.items.length === 0 ? ""
+                    : solo ? (NotchState.left === "audio" ? "bars" : NotchState.left === "charging" ? "percent" : "")
+                    : NotchState.right === "audio" ? "bars"
+                    : NotchState.right === "charging" ? "bolt" : "share"
+
+                component Face: Item {
+                    property bool active
+                    anchors.fill: parent
+                    opacity: active ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 140 } }
+                }
+
+                // Four spectrum bars; static when cava is not running.
+                component Bars: Row {
+                    spacing: 2
+                    height: 12
+                    readonly property var v: Cava.playing ? Cava.grouped(4) : [0.5, 1, 0.2, 0.8]
+                    Repeater {
+                        model: 4
+                        Rectangle {
+                            required property int index
+                            anchors.bottom: parent.bottom
+                            width: 3
+                            height: 3 + (parent.v[index] ?? 0) * 9
+                            radius: 1
+                            color: Theme.accent
+                            Behavior on height { NumberAnimation { duration: 60 } }
+                        }
                     }
+                }
+
+                component Slot: Item {
+                    id: slot
+                    property string kind
+                    property bool alignRight: false
+                    property date now
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.fillHeight: true
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-                        opacity: island.shown && Capture.recording ? 1 : 0
-                        visible: opacity > 0.01
-                        Behavior on opacity { NumberAnimation { duration: 140 } }
-                        RecDot { anchors.verticalCenter: parent.verticalCenter }
+                        x: slot.alignRight ? parent.width - width : 0
+                        width: Math.min(implicitWidth, slot.width)
+                        spacing: 6
                         Text {
+                            visible: slot.kind === "date"
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Qt.formatDate(slot.now, "ddd d")
+                            color: Theme.muted
+                            font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
+                        }
+                        Rectangle {
+                            visible: slot.kind === "share"
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 8; height: 8; radius: 4
+                            color: Theme.attention
+                        }
+                        Icon {
+                            visible: slot.kind === "track"
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "music_note"
+                            color: Theme.muted
+                            font.pixelSize: Theme.fsLead
+                        }
+                        Text {
+                            visible: slot.kind === "track"
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, slot.width - 20)
+                            elide: Text.ElideRight
+                            text: NotchState.track
+                            textFormat: Text.PlainText
+                            color: Theme.textSoft
+                            font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
+                        }
+                        Bars { visible: slot.kind === "bars"; anchors.verticalCenter: parent.verticalCenter }
+                        Icon {
+                            visible: slot.kind === "bolt"
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "bolt"
+                            filled: true
+                            color: Theme.accent
+                            font.pixelSize: Theme.fsLead
+                        }
+                        Text {
+                            visible: slot.kind === "percent"
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Math.round(NotchState.battery * 100) + "%"
+                            color: Theme.text
+                            font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
+                        }
+                    }
+                }
+
+                // Normal: side slots around the clock, or the recording timer in its place.
+                Face {
+                    active: !island.shown && islandHeader.face === "normal"
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: 8
+                        Slot { kind: islandHeader.leftKind; now: clock.date }
+                        Text {
+                            visible: !Capture.recording
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Qt.formatDateTime(clock.date, "HH:mm")
+                            color: Theme.text
+                            font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
+                        }
+                        Row {
+                            visible: Capture.recording
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 10
+                            RecDot { anchors.verticalCenter: parent.verticalCenter }
+                            Text {
+                                text: Capture.elapsedText
+                                color: Theme.text
+                                font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
+                            }
+                        }
+                        Slot { kind: islandHeader.rightKind; alignRight: true }
+                    }
+                }
+
+                // Volume / brightness: level bar in the centre. Caps lock: a label.
+                Face {
+                    active: !island.shown && islandHeader.face === "osd"
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: 8
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.fillHeight: true
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: Osd.icon
+                                filled: Osd.kind === "caps" && Osd.capsOn
+                                color: Osd.kind === "caps" && Osd.capsOn ? Theme.accent : Theme.text
+                                font.pixelSize: Theme.fsLead
+                            }
+                        }
+                        Text {
+                            visible: Osd.kind === "caps"
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Osd.capsOn ? "Caps Lock on" : "Caps Lock off"
+                            color: Theme.text
+                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                        }
+                        Rectangle {
+                            visible: Osd.kind !== "caps"
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: 130
+                            Layout.preferredHeight: 6
+                            radius: 3
+                            color: Theme.track
+                            Rectangle {
+                                width: parent.width * (Osd.muted ? 0 : Math.min(1, Osd.level))
+                                height: parent.height
+                                radius: 3
+                                color: Theme.accent
+                                Behavior on width { NumberAnimation { duration: 80 } }
+                            }
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.fillHeight: true
+                            Text {
+                                visible: Osd.kind !== "caps"
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                text: Osd.muted ? "mute" : Math.round(Osd.level * 100)
+                                color: Osd.muted ? Theme.attention : Theme.text
+                                font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                            }
+                        }
+                    }
+                }
+
+                // Bluetooth device connected: replaces the time for a few seconds.
+                Face {
+                    active: !island.shown && islandHeader.face === "device"
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: 8
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.fillHeight: true
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: NotchState.deviceIcon
+                                color: Theme.accent
+                                font.pixelSize: Theme.fsLead
+                            }
+                        }
+                        Text {
+                            id: deviceLabel
+                            Layout.alignment: Qt.AlignVCenter
+                            text: NotchState.deviceName + " connected"
+                            textFormat: Text.PlainText
+                            color: Theme.text
+                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.fillHeight: true
+                            Text {
+                                visible: NotchState.deviceBattery >= 0
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                text: NotchState.deviceBattery + "%"
+                                color: Theme.text
+                                font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
+                            }
+                        }
+                    }
+                }
+
+                // Picking an area for a screenshot or recording.
+                Face {
+                    active: !island.shown && islandHeader.face === "select"
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Icon { anchors.verticalCenter: parent.verticalCenter; name: "crop_free"; color: Theme.textSoft; font.pixelSize: Theme.fsLead }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Drag to choose an area"
+                            color: Theme.textSoft
+                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "· Esc"
+                            color: Theme.muted
+                            font { family: Theme.font; pixelSize: Theme.fsBody }
+                        }
+                    }
+                }
+
+                // Open: share dot (and the recording timer) left, tab switcher centre, spectrum right.
+                Item {
+                    anchors.fill: parent
+                    opacity: island.shown ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 160 } }
+                    Row {
+                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                        spacing: 8
+                        Rectangle {
+                            visible: Share.active
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 8; height: 8; radius: 4
+                            color: Theme.attention
+                        }
+                        RecDot { visible: Capture.recording; anchors.verticalCenter: parent.verticalCenter }
+                        Text {
+                            visible: Capture.recording
                             text: Capture.elapsedText
                             color: Theme.text
                             font { family: Theme.fontNum; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                         }
                     }
-                }
-                // Collapsed: the clock, or the recording timer, or the region prompt. Expanded: the tab switcher.
-                Text {
-                    anchors.centerIn: parent
-                    visible: !Capture.recording && !Capture.selecting
-                    text: Qt.formatDateTime(clock.date, "HH:mm")
-                    opacity: island.shown ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: 120 } }
-                    color: Theme.text
-                    font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
-                }
-                Row {
-                    anchors.centerIn: parent
-                    visible: Capture.recording
-                    spacing: 10
-                    opacity: island.shown ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: 120 } }
-                    RecDot { anchors.verticalCenter: parent.verticalCenter }
-                    Text {
-                        text: Capture.elapsedText
-                        color: Theme.text
-                        font { family: Theme.fontNum; pixelSize: Theme.fsLead; weight: Font.DemiBold; letterSpacing: 0.3 }
+                    IslandTabs {
+                        anchors.centerIn: parent
+                        enabled: island.shown
                     }
-                }
-                Row {
-                    anchors.centerIn: parent
-                    visible: Capture.selecting
-                    spacing: 8
-                    opacity: island.shown ? 0 : 1
-                    Icon { anchors.verticalCenter: parent.verticalCenter; name: "crop_free"; color: Theme.textSoft; font.pixelSize: Theme.fsLead }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Drag to choose an area"
-                        color: Theme.textSoft
-                        font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "· Esc"
-                        color: Theme.muted
-                        font { family: Theme.font; pixelSize: Theme.fsBody }
-                    }
-                }
-                IslandTabs {
-                    anchors.centerIn: parent
-                    opacity: island.shown ? 1 : 0
-                    enabled: island.shown
-                    Behavior on opacity { NumberAnimation { duration: 160 } }
-                }
-                // Live audio spectrum (cava). Fades away when nothing is playing.
-                Row {
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    spacing: 2
-                    height: 14
-                    opacity: Cava.playing ? 1 : 0
-                    visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: 250 } }
-                    Repeater {
-                        model: Cava.bars
-                        Rectangle {
-                            required property int index
-                            width: 3
-                            height: 2 + (Cava.values[index] ?? 0) * 12
-                            radius: 1
-                            color: Theme.accent
-                            anchors.bottom: parent.bottom
-                            Behavior on height { NumberAnimation { duration: 60 } }
-                        }
+                    Bars {
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        opacity: Cava.playing ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 250 } }
                     }
                 }
             }

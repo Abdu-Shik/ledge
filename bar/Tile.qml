@@ -1,0 +1,18 @@
+import QtQuick
+
+// Island tile: opaque, a faint top-to-bottom gradient and a 1 px highlight along the top edge
+// for depth (no blur anywhere on the notch).
+Rectangle {
+    id: root
+    radius: 18
+    gradient: Gradient {
+        GradientStop { position: 0; color: Qt.lighter(Theme.surface, 1.12) }
+        GradientStop { position: 1; color: Theme.surface }
+    }
+
+    Rectangle {
+        anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: root.radius; rightMargin: root.radius }
+        height: 1
+        color: Qt.rgba(1, 1, 1, 0.05)
+    }
+}

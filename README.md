@@ -62,6 +62,12 @@ add it to your own config too). Without it Hyprland rejects the new lock client 
 ### Popups
 
 Hovering a notch grows it into its popup (workspaces, island, quick settings).
+
+Closed, the island shows the date and time plus up to two indicators (screen share, audio,
+charging, in that priority). Volume, brightness and caps lock changes, and a Bluetooth device
+connecting, take over the notch for about two seconds; the bottom OSD pill only appears over
+fullscreen windows. The overview tab's weather comes from wttr.in (located by IP address, or set
+`LEDGE_WEATHER_LOCATION`) and is hidden when offline.
 Force one open without the mouse, from a terminal in the nested session:
 
 ```sh

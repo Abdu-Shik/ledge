@@ -62,7 +62,15 @@ Item {
     Rectangle {
         id: shape
         x: root.leftEar ? Theme.ear : 0
-        width: root.shown ? root.expandedWidth : root.restWidth
+        // Closed and open widths animate apart: the closed width springs as notch states come
+        // and go, opening and tab switches ease out, and the blend between them never fights.
+        property real openT: root.shown ? 1 : 0
+        property real restW: root.restWidth
+        property real openW: root.expandedWidth
+        Behavior on openT { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on restW { SpringAnimation { spring: 3.5; damping: 0.3; epsilon: 0.25 } }
+        Behavior on openW { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        width: restW + (openW - restW) * openT
         height: Theme.barHeight + (root.shown ? root.popupHeight : 0)
         color: Theme.bg
         clip: true
@@ -71,7 +79,6 @@ Item {
         bottomLeftRadius: root.side === "left" ? 0 : Theme.radius
         bottomRightRadius: root.side === "right" ? 0 : Theme.radius
 
-        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         Item {

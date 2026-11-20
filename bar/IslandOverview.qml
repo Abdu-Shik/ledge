@@ -1,11 +1,13 @@
 import Quickshell
 import Quickshell.Services.Mpris
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
+import QtQuick.Shapes
 
-// Overview tab as a bento grid:
-//   [ clock     ][ month calendar        ]
-//   [ media                ][ notifications ]
+// Overview tab, three columns (688 × 248 inside the 720-wide island):
+//   [ clock ][ calendar, four weeks ][ media or quick actions ]
+//   [       ][                      ][ notifications          ]
 // plus a screen-sharing banner on top while the screen is shared.
 ColumnLayout {
     id: root
@@ -14,20 +16,19 @@ ColumnLayout {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    // Width of the narrow column (clock, notifications).
-    readonly property int side: 176
-    readonly property int tileRadius: 18
+    // Calendar page, in steps of four weeks; arrows move it, closing the popup resets it.
+    property int pageOffset: 0
+    onVisibleChanged: if (!visible) pageOffset = 0
 
-    // Month shown in the calendar tile; arrows move it, closing the popup resets it.
-    property int monthOffset: 0
-    onVisibleChanged: if (!visible) monthOffset = 0
+    readonly property int gap: 8
+    readonly property int tilesHeight: 248
 
     // Screen sharing banner
     Rectangle {
         visible: Share.active
         Layout.fillWidth: true
         Layout.preferredHeight: 50
-        radius: root.tileRadius
+        radius: 18
         color: Theme.attentionSurface
 
         RowLayout {
@@ -59,34 +60,23 @@ ColumnLayout {
         }
     }
 
-    // Row 1: clock + calendar
     RowLayout {
         Layout.fillWidth: true
-        spacing: 8
+        Layout.preferredHeight: root.tilesHeight
+        spacing: root.gap
 
-        // Clock tile
-        Rectangle {
+        // --- Clock column ------------------------------------------------------------------
+        Tile {
             id: clockTile
-            Layout.preferredWidth: root.side
+            Layout.preferredWidth: 150
             Layout.fillHeight: true
-            radius: root.tileRadius
-            color: Theme.surface
 
-            readonly property date yearStart: new Date(clock.date.getFullYear(), 0, 1)
-            readonly property int dayOfYear: Math.floor((clock.date - yearStart) / 86400000) + 1
-            // ISO 8601 week number.
-            readonly property int isoWeek: {
-                const d = new Date(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate())
-                d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7))
-                const w1 = new Date(d.getFullYear(), 0, 4)
-                return 1 + Math.round(((d - w1) / 86400000 - 3 + ((w1.getDay() + 6) % 7)) / 7)
-            }
-            // Share of the day gone, for the thin bar at the bottom.
+            // Share of the day gone.
             readonly property real dayDone: (clock.date.getHours() * 60 + clock.date.getMinutes()) / 1440
 
             ColumnLayout {
-                anchors { fill: parent; margins: 16 }
-                spacing: 2
+                anchors { fill: parent; margins: 14 }
+                spacing: 0
 
                 Text {
                     text: Qt.formatDate(clock.date, "dddd")
@@ -94,28 +84,50 @@ ColumnLayout {
                     font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
                 Text {
-                    text: Qt.formatDateTime(clock.date, "HH:mm")
-                    color: Theme.text
-                    font { family: Theme.fontNum; pixelSize: Theme.fsDisplay; weight: Font.Medium; letterSpacing: -1 }
-                    lineHeight: 1
-                    lineHeightMode: Text.ProportionalHeight
-                }
-                Text {
+                    Layout.topMargin: 1
                     text: Qt.formatDate(clock.date, "d MMMM")
-                    color: Theme.textSoft
-                    font { family: Theme.font; pixelSize: Theme.fsLabel }
+                    color: Theme.muted
+                    font { family: Theme.font; pixelSize: Theme.fsBody }
                 }
 
                 Item { Layout.fillHeight: true }
 
+                // Hours over minutes, minutes in the accent, lines packed tight (0.92 em).
                 Text {
-                    text: "Week " + clockTile.isoWeek + " · day " + clockTile.dayOfYear
-                    color: Theme.muted
-                    font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.Medium }
+                    text: Qt.formatDateTime(clock.date, "HH") + "<br><font color=\"" + Theme.accent + "\">"
+                        + Qt.formatDateTime(clock.date, "mm") + "</font>"
+                    textFormat: Text.StyledText
+                    color: Theme.text
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: 57
+                    font { family: Theme.fontNum; pixelSize: 62; weight: Font.Medium; letterSpacing: -2 }
+                    font.features: { "tnum": 1 }
                 }
+
+                Item { Layout.fillHeight: true }
+
+                // Weather, when it could be fetched.
+                RowLayout {
+                    visible: Weather.available
+                    Layout.bottomMargin: 8
+                    spacing: 6
+                    Icon { name: Weather.icon; font.pixelSize: Theme.fsTitle }
+                    Text {
+                        text: Weather.temp + "°"
+                        color: Theme.text
+                        font { family: Theme.fontNum; pixelSize: Theme.fsTitle; weight: Font.DemiBold }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: Weather.desc
+                        color: Theme.muted
+                        font { family: Theme.font; pixelSize: Theme.fsCaption }
+                    }
+                }
+
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.topMargin: 6
                     Layout.preferredHeight: 4
                     radius: 2
                     color: Theme.track
@@ -126,42 +138,58 @@ ColumnLayout {
                         color: Theme.accent
                     }
                 }
+                Text {
+                    Layout.topMargin: 4
+                    text: "Day " + Math.round(clockTile.dayDone * 100) + "%"
+                    color: Theme.muted
+                    font { family: Theme.font; pixelSize: Theme.fsCaption }
+                }
             }
         }
 
-        // Calendar tile
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: cal.implicitHeight + 24
-            radius: root.tileRadius
-            color: Theme.surface
+        // --- Calendar: four weeks, starting the week before this one -------------------------
+        Tile {
+            id: calTile
+            Layout.preferredWidth: 250
+            Layout.fillHeight: true
+
+            readonly property date today: new Date(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate())
+            // First cell: Monday of last week, moved by whole pages.
+            readonly property date first: {
+                const d = new Date(today)
+                d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 + root.pageOffset * 28)
+                return d
+            }
+            // The page is named after the month most of it falls in (its middle day).
+            readonly property date middle: new Date(first.getFullYear(), first.getMonth(), first.getDate() + 14)
+
+            // ISO 8601 week number and day of the year, for the footer.
+            readonly property int isoWeek: {
+                const d = new Date(today)
+                d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7))
+                const w1 = new Date(d.getFullYear(), 0, 4)
+                return 1 + Math.round(((d - w1) / 86400000 - 3 + ((w1.getDay() + 6) % 7)) / 7)
+            }
+            readonly property int dayOfYear: Math.round((today - new Date(today.getFullYear(), 0, 1)) / 86400000) + 1
+            readonly property int daysInYear: new Date(today.getFullYear(), 1, 29).getMonth() === 1 ? 366 : 365
 
             ColumnLayout {
-                id: cal
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12; leftMargin: 14 }
-                spacing: 6
-
-                // First day of the month being shown.
-                readonly property date shownMonth: new Date(clock.date.getFullYear(), clock.date.getMonth() + root.monthOffset, 1)
-                // First cell: the Monday on or before the 1st.
-                readonly property date monday: {
-                    const d = new Date(shownMonth)
-                    d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-                    return d
-                }
+                anchors { fill: parent; leftMargin: 14; rightMargin: 14; topMargin: 10; bottomMargin: 14 }
+                spacing: 0
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 24
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: Qt.formatDate(cal.shownMonth, "MMMM yyyy")
+                        text: Qt.formatDate(calTile.middle, "MMMM yyyy")
                         color: Theme.text
-                        font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
+                        font { family: Theme.fontNum; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                     }
-                    // Back to today, only when another month is shown.
+                    // Back to today, only when another page is shown.
                     Rectangle {
-                        visible: root.monthOffset !== 0
+                        visible: root.pageOffset !== 0
                         Layout.preferredHeight: 24
                         Layout.preferredWidth: todayLabel.implicitWidth + 16
                         radius: 12
@@ -174,7 +202,7 @@ ColumnLayout {
                             font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
                         }
                         HoverHandler { id: todayHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: root.monthOffset = 0 }
+                        TapHandler { onTapped: root.pageOffset = 0 }
                     }
                     Repeater {
                         model: [{ icon: "chevron_left", step: -1 }, { icon: "chevron_right", step: 1 }]
@@ -183,182 +211,304 @@ ColumnLayout {
                             Layout.preferredWidth: 24
                             Layout.preferredHeight: 24
                             radius: 12
-                            color: navHover.hovered ? Theme.surface3 : "transparent"
-                            Icon { anchors.centerIn: parent; name: parent.modelData.icon; font.pixelSize: Theme.fsTitle }
+                            color: navHover.hovered ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+                            Icon { anchors.centerIn: parent; name: parent.modelData.icon; font.pixelSize: Theme.fsLead }
                             HoverHandler { id: navHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: root.monthOffset += parent.modelData.step }
+                            TapHandler { onTapped: root.pageOffset += parent.modelData.step }
                         }
                     }
                 }
+
+                Item { Layout.fillHeight: true }
 
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 7
                     columnSpacing: 2
-                    rowSpacing: 1
+                    rowSpacing: 2
 
                     Repeater {
-                        model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                        model: ["M", "T", "W", "T", "F", "S", "S"]
                         Text {
                             required property string modelData
-                            required property int index
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.minimumWidth: 0
                             Layout.bottomMargin: 2
                             horizontalAlignment: Text.AlignHCenter
                             text: modelData
-                            color: index >= 5 ? Theme.dim : Theme.muted
+                            color: Theme.muted
                             font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.Medium }
                         }
                     }
-                    // Always six weeks, so the tile keeps its height between months.
                     Repeater {
-                        model: 42
+                        model: 28
                         Rectangle {
                             required property int index
-                            readonly property date day: new Date(cal.monday.getFullYear(), cal.monday.getMonth(), cal.monday.getDate() + index)
-                            readonly property bool today: day.toDateString() === clock.date.toDateString()
-                            readonly property bool otherMonth: day.getMonth() !== cal.shownMonth.getMonth()
+                            readonly property date day: new Date(calTile.first.getFullYear(), calTile.first.getMonth(), calTile.first.getDate() + index)
+                            readonly property bool isToday: day.getTime() === calTile.today.getTime()
+                            readonly property bool past: day < calTile.today
+                            readonly property bool otherMonth: day.getMonth() !== calTile.middle.getMonth()
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.minimumWidth: 0
-                            Layout.preferredHeight: 22
-                            radius: 11
-                            color: today ? Theme.accent : "transparent"
+                            Layout.preferredHeight: 26
+                            radius: 8
+                            color: isToday ? Theme.accent : "transparent"
+                            // Ring at 20 % of the accent around today.
+                            border.width: 0
+                            Rectangle {
+                                visible: parent.isToday
+                                anchors { fill: parent; margins: -3 }
+                                radius: 11
+                                color: "transparent"
+                                border { width: 3; color: Qt.alpha(Theme.accent, 0.2) }
+                            }
                             Text {
                                 anchors.centerIn: parent
                                 text: parent.day.getDate()
-                                color: parent.today ? Theme.accentInk
+                                color: parent.isToday ? Theme.accentInk
                                      : parent.otherMonth ? Theme.dim
-                                     : (parent.index % 7 >= 5 ? Theme.muted : Theme.textSoft)
-                                font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: parent.today ? Font.DemiBold : Font.Medium }
+                                     : parent.past ? Theme.muted
+                                     : Theme.textSoft
+                                font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: parent.isToday ? Font.DemiBold : Font.Medium }
+                            }
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+
+                // Footer: where today sits in the year.
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 36
+                    radius: 10
+                    color: Theme.surface2
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                        spacing: 10
+                        Rectangle { Layout.preferredWidth: 3; Layout.preferredHeight: 20; radius: 2; color: Theme.accent }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            Text {
+                                text: "Week " + calTile.isoWeek
+                                color: Theme.text
+                                font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                            }
+                            Text {
+                                text: "Day " + calTile.dayOfYear + " of " + calTile.daysInYear
+                                color: Theme.muted
+                                font { family: Theme.font; pixelSize: Theme.fsCaption }
                             }
                         }
                     }
                 }
             }
         }
-    }
 
-    // Row 2: media + notifications
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 8
-
-        // Media tile
-        Rectangle {
-            id: media
-            readonly property var player: Mpris.players.values[0] ?? null
-            readonly property real length: player?.lengthSupported ? player.length : 0
-            readonly property real position: player?.position ?? 0
-            readonly property real progress: length > 0 ? Math.min(1, position / length) : 0
-
-            function fmt(s) {
-                s = Math.max(0, Math.floor(s))
-                return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
-            }
-
+        // --- Right column: media (or quick actions) over notifications ----------------------
+        ColumnLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 104
-            radius: root.tileRadius
-            color: Theme.surface
-            clip: true
+            Layout.fillHeight: true
+            spacing: root.gap
 
-            // Position is not pushed by MPRIS; poll it while something plays and the popup is up.
-            Timer {
-                interval: 1000
-                repeat: true
-                running: media.visible && (media.player?.isPlaying ?? false)
-                onTriggered: media.player.positionChanged()
-            }
+            Tile {
+                id: media
+                readonly property var player: NotchState.player ?? Mpris.players.values[0] ?? null
+                readonly property real length: player?.lengthSupported ? player.length : 0
+                readonly property real position: player?.position ?? 0
+                readonly property real progress: length > 0 ? Math.min(1, position / length) : 0
 
-            // Album art faintly behind the tile.
-            Image {
-                anchors.fill: parent
-                source: art.source
-                fillMode: Image.PreserveAspectCrop
-                opacity: status === Image.Ready ? 0.14 : 0
-                visible: opacity > 0
-                sourceSize { width: 64; height: 64 }
-                smooth: true
-            }
-
-            RowLayout {
-                anchors { fill: parent; margins: 12 }
-                spacing: 12
-
-                Rectangle {
-                    Layout.preferredWidth: 80
-                    Layout.preferredHeight: 80
-                    radius: 12
-                    color: Theme.surface3
-                    clip: true
-                    Icon {
-                        anchors.centerIn: parent
-                        visible: art.status !== Image.Ready
-                        name: "music_note"
-                        color: Theme.muted
-                        font.pixelSize: 28
+                // Tint from the album art's dominant colour, else the accent.
+                readonly property color base: {
+                    const cs = quant.colors ?? []
+                    let best = null, score = -1
+                    for (const c of cs) {
+                        const s = c.hsvSaturation * c.hsvValue
+                        if (s > score) { score = s; best = c }
                     }
-                    Image {
-                        id: art
-                        anchors.fill: parent
-                        source: media.player?.trackArtUrl ?? ""
-                        fillMode: Image.PreserveAspectCrop
+                    return best && art.status === Image.Ready ? best : Theme.accent
+                }
+                readonly property color light: Qt.tint(base, Qt.rgba(1, 1, 1, 0.6))
+                readonly property color soft: Qt.tint(Theme.muted, Qt.alpha(base, 0.3))
+
+                function fmt(s) {
+                    s = Math.max(0, Math.floor(s))
+                    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+                }
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: 132
+                clip: true
+
+                ColorQuantizer {
+                    id: quant
+                    source: art.status === Image.Ready ? art.source : ""
+                    depth: 2
+                    rescaleSize: 32
+                }
+
+                // Position is not pushed by MPRIS; poll it while something plays and the popup is up.
+                Timer {
+                    interval: 1000
+                    repeat: true
+                    running: media.visible && media.player !== null && (media.player?.isPlaying ?? false)
+                    onTriggered: media.player.positionChanged()
+                }
+
+                // Playing: radial tint from the top-left corner.
+                Shape {
+                    anchors.fill: parent
+                    visible: media.player !== null
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        strokeWidth: -1
+                        fillGradient: RadialGradient {
+                            centerX: 0; centerY: 0; focalX: 0; focalY: 0
+                            centerRadius: media.width * 1.3
+                            GradientStop { position: 0; color: Qt.tint(Theme.surface, Qt.alpha(media.base, 0.38)) }
+                            GradientStop { position: 0.55; color: Qt.tint(Theme.surface, Qt.alpha(media.base, 0.08)) }
+                            GradientStop { position: 1; color: Theme.surface }
+                        }
+                        PathRectangle { width: media.width; height: media.height; radius: media.radius }
+                    }
+                }
+
+                // Faint spectrum along the bottom.
+                Row {
+                    visible: media.player !== null
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12 }
+                    height: 40
+                    spacing: 3
+                    opacity: 0.14
+                    Repeater {
+                        model: Cava.bars
+                        Rectangle {
+                            required property int index
+                            anchors.bottom: parent.bottom
+                            width: (parent.width - (Cava.bars - 1) * 3) / Cava.bars
+                            height: 3 + (Cava.values[index] ?? 0) * 37
+                            topLeftRadius: 2
+                            topRightRadius: 2
+                            color: media.light
+                            Behavior on height { NumberAnimation { duration: 60 } }
+                        }
                     }
                 }
 
                 ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 2
+                    visible: media.player !== null
+                    anchors { fill: parent; margins: 12 }
+                    spacing: 8
 
-                    Text {
+                    RowLayout {
                         Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: media.player ? (media.player.trackTitle || "Unknown track") : "Nothing playing"
-                        color: Theme.text
-                        font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
+                        spacing: 10
+                        Item {
+                            Layout.preferredWidth: 44
+                            Layout.preferredHeight: 44
+                            Rectangle {
+                                id: artBox
+                                anchors.fill: parent
+                                radius: 10
+                                color: Theme.surface3
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    shadowEnabled: true
+                                    shadowColor: Qt.alpha(media.base, 0.45)
+                                    shadowBlur: 0.7
+                                    shadowVerticalOffset: 4
+                                }
+                                Icon {
+                                    anchors.centerIn: parent
+                                    visible: art.status !== Image.Ready
+                                    name: "music_note"
+                                    color: Theme.muted
+                                    font.pixelSize: Theme.fsHeading
+                                }
+                                Image {
+                                    id: art
+                                    anchors.fill: parent
+                                    source: media.player?.trackArtUrl ?? ""
+                                    sourceSize { width: 88; height: 88 }
+                                    fillMode: Image.PreserveAspectCrop
+                                    visible: false
+                                }
+                                MultiEffect {
+                                    anchors.fill: parent
+                                    visible: art.status === Image.Ready
+                                    source: art
+                                    maskEnabled: true
+                                    maskSource: artMask
+                                }
+                                Rectangle {
+                                    id: artMask
+                                    anchors.fill: parent
+                                    radius: 10
+                                    visible: false
+                                    layer.enabled: true
+                                }
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: media.player?.trackTitle || "Unknown track"
+                                textFormat: Text.PlainText
+                                color: Theme.text
+                                font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: media.player?.trackArtist || media.player?.identity || ""
+                                textFormat: Text.PlainText
+                                color: media.soft
+                                font { family: Theme.font; pixelSize: Theme.fsBody }
+                            }
+                        }
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: media.player ? (media.player.trackArtist || media.player.identity) : "Start something to see it here"
-                        color: Theme.muted
-                        font { family: Theme.font; pixelSize: Theme.fsBody }
-                    }
-
-                    Item { Layout.fillHeight: true }
 
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        opacity: media.player ? 1 : 0.35
-
+                        opacity: media.length > 0 ? 1 : 0.4
+                        Text {
+                            text: media.fmt(media.position)
+                            color: media.soft
+                            font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.Medium }
+                        }
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 4
                             radius: 2
-                            color: Theme.track
+                            color: Qt.rgba(1, 1, 1, 0.16)
                             Rectangle {
                                 width: parent.width * media.progress
                                 height: parent.height
                                 radius: 2
-                                color: Theme.text
+                                color: media.light
                             }
                         }
                         Text {
-                            visible: media.length > 0
-                            text: media.fmt(media.position) + " / " + media.fmt(media.length)
-                            color: Theme.muted
+                            text: media.length > 0 ? media.fmt(media.length) : "–:––"
+                            color: media.soft
                             font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.Medium }
                         }
+                    }
 
+                    Row {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 12
                         Repeater {
                             model: [
                                 { icon: "skip_previous", act: "prev" },
-                                { icon: "play", act: "toggle" },
+                                { icon: "play_arrow", act: "toggle" },
                                 { icon: "skip_next", act: "next" }
                             ]
                             Rectangle {
@@ -368,16 +518,19 @@ ColumnLayout {
                                     : modelData.act === "prev" ? media.player.canGoPrevious
                                     : modelData.act === "next" ? media.player.canGoNext
                                     : media.player.canTogglePlaying
-                                Layout.preferredWidth: 30
-                                Layout.preferredHeight: 30
-                                radius: 15
-                                color: main ? Theme.text : (btnHover.hovered && can ? Theme.surface3 : "transparent")
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: main ? 34 : 30
+                                height: width
+                                radius: width / 2
+                                color: main ? (btnHover.hovered ? Theme.textSoft : Theme.text)
+                                     : (btnHover.hovered && can ? Qt.rgba(1, 1, 1, 0.1) : "transparent")
+                                opacity: can ? 1 : 0.4
                                 Icon {
                                     anchors.centerIn: parent
                                     name: parent.main ? (media.player?.isPlaying ? "pause" : "play_arrow") : parent.modelData.icon
                                     filled: true
                                     color: parent.main ? Theme.bg : Theme.text
-                                    font.pixelSize: parent.main ? Theme.fsTitle : Theme.fsLead + 2
+                                    font.pixelSize: parent.main ? Theme.fsTitle + 2 : Theme.fsTitle
                                 }
                                 HoverHandler { id: btnHover; cursorShape: parent.can ? Qt.PointingHandCursor : Qt.ArrowCursor }
                                 TapHandler {
@@ -393,59 +546,195 @@ ColumnLayout {
                         }
                     }
                 }
-            }
-        }
 
-        // Notifications tile: count + latest one.
-        Rectangle {
-            id: latest
-            readonly property var all: Notifs.all.values
-            readonly property var n: all.length > 0 ? all[all.length - 1] : null
-
-            Layout.preferredWidth: root.side
-            Layout.preferredHeight: 104
-            radius: root.tileRadius
-            color: Theme.surface
-
-            ColumnLayout {
-                anchors { fill: parent; margins: 12; leftMargin: 14 }
-                spacing: 2
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Icon {
-                        name: Notifs.dnd ? "notifications_off" : "notifications"
-                        filled: latest.n !== null
-                        color: latest.n ? Theme.accent : Theme.muted
-                        font.pixelSize: Theme.fsTitle
-                    }
+                // Nothing playing: quick actions instead.
+                ColumnLayout {
+                    visible: media.player === null
+                    anchors { fill: parent; margins: 12 }
+                    spacing: 8
                     Text {
-                        Layout.fillWidth: true
-                        text: latest.all.length === 0 ? "Notifications" : latest.all.length + (latest.all.length === 1 ? " notification" : " notifications")
-                        elide: Text.ElideRight
+                        Layout.preferredHeight: 16
+                        text: "Nothing playing"
                         color: Theme.muted
-                        font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
+                        font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Repeater {
+                            model: [
+                                { label: "Screenshot", icon: "screenshot_region", act: "shot" },
+                                { label: Capture.recording ? "Stop" : "Record", icon: Capture.recording ? "stop_circle" : "radio_button_checked", act: "rec" },
+                                { label: "DND", icon: Notifs.dnd ? "notifications_off" : "do_not_disturb_on", act: "dnd" }
+                            ]
+                            Rectangle {
+                                required property var modelData
+                                readonly property bool lit: modelData.act === "dnd" && Notifs.dnd
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.preferredHeight: 72
+                                radius: 12
+                                color: lit ? Qt.alpha(Theme.accent, 0.18) : (qaHover.hovered ? Theme.surface3 : Theme.surface2)
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 7
+                                    Icon {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        name: parent.parent.modelData.icon
+                                        filled: parent.parent.lit
+                                        color: parent.parent.lit ? Theme.accent : Theme.text
+                                        font.pixelSize: Theme.fsIcon
+                                    }
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: parent.parent.modelData.label
+                                        color: Theme.text
+                                        font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
+                                    }
+                                }
+                                HoverHandler { id: qaHover; cursorShape: Qt.PointingHandCursor }
+                                TapHandler {
+                                    onTapped: {
+                                        const a = parent.modelData.act
+                                        if (a === "dnd") { Notifs.dnd = !Notifs.dnd; return }
+                                        Popups.close()
+                                        if (a === "shot") Capture.screenshot("region")
+                                        else Capture.toggleRecording("screen")
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
+            }
 
-                Item { Layout.fillHeight: true }
+            // Notifications: count, the two newest, and a way into the drawer.
+            Tile {
+                id: notifTile
+                readonly property var all: Notifs.all.values
+                readonly property var latest: Array.from(all).slice(-2).reverse()
 
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: latest.n ? latest.n.summary : "All caught up"
-                    color: latest.n ? Theme.text : Theme.textSoft
-                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
-                }
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: latest.n ? latest.n.appName + " · " + Notifs.ago(latest.n, clock.date.getTime())
-                                   : (Notifs.dnd ? "Do Not Disturb is on" : "Nothing new")
-                    textFormat: Text.PlainText
-                    color: Theme.muted
-                    font { family: Theme.font; pixelSize: Theme.fsBody }
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                ColumnLayout {
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 12; bottomMargin: 8 }
+                    spacing: 0
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 24
+                        spacing: 6
+                        Text {
+                            text: "Notifications"
+                            color: Theme.muted
+                            font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
+                        }
+                        Rectangle {
+                            visible: notifTile.all.length > 0
+                            Layout.preferredHeight: 17
+                            Layout.preferredWidth: Math.max(17, countLabel.implicitWidth + 12)
+                            radius: 8
+                            color: Theme.surface3
+                            Text {
+                                id: countLabel
+                                anchors.centerIn: parent
+                                text: notifTile.all.length
+                                color: Theme.text
+                                font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
+                            }
+                        }
+                        Item { Layout.fillWidth: true }
+                        Rectangle {
+                            Layout.preferredHeight: 24
+                            Layout.preferredWidth: drawerLabel.implicitWidth + 16
+                            radius: 8
+                            color: drawerHover.hovered ? Theme.surface2 : "transparent"
+                            Text {
+                                id: drawerLabel
+                                anchors.centerIn: parent
+                                text: "Open drawer"
+                                color: Theme.accent
+                                font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
+                            }
+                            HoverHandler { id: drawerHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: Popups.pinned = "notifs" }
+                        }
+                    }
+
+                    Text {
+                        visible: notifTile.all.length === 0
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        verticalAlignment: Text.AlignVCenter
+                        text: Notifs.dnd ? "All caught up · Do Not Disturb is on" : "All caught up"
+                        elide: Text.ElideRight
+                        color: Theme.textSoft
+                        font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
+                    }
+
+                    Repeater {
+                        model: notifTile.latest
+                        Item {
+                            id: row
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            HoverHandler { id: rowHover }
+                            RowLayout {
+                                anchors.fill: parent
+                                spacing: 8
+                                Rectangle {
+                                    Layout.preferredWidth: 22
+                                    Layout.preferredHeight: 22
+                                    radius: 7
+                                    color: Theme.surface3
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: {
+                                            const a = (row.modelData.appName || "?").replace(/[^A-Za-z0-9]/g, "") || row.modelData.appName || "?"
+                                            return a.charAt(0).toUpperCase() + a.charAt(1).toLowerCase()
+                                        }
+                                        color: Theme.accent
+                                        font { family: Theme.fontNum; pixelSize: 10; weight: Font.DemiBold }
+                                    }
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    text: row.modelData.summary || row.modelData.appName
+                                    textFormat: Text.PlainText
+                                    color: Theme.text
+                                    font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                                }
+                                Item {
+                                    Layout.preferredWidth: Math.max(22, ago.implicitWidth)
+                                    Layout.preferredHeight: 22
+                                    Text {
+                                        id: ago
+                                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                        visible: !rowHover.hovered
+                                        text: Notifs.ago(row.modelData, clock.date.getTime())
+                                        color: Theme.muted
+                                        font { family: Theme.font; pixelSize: Theme.fsCaption }
+                                    }
+                                    // Dismiss, on hover.
+                                    Rectangle {
+                                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                        visible: rowHover.hovered
+                                        width: 22; height: 22; radius: 11
+                                        color: xHover.hovered ? Theme.dim : Theme.surface3
+                                        Icon { anchors.centerIn: parent; name: "close"; font.pixelSize: Theme.fsBody }
+                                        HoverHandler { id: xHover; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler { onTapped: row.modelData.dismiss() }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillHeight: true; visible: notifTile.all.length > 0 }
                 }
             }
         }

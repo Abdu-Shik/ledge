@@ -60,3 +60,6 @@ RecordingCard 1.0 RecordingCard.qml
 RecordingOutline 1.0 RecordingOutline.qml
 PolkitPrompt 1.0 PolkitPrompt.qml
 singleton Idle 1.0 Idle.qml
+singleton NotchState 1.0 NotchState.qml
+singleton Weather 1.0 Weather.qml
+Tile 1.0 Tile.qml

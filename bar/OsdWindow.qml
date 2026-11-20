@@ -3,7 +3,7 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 
-// Volume / brightness pill, bottom center. Never takes input.
+// Volume / brightness pill, bottom center, for fullscreen windows only. Never takes input.
 PanelWindow {
     id: win
 
@@ -22,7 +22,8 @@ PanelWindow {
         anchors.fill: parent
         radius: height / 2
         color: Theme.bg
-        opacity: Osd.visible ? 1 : 0
+        // The notch shows these itself; this pill only covers fullscreen windows, which hide the notch.
+        opacity: Osd.visible && Fullscreen.active ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 160 } }
 
         RowLayout {

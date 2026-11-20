@@ -7,8 +7,20 @@ import QtQuick
 Singleton {
     id: root
 
-    readonly property int bars: 6   // cava needs an even count (stereo)
+    readonly property int bars: 24  // cava needs an even count (stereo)
     property var values: Array(bars).fill(0)
+
+    // `values` folded into `n` bars (each the mean of its share), for small spectrum widgets.
+    function grouped(n) {
+        const out = []
+        const per = bars / n
+        for (let i = 0; i < n; i++) {
+            let sum = 0
+            for (let j = Math.floor(i * per); j < Math.floor((i + 1) * per); j++) sum += values[j] ?? 0
+            out.push(sum / Math.max(1, Math.floor((i + 1) * per) - Math.floor(i * per)))
+        }
+        return out
+    }
     property bool available: true
     // True while there is sound; stays true for a short grace period after it stops so the
     // bars do not flicker between tracks.
