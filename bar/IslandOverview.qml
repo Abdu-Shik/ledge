@@ -316,7 +316,7 @@ ColumnLayout {
 
             Tile {
                 id: media
-                readonly property var player: NotchState.player ?? Mpris.players.values[0] ?? null
+                readonly property var player: NotchState.media
                 readonly property real length: player?.lengthSupported ? player.length : 0
                 readonly property real position: player?.position ?? 0
                 readonly property real progress: length > 0 ? Math.min(1, position / length) : 0

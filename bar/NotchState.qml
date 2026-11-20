@@ -76,6 +76,10 @@ Singleton {
 
     // --- Persistent --------------------------------------------------------------------------
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? null
+    // Player for media widgets: the one playing, else a paused one that still has a track.
+    // Browsers keep a stopped, empty player registered after the tab with media closes.
+    readonly property var media: player ?? Mpris.players.values.find(p =>
+        p.playbackState === MprisPlaybackState.Paused && (p.trackTitle ?? "") !== "") ?? null
     readonly property bool audioLive: player !== null
     readonly property bool chargingLive: (UPower.displayDevice?.isPresent ?? false)
         && UPower.displayDevice.state === UPowerDeviceState.Charging
