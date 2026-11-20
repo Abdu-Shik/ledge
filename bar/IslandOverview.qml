@@ -16,9 +16,10 @@ ColumnLayout {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    // Calendar page, in steps of four weeks; arrows move it, closing the popup resets it.
-    property int pageOffset: 0
-    onVisibleChanged: if (!visible) pageOffset = 0
+    // Month shown in the calendar, relative to this one; arrows and the wheel move it, closing
+    // the popup resets it.
+    property int monthOffset: 0
+    onVisibleChanged: if (!visible) monthOffset = 0
 
     readonly property int gap: 8
     readonly property int tilesHeight: 248
@@ -147,21 +148,75 @@ ColumnLayout {
             }
         }
 
-        // --- Calendar: four weeks, starting the week before this one -------------------------
+        // --- Calendar ---------------------------------------------------------------------------
+        // This month: four weeks starting the week before this one, plus the year footer.
+        // Other months: the whole month in six weeks (footer hidden to make room).
         Tile {
             id: calTile
             Layout.preferredWidth: 250
             Layout.fillHeight: true
 
             readonly property date today: new Date(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate())
-            // First cell: Monday of last week, moved by whole pages.
+            // Month on screen; lags monthOffset while the page-turn animation runs.
+            property int shown: root.monthOffset
+            readonly property bool home: shown === 0
+            readonly property date month: new Date(today.getFullYear(), today.getMonth() + shown, 1)
+            readonly property int weeks: home ? 4 : 6
+            // First cell: Monday of last week, or the Monday on or before the 1st.
             readonly property date first: {
-                const d = new Date(today)
-                d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 + root.pageOffset * 28)
+                const d = new Date(home ? today : month)
+                d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - (home ? 7 : 0))
                 return d
             }
-            // The page is named after the month most of it falls in (its middle day).
-            readonly property date middle: new Date(first.getFullYear(), first.getMonth(), first.getDate() + 14)
+
+            // Page turn, after Caelestia's dashboard calendar: fade and slide the old month out
+            // toward the direction of travel, then slide the new one in from the other side with
+            // a slight overshoot (Material 3 expressive spatial / effects curves).
+            readonly property int travel: 20
+            readonly property int dir: root.monthOffset > shown ? -1 : 1
+            property real animX: 0
+            property real animOpacity: 1
+            NumberAnimation {
+                id: slideOut
+                target: calTile; property: "animX"
+                to: calTile.travel * calTile.dir
+                duration: 350
+                easing { type: Easing.BezierSpline; bezierCurve: [0.42, 1.67, 0.21, 0.90, 1, 1] }
+            }
+            Behavior on shown {
+                SequentialAnimation {
+                    ParallelAnimation {
+                        ScriptAction { script: slideOut.start() }
+                        NumberAnimation {
+                            target: calTile; property: "animOpacity"; to: 0; duration: 150
+                            easing { type: Easing.BezierSpline; bezierCurve: [0.31, 0.94, 0.34, 1.00, 1, 1] }
+                        }
+                    }
+                    ScriptAction { script: { slideOut.complete(); calTile.animX = calTile.travel * -calTile.dir } }
+                    PropertyAction {}
+                    ParallelAnimation {
+                        NumberAnimation {
+                            target: calTile; property: "animX"; to: 0; duration: 500
+                            easing { type: Easing.BezierSpline; bezierCurve: [0.38, 1.21, 0.22, 1.00, 1, 1] }
+                        }
+                        NumberAnimation {
+                            target: calTile; property: "animOpacity"; to: 1; duration: 200
+                            easing { type: Easing.BezierSpline; bezierCurve: [0.34, 0.80, 0.34, 1.00, 1, 1] }
+                        }
+                    }
+                }
+            }
+
+            // Wheel up: previous month, down: next. Touchpads add up to one notch per step.
+            WheelHandler {
+                property real acc: 0
+                onWheel: e => {
+                    acc += e.angleDelta.y
+                    if (Math.abs(acc) < 120) return
+                    root.monthOffset += acc > 0 ? -1 : 1
+                    acc = 0
+                }
+            }
 
             // ISO 8601 week number and day of the year, for the footer.
             readonly property int isoWeek: {
@@ -183,13 +238,15 @@ ColumnLayout {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: Qt.formatDate(calTile.middle, "MMMM yyyy")
+                        opacity: calTile.animOpacity
+                        transform: Translate { x: calTile.animX }
+                        text: Qt.formatDate(calTile.month, "MMMM yyyy")
                         color: Theme.text
                         font { family: Theme.fontNum; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
                     }
                     // Back to today, only when another page is shown.
                     Rectangle {
-                        visible: root.pageOffset !== 0
+                        visible: root.monthOffset !== 0
                         Layout.preferredHeight: 24
                         Layout.preferredWidth: todayLabel.implicitWidth + 16
                         radius: 12
@@ -202,7 +259,7 @@ ColumnLayout {
                             font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
                         }
                         HoverHandler { id: todayHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: root.pageOffset = 0 }
+                        TapHandler { onTapped: root.monthOffset = 0 }
                     }
                     Repeater {
                         model: [{ icon: "chevron_left", step: -1 }, { icon: "chevron_right", step: 1 }]
@@ -214,7 +271,7 @@ ColumnLayout {
                             color: navHover.hovered ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
                             Icon { anchors.centerIn: parent; name: parent.modelData.icon; font.pixelSize: Theme.fsLead }
                             HoverHandler { id: navHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: root.pageOffset += parent.modelData.step }
+                            TapHandler { onTapped: root.monthOffset += parent.modelData.step }
                         }
                     }
                 }
@@ -223,6 +280,8 @@ ColumnLayout {
 
                 GridLayout {
                     Layout.fillWidth: true
+                    opacity: calTile.animOpacity
+                    transform: Translate { x: calTile.animX }
                     columns: 7
                     columnSpacing: 2
                     rowSpacing: 2
@@ -242,17 +301,18 @@ ColumnLayout {
                         }
                     }
                     Repeater {
-                        model: 28
+                        model: 42
                         Rectangle {
                             required property int index
+                            visible: index < calTile.weeks * 7
                             readonly property date day: new Date(calTile.first.getFullYear(), calTile.first.getMonth(), calTile.first.getDate() + index)
                             readonly property bool isToday: day.getTime() === calTile.today.getTime()
                             readonly property bool past: day < calTile.today
-                            readonly property bool otherMonth: day.getMonth() !== calTile.middle.getMonth()
+                            readonly property bool otherMonth: day.getMonth() !== calTile.month.getMonth()
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.minimumWidth: 0
-                            Layout.preferredHeight: 26
+                            Layout.preferredHeight: calTile.home ? 26 : 22
                             radius: 8
                             color: isToday ? Theme.accent : "transparent"
                             // Ring at 20 % of the accent around today.
@@ -281,6 +341,9 @@ ColumnLayout {
 
                 // Footer: where today sits in the year.
                 Rectangle {
+                    visible: calTile.home
+                    opacity: calTile.animOpacity
+                    transform: Translate { x: calTile.animX }
                     Layout.fillWidth: true
                     Layout.preferredHeight: 36
                     radius: 10
