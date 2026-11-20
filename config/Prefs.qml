@@ -1,0 +1,97 @@
+pragma Singleton
+import Quickshell
+import Quickshell.Io
+import QtQuick
+
+// User preferences set in the Settings window, saved to ~/.config/ledge/settings.json.
+// Read them as Prefs.<section>.<key> (Prefs.island.openOnHover); assigning one saves the file.
+// Editing the file by hand applies on save. Defaults match the shell's built-in behaviour, so a
+// missing or partial file changes nothing. LEDGE_PREFS=<path> uses another file (dev).
+Singleton {
+    id: root
+
+    readonly property string dir: Quickshell.env("HOME") + "/.config/ledge"
+    readonly property string path: Quickshell.env("LEDGE_PREFS") || dir + "/settings.json"
+
+    // False until the file has been read (it loads asynchronously; values are defaults until then).
+    property bool loaded: false
+
+    readonly property alias appearance: adapter.appearance
+    readonly property alias island: adapter.island
+    readonly property alias notifications: adapter.notifications
+    readonly property alias capture: adapter.capture
+    readonly property alias power: adapter.power
+
+    FileView {
+        id: file
+        path: root.path
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.loaded = true
+        // A setting changed in the shell: write it out.
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: err => {
+            root.loaded = true
+            if (err !== FileViewError.FileNotFound) return
+            Quickshell.execDetached(["mkdir", "-p", root.dir])
+            writeAdapter()
+        }
+
+        JsonAdapter {
+            id: adapter
+
+            property JsonObject appearance: JsonObject {
+                // "wallpaper": accent from the wallpaper (matugen); "fixed": `accent` below.
+                property string accentSource: "wallpaper"
+                property string accent: "#a7d9a1"
+                // "raised": tiles get the top highlight and gradient; "flat": plain fill.
+                property string tileDepth: "raised"
+                // "system": follow the desktop setting; "always": no animations.
+                property string reduceMotion: "system"
+            }
+
+            property JsonObject island: JsonObject {
+                property bool openOnHover: true
+                property int openDelay: 250 // ms
+                property bool performanceTab: true
+                property bool wallpapersTab: true
+                property bool weather: true
+                property bool events: true
+                // Closed notch
+                property bool date: true
+                property bool timer: true
+                property bool audioBars: true
+                property bool charging: true
+                property int holdTime: 1500 // ms an indicator stays after it stops; 0 = off
+            }
+
+            property JsonObject notifications: JsonObject {
+                property bool silenceWhileSharing: true
+                property int toastTimeout: 6000 // ms, normal toasts only
+                property int maxToasts: 4
+                property bool pauseOnHover: true
+            }
+
+            property JsonObject capture: JsonObject {
+                property bool closeIsland: true
+                property bool includeCursor: false
+                property string screenshotDir: "~/Pictures/Screenshots"
+                // "none" | "system" | "mic"
+                property string recordingSound: "system"
+                property string recordingDir: "~/Videos/Recordings"
+            }
+
+            property JsonObject power: JsonObject {
+                property bool confirmLogout: true
+                property bool confirmRestart: true
+                property bool confirmShutdown: true
+                property int countdown: 10 // s
+                property bool lockBeforeSuspend: true
+                // Minutes of idle before locking; -1 = built-in chain (shorter on battery), 0 = never.
+                property int idleLock: -1
+            }
+        }
+    }
+}

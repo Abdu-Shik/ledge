@@ -24,7 +24,8 @@ Scope {
     Shortcut { name: "status"; description: "Toggle quick settings"; onPressed: Popups.toggle("status") }
     Shortcut { name: "island"; description: "Toggle the clock island"; onPressed: Popups.toggle("island") }
     Shortcut { name: "workspaces"; description: "Toggle the workspaces popup"; onPressed: Popups.toggle("workspaces") }
-    Shortcut { name: "displays"; description: "Toggle display settings"; onPressed: Popups.toggle("settings") }
+    Shortcut { name: "settings"; description: "Toggle the settings window"; onPressed: Popups.toggleSettings("") }
+    Shortcut { name: "displays"; description: "Toggle display settings"; onPressed: Popups.toggleSettings("displays") }
     Shortcut { name: "closeAll"; description: "Close any open popup"; onPressed: Popups.close() }
 
     // Window switcher

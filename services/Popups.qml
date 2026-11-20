@@ -24,6 +24,16 @@ Singleton {
     // Launcher search text set from outside (qs ipc call popups query <text>).
     property string query: ""
 
+    // Section shown in the Settings window: appearance / displays / island / notifications /
+    // capture / power / shortcuts. Kept here so every screen's window opens on the same one.
+    property string settingsPage: "appearance"
+    // Open Settings on `page` ("" = the last one); closes it if it already shows that page.
+    function toggleSettings(page) {
+        if (pinned === "settings" && (!page || page === settingsPage)) { close(); return }
+        if (page) settingsPage = page
+        pinned = "settings"
+    }
+
     function toggle(name) { pinned = (pinned === name) ? "" : name }
     function close() { pinned = ""; detail = ""; if (islandTab === "wallpapers") islandTab = "overview" }
 }

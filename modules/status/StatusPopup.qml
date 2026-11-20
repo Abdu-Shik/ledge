@@ -193,7 +193,7 @@ ColumnLayout {
             icon: "desktop_windows"
             title: "Displays"
             subtitle: root.displaysSubtitle
-            onToggled: Popups.toggle("settings")
+            onToggled: Popups.toggleSettings("displays")
         }
     }
 
