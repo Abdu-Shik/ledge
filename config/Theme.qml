@@ -17,10 +17,10 @@ Singleton {
     readonly property color text: Colors.get("on_surface", "#f2f3f5")
     readonly property color textSoft: Colors.get("on_surface_variant", "#d5d9de")
     readonly property color muted: Colors.get("outline", "#a3a8b2")
-    // Settings › Appearance: accent from the wallpaper, or a fixed one (ink = the accent, very dark).
-    readonly property bool fixedAccent: Prefs.appearance.accentSource === "fixed"
-    readonly property color accent: fixedAccent ? Prefs.appearance.accent : Colors.get("primary", "#a7d9a1")
-    readonly property color accentInk: fixedAccent ? Qt.darker(accent, 9) : Colors.get("on_primary", "#0b120c")
+    // Accent from the wallpaper, or the fixed one from Settings › Appearance (Colors applies it).
+    readonly property bool fixedAccent: Colors.fixedAccent
+    readonly property color accent: Colors.get("primary", "#a7d9a1")
+    readonly property color accentInk: Colors.get("on_primary", "#0b120c")
     readonly property color accentInkMuted: Colors.ready || fixedAccent
         ? Qt.tint(accentInk, Qt.rgba(accent.r, accent.g, accent.b, 0.22)) : "#2a3a2b"
     readonly property color attention: "#f2a65a"

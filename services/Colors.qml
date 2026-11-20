@@ -2,12 +2,14 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.config
 
 // Material You palette generated from the current wallpaper by matugen
 // (https://github.com/InioX/matugen). The last palette is cached in
 // ~/.config/ledge/colors.json so the shell starts with it before matugen runs.
 // Without matugen, or on any failure, `ready` stays false and Theme uses its
-// built-in palette.
+// built-in palette. A fixed accent (Settings › Appearance) overrides the accent roles;
+// the result also goes to Hyprland's colour file and to the login greeter.
 Singleton {
     id: root
 
@@ -18,14 +20,48 @@ Singleton {
     // LEDGE_STATIC_COLORS=1 keeps the built-in palette.
     readonly property bool enabled: !Quickshell.env("LEDGE_STATIC_COLORS")
 
-    // Material role name (snake_case) -> "#rrggbb", dark scheme.
+    // Material role name (snake_case) -> "#rrggbb", dark scheme, as matugen made it.
     property var scheme: ({})
     property string source: ""
     readonly property bool ready: enabled && Object.keys(scheme).length > 0
 
+    // Settings › Appearance › Accent source "Fixed": the accent roles come from the chosen colour
+    // instead of the wallpaper. `effective` is what the shell, Hyprland and the greeter all use.
+    readonly property bool fixedAccent: Prefs.appearance.accentSource === "fixed"
+    readonly property var overrides: {
+        if (!fixedAccent) return {}
+        const a = Qt.color(Prefs.appearance.accent)
+        const hex = c => "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("")
+        return {
+            primary: hex(a),
+            surface_tint: hex(a),
+            on_primary: hex(Qt.darker(a, 9)),
+            inverse_primary: hex(Qt.darker(a, 2.6))
+        }
+    }
+    readonly property var effective: Object.assign({}, ready ? scheme : {}, overrides)
+
     function get(role: string, fallback: color): color {
-        const v = ready ? scheme[role] : undefined
+        const v = effective[role]
         return v ? v : fallback
+    }
+
+    // Push `effective` to Hyprland and the greeter once it settles (and only after Prefs is read,
+    // so startup does not flash the wallpaper accent into them first).
+    onEffectiveChanged: if (Prefs.loaded) publish.restart()
+    Connections {
+        target: Prefs
+        function onLoadedChanged() { if (Prefs.loaded) publish.restart() }
+    }
+    Timer {
+        id: publish
+        interval: 300
+        onTriggered: {
+            if (!root.enabled || Object.keys(root.effective).length === 0) return
+            root.applyHypr(root.effective)
+            Quickshell.execDetached(["mkdir", "-p", Wallpapers.stateDir])
+            greeterFile.setText(JSON.stringify({ source: root.source, scheme: root.effective }) + "\n")
+        }
     }
 
     // matugen 2.x: colors.dark.<role> = "#hex"
@@ -115,7 +151,6 @@ Singleton {
                 if (s) {
                     root.scheme = s
                     root.source = gen.target
-                    root.applyHypr(s)
                     Quickshell.execDetached(["mkdir", "-p", Wallpapers.stateDir])
                     cache.setText(JSON.stringify({ source: gen.target, scheme: s }) + "\n")
                 } else if (root.attempt < root.attempts.length - 1) {
@@ -132,6 +167,14 @@ Singleton {
         path: root.cachePath
         blockLoading: true
         watchChanges: false
+    }
+
+    // `effective` as the greeter reads it ({ source, scheme }); copied to its state dir on save.
+    FileView {
+        id: greeterFile
+        printErrors: false
+        path: Wallpapers.stateDir + "/greeter-colors.json"
+        watchChanges: false
         onSaved: root.syncGreeter()
     }
 
@@ -142,7 +185,7 @@ Singleton {
             'd=/var/lib/ledge-greeter; [ -w "$d" ] || exit 0; ' +
             'cmp -s "$1" "$d/colors.json" || cp -f "$1" "$d/colors.json"; ' +
             '[ -f "$2" ] && { cmp -s "$2" "$d/wallpaper" || { cp -f "$2" "$d/wallpaper.tmp" && mv -f "$d/wallpaper.tmp" "$d/wallpaper"; }; }',
-            "_", root.cachePath, Wallpapers.current])
+            "_", greeterFile.path, Wallpapers.current])
     }
 
     FileView {
@@ -166,8 +209,6 @@ Singleton {
             scheme = c.scheme ?? {}
             source = c.source ?? ""
         } catch (e) {}
-        if (ready) applyHypr(scheme)
         if (source !== Wallpapers.current) generate()
-        else syncGreeter()
     }
 }
