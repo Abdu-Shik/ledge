@@ -17,10 +17,15 @@ SettingsPage {
         path: "/etc/security/faillock.conf"
         printErrors: false
         blockLoading: true
-        watchChanges: false
+        // Edited with sudo while the shell runs; show the new values without a restart.
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: page.conf = text()
     }
+    // Copied on each load: text() is a call, so bindings on it would not update.
+    property string conf: ""
     function faillockValue(key, fallback) {
-        const m = (faillock.text() ?? "").match(new RegExp("^\\s*" + key + "\\s*=\\s*(\\d+)", "m"))
+        const m = conf.match(new RegExp("^\\s*" + key + "\\s*=\\s*(\\d+)", "m"))
         return m ? Number(m[1]) : fallback
     }
     readonly property int deny: faillockValue("deny", 3)
