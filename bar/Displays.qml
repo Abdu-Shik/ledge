@@ -18,6 +18,10 @@ Singleton {
     // Screen whose image the others copy in mirror mode. Defaults to the built-in panel; the last
     // choice is kept for as long as the shell runs.
     property string mirrorSource: ""
+    // Extend arrangement, name -> { x, y }. Kept apart from the draft so switching to another mode
+    // and back returns the screens to where they were. Updated from the live state while extended
+    // and by dragging.
+    property var arrangement: ({})
 
     // "Keep these settings?" state
     property bool confirming: false
@@ -92,6 +96,11 @@ Singleton {
                 if (!root.adopt) return
                 root.draft = cfgs.map(c => Object.assign({}, c))
                 root.mode = root.modeOf(cfgs)
+                if (root.mode === "extend" || Object.keys(root.arrangement).length === 0) {
+                    const a = {}
+                    for (const c of cfgs) a[c.name] = { x: c.x, y: c.y }
+                    root.arrangement = a
+                }
                 const mirrored = cfgs.find(c => c.mirror !== "")
                 if (mirrored) root.mirrorSource = mirrored.mirror
                 else if (!cfgs.find(c => c.name === root.mirrorSource))
@@ -108,6 +117,12 @@ Singleton {
 
     function edit(name, changes) {
         draft = draft.map(c => c.name === name ? Object.assign({}, c, changes) : c)
+        if (mode === "extend" && (changes.x !== undefined || changes.y !== undefined)) {
+            const c = find(name)
+            const a = Object.assign({}, arrangement)
+            a[name] = { x: c.x, y: c.y }
+            arrangement = a
+        }
     }
 
     // Logical size (what the monitor occupies in the layout).
@@ -118,7 +133,8 @@ Singleton {
 
     function setMode(m) {
         mode = m
-        const next = draft.map(c => Object.assign({}, c, { disabled: false, mirror: "" }))
+        // Every mode starts from the extend arrangement, so no mode leaves its positions behind.
+        const next = draft.map(c => Object.assign({}, c, { disabled: false, mirror: "" }, arrangement[c.name] ?? {}))
         const external = next.find(c => !c.builtin) ?? next[0]
         if (m === "external") next.forEach(c => { if (c.builtin && next.length > 1) c.disabled = true })
         else if (m === "builtin") next.forEach(c => { if (!c.builtin && next.some(x => x.builtin)) c.disabled = true })
@@ -127,13 +143,19 @@ Singleton {
             mirrorSource = src.name
             next.forEach(c => { if (c !== src) { c.mirror = src.name; c.x = src.x; c.y = src.y } })
         }
-        if (m === "extend" || m === "external" || m === "builtin") {
-            // Lay enabled screens out left to right, built-in first, unless they already do not overlap.
-            const on = next.filter(c => !c.disabled).sort((a, b) => a.x - b.x)
-            let x = 0
+        if (m === "extend") {
+            // Only when the remembered arrangement overlaps (e.g. it came from a mirrored state):
+            // lay the screens out left to right, built-in first.
+            const on = next.filter(c => !c.disabled)
             const overlapping = on.some((a, i) => on.some((b, j) => i < j && a.x < b.x + logical(b).w && b.x < a.x + logical(a).w
                                                                       && a.y < b.y + logical(b).h && b.y < a.y + logical(a).h))
-            if (overlapping || m !== "extend") for (const c of on) { c.x = x; c.y = 0; x += Math.round(logical(c).w) }
+            if (overlapping) {
+                let x = 0
+                for (const c of on.sort((a, b) => (b.builtin ? 1 : 0) - (a.builtin ? 1 : 0))) { c.x = x; c.y = 0; x += Math.round(logical(c).w) }
+                const a = {}
+                for (const c of next) a[c.name] = { x: c.x, y: c.y }
+                arrangement = a
+            }
         }
         draft = next
     }

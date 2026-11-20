@@ -338,7 +338,7 @@ PanelWindow {
                                 id: drag
                                 anchors.fill: parent
                                 cursorShape: drag.target ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.ArrowCursor
-                                drag.target: Displays.mode === "extend" || Displays.mode !== "mirror" ? mon : null
+                                drag.target: Displays.mode === "extend" ? mon : null
                                 drag.threshold: 4
                                 onPressed: Displays.selected = mon.c.name
                                 onReleased: {
