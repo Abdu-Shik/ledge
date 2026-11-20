@@ -206,7 +206,7 @@ Scope {
     Timer {
         interval: 30 * 60 * 1000
         repeat: true
-        running: root.locked
+        running: root.locked && Prefs.lock.weather
         triggeredOnStart: true
         onTriggered: weatherFetch.running = true
     }
@@ -313,7 +313,8 @@ Scope {
                     autoPaddingEnabled: false
                     blurEnabled: true
                     blur: 1
-                    blurMax: 64
+                    // Settings › Lock and login › Wallpaper blur
+                    blurMax: ({ light: 32, medium: 64, strong: 96 })[Prefs.lock.blur] ?? 64
                     saturation: 0.15
                     opacity: surface.bgT
                 }
@@ -371,7 +372,7 @@ Scope {
                             LockCard {
                                 id: weatherCard
                                 readonly property bool ready: root.weather !== null
-                                visible: ready || weatherFetch.running
+                                visible: Prefs.lock.weather && (ready || weatherFetch.running)
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } text: "Weather"; Layout.fillWidth: true }
@@ -732,6 +733,7 @@ Scope {
 
                             LockCard {
                                 id: media
+                                visible: Prefs.lock.media
                                 readonly property var player: NotchState.media
                                 readonly property real length: player?.lengthSupported ? player.length : 0
                                 readonly property real progress: length > 0 ? Math.min(1, (player?.position ?? 0) / length) : 0
@@ -853,6 +855,7 @@ Scope {
                             // Notifications: only app names and counts, so nothing private shows while locked.
                             LockCard {
                                 id: notifs
+                                visible: Prefs.lock.notifications
                                 Layout.fillHeight: true
                                 spacing: 12
                                 readonly property var groups: {

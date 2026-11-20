@@ -268,7 +268,7 @@ PanelWindow {
     Component { id: appearancePage; AppearancePage {} }
     Component { id: barPage; BarPage {} }
     Component { id: launcherPage; LauncherPage {} }
-    Component { id: lockPage; PendingPage { title: "Lock and login"; description: "The lockscreen and the login screen." } }
+    Component { id: lockPage; LockPage {} }
     Component { id: aboutPage; PendingPage { title: "About"; description: "What is running and where its files live." } }
     Component { id: islandPage; IslandPage {} }
     Component { id: notificationsPage; NotificationsPage {} }

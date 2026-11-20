@@ -22,9 +22,10 @@ Singleton {
     readonly property alias launcher: adapter.launcher
     readonly property alias notifications: adapter.notifications
     readonly property alias capture: adapter.capture
+    readonly property alias lock: adapter.lock
     readonly property alias power: adapter.power
 
-    readonly property var sections: ["appearance", "island", "bar", "launcher", "notifications", "capture", "power"]
+    readonly property var sections: ["appearance", "island", "bar", "launcher", "notifications", "capture", "lock", "power"]
 
     // JsonAdapter leaves a key that is missing from the file at whatever value it had (a new
     // setting, or one deleted by hand), not at its declared default. So the defaults are copied
@@ -59,6 +60,20 @@ Singleton {
         }
         filling = false
         if (missing) file.writeAdapter()
+    }
+
+    // The greeter runs as another user and reads its own copy of the login settings. Written when
+    // its state dir is writable (the greeter is installed); otherwise skipped.
+    function syncGreeter() {
+        if (!loaded) return
+        Quickshell.execDetached(["sh", "-c", 'd=/var/lib/ledge-greeter; [ -w "$d" ] || exit 0; printf "%s\\n" "$1" > "$d/settings.json.tmp" && mv -f "$d/settings.json.tmp" "$d/settings.json"',
+            "_", JSON.stringify({ rememberUser: lock.rememberUser, rememberSession: lock.rememberSession })])
+    }
+    onLoadedChanged: syncGreeter()
+    Connections {
+        target: root.lock
+        function onRememberUserChanged() { root.syncGreeter() }
+        function onRememberSessionChanged() { root.syncGreeter() }
     }
 
     Component.onCompleted: {
@@ -159,6 +174,16 @@ Singleton {
                 // "none" | "system" | "mic" (the recordSound keybind always records system sound)
                 property string recordingSound: "none"
                 property string recordingDir: "~/Videos/Recordings"
+            }
+
+            property JsonObject lock: JsonObject {
+                property string blur: "medium"   // lockscreen wallpaper blur: "light" | "medium" | "strong"
+                property bool media: true
+                property bool weather: true       // also skips the wttr.in request
+                property bool notifications: true // app names and counts only
+                // Login greeter (copied to /var/lib/ledge-greeter/settings.json)
+                property bool rememberUser: true
+                property bool rememberSession: true
             }
 
             property JsonObject power: JsonObject {

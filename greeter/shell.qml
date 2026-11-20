@@ -36,10 +36,20 @@ ShellRoot {
     property var last: ({})
     property int loaded: 0          // users + sessions + last file
     onLoadedChanged: if (loaded === 2) restoreLast()
+    // The user's Settings › Lock and login choices (written by the shell; missing = remember).
+    property var prefs: ({})
+    FileView {
+        id: prefsFile
+        path: Theme.stateDir + "/settings.json"
+        printErrors: false
+        blockLoading: true
+        watchChanges: false
+    }
     function restoreLast() {
-        const ui = users.findIndex(u => u.name === last.user)
+        try { prefs = JSON.parse(prefsFile.text()) } catch (e) {}
+        const ui = prefs.rememberUser === false ? -1 : users.findIndex(u => u.name === last.user)
         if (ui >= 0) userIndex = ui
-        const si = sessions.findIndex(s => s.id === last.session)
+        const si = prefs.rememberSession === false ? -1 : sessions.findIndex(s => s.id === last.session)
         const h = sessions.findIndex(s => s.id === "hyprland")
         sessionIndex = si >= 0 ? si : Math.max(0, h)
         startAuth()
