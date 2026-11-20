@@ -41,7 +41,7 @@ Singleton {
     // brightnessctl -s saves the level, -r restores it.
     property bool dimmed: false
     IdleMonitor {
-        enabled: !root.paused && Brightness.available
+        enabled: !root.paused && Brightness.hasBacklight
         timeout: root.times.dim
         onIsIdleChanged: {
             if (isIdle && !root.dimmed) {

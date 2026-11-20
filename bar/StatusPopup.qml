@@ -23,6 +23,8 @@ ColumnLayout {
     // Whether the popup is open. It stays laid out (just transparent) while closed, so its own
     // `visible` does not change.
     property bool shown: true
+    // Output this popup belongs to; the brightness slider acts on it.
+    property string screenName: ""
     // Back to the tile grid whenever the popup closes; this also stops Wi-Fi scans and Bluetooth
     // discovery, which follow the detail pages' visibility.
     onShownChanged: if (!shown) Popups.detail = ""
@@ -312,20 +314,21 @@ ColumnLayout {
 
             // Brightness
             RowLayout {
-                visible: Brightness.available
+                readonly property real level: Brightness.levels[root.screenName] ?? 0
+                visible: Brightness.outputs[root.screenName] !== undefined
                 Layout.fillWidth: true
                 spacing: 10
-                Icon { name: Brightness.level < 0.5 ? "brightness_5" : "brightness_7" }
+                Icon { name: parent.level < 0.5 ? "brightness_5" : "brightness_7" }
                 LevelBar {
                     Layout.fillWidth: true
-                    value: Brightness.level
-                    onMoved: v => Brightness.set(v)
-                    onScrolled: d => Brightness.set(Brightness.level + d * 0.05)
+                    value: parent.level
+                    onMoved: v => Brightness.set(root.screenName, v)
+                    onScrolled: d => Brightness.set(root.screenName, parent.level + d * 0.05)
                 }
                 Text {
                     Layout.preferredWidth: 64
                     horizontalAlignment: Text.AlignRight
-                    text: "Built-in"
+                    text: Brightness.outputs[root.screenName]?.kind === "ddc" ? "External" : "Built-in"
                     color: Theme.muted
                     font { family: Theme.font; pixelSize: Theme.fsBody }
                 }

@@ -47,10 +47,13 @@ Scope {
     // Brightness (5 % steps, with the OSD)
     Shortcut { name: "brightnessUp"; description: "Brightness up"; onPressed: root.nudgeBrightness(0.05) }
     Shortcut { name: "brightnessDown"; description: "Brightness down"; onPressed: root.nudgeBrightness(-0.05) }
+    // Acts on the focused screen; falls back to the built-in panel when that screen has no control.
     function nudgeBrightness(d) {
-        if (!Brightness.available) return
-        Brightness.set(Brightness.level + d)
-        Osd.showBrightnessLevel(Brightness.level)
+        let name = Hyprland.focusedMonitor?.name ?? ""
+        if (!Brightness.has(name)) name = Brightness.backlightOutput
+        if (!Brightness.has(name)) return
+        Brightness.set(name, Brightness.levelOf(name) + d)
+        Osd.showBrightnessLevel(Brightness.levelOf(name))
     }
 
     // Media (first MPRIS player)

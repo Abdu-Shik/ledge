@@ -292,7 +292,7 @@ Scope {
                     }
                 }
             }
-            popup: StatusPopup { shown: right.shown }
+            popup: StatusPopup { shown: right.shown; screenName: root.screen?.name ?? "" }
         }
     }
 }

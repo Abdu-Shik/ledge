@@ -160,4 +160,14 @@ ShellRoot {
         function volume(): void { Osd.showVolume() }
         function brightness(): void { Osd.showBrightness() }
     }
+
+    // qs ipc call brightness list / set <output> <percent>  (e.g. set HDMI-A-1 60)
+    IpcHandler {
+        target: "brightness"
+        function list(): string {
+            return Object.keys(Brightness.outputs).map(n =>
+                n + " " + Brightness.outputs[n].kind + " " + Math.round(Brightness.levelOf(n) * 100) + "%").join("\n")
+        }
+        function set(output: string, percent: int): void { Brightness.set(output, percent / 100) }
+    }
 }
