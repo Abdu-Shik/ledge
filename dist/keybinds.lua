@@ -79,3 +79,7 @@ bind({ vars.kbMediaStop, "XF86AudioStop" }, "mediaStop", locked)
 --   bind("SUPER + T", "workspaces")           workspaces popup
 --   bind("SUPER + C", "island")               clock island
 --   bind("SUPER + Escape", "closeAll")        close any open popup
+
+-- Layer rules. The settings window is one full-screen layer (dim scrim plus centred panel) and
+-- animates itself; Hyprland's layersIn "slide" would drag the scrim down with it like a curtain.
+hl.layer_rule({ match = { namespace = "ledge-settings" }, no_anim = true })

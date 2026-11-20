@@ -20,7 +20,8 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    visible: shown || fade.running
+    // Stays mapped until the scrim and panel have faded out.
+    visible: shown || scrim.opacity > 0 || panel.opacity > 0
     mask: Region { item: shown ? scrim : null }
     WlrLayershell.namespace: "ledge-settings"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -46,13 +47,19 @@ PanelWindow {
         Popups.settingsPage = sections[(current + d + sections.length) % sections.length].id
     }
 
+    // Motion: the scrim only fades (never moves); the panel fades in with a small rise and scale,
+    // starting just after the scrim. Closing is quicker than opening. Hyprland's own layer
+    // animation is off for this namespace (dist/keybinds.lua), or it would slide everything.
+
     // Click-outside catcher + dim
     Rectangle {
         id: scrim
         anchors.fill: parent
         color: Qt.rgba(0.02, 0.02, 0.03, 0.55)
         opacity: win.shown ? 1 : 0
-        Behavior on opacity { NumberAnimation { id: fade; duration: Theme.ms(160) } }
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.ms(win.shown ? 180 : 120); easing.type: Easing.OutCubic }
+        }
         TapHandler { onTapped: Popups.close() }
     }
 
@@ -67,6 +74,29 @@ PanelWindow {
         border.width: 1
         border.color: Theme.border
         opacity: win.shown ? 1 : 0
+        scale: win.shown ? 1 : 0.97
+        transformOrigin: Item.Center
+        transform: Translate {
+            y: win.shown ? 0 : 12
+            Behavior on y {
+                SequentialAnimation {
+                    PauseAnimation { duration: Theme.ms(win.shown ? 40 : 0) }
+                    NumberAnimation { duration: Theme.ms(win.shown ? 220 : 120); easing.type: Easing.OutCubic }
+                }
+            }
+        }
+        Behavior on opacity {
+            SequentialAnimation {
+                PauseAnimation { duration: Theme.ms(win.shown ? 40 : 0) }
+                NumberAnimation { duration: Theme.ms(win.shown ? 200 : 120); easing.type: Easing.OutCubic }
+            }
+        }
+        Behavior on scale {
+            SequentialAnimation {
+                PauseAnimation { duration: Theme.ms(win.shown ? 40 : 0) }
+                NumberAnimation { duration: Theme.ms(win.shown ? 220 : 120); easing.type: Easing.OutCubic }
+            }
+        }
         clip: true
         focus: true
         Keys.onEscapePressed: Popups.close()
