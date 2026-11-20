@@ -263,6 +263,31 @@ PanelWindow {
                         // Nothing fits next to the drop point: put it right of everything.
                         return best ?? { x: Math.max(...others.map(o => o.x + o.w)), y: 0 }
                     }
+                    // Screens must also touch: a screen dropped away from all others is pulled back
+                    // against the nearest edge, sharing at least 64 px of it so the cursor can cross.
+                    function attach(name, x, y, w, h) {
+                        const others = rects.filter(o => o.c.name !== name && !o.c.disabled)
+                        if (others.length === 0) return { x, y }
+                        const hits = (px, py) => others.some(o => px < o.x + o.w && o.x < px + w && py < o.y + o.h && o.y < py + h)
+                        const shares = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0
+                        const touches = (px, py) => others.some(o =>
+                            ((Math.abs(px - (o.x + o.w)) < 0.5 || Math.abs(px + w - o.x) < 0.5) && shares(py, py + h, o.y, o.y + o.h))
+                            || ((Math.abs(py - (o.y + o.h)) < 0.5 || Math.abs(py + h - o.y) < 0.5) && shares(px, px + w, o.x, o.x + o.w)))
+                        if (touches(x, y)) return { x, y }
+                        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+                        let best = null, bestD = Infinity
+                        for (const o of others) {
+                            const my = Math.min(64, h, o.h), mx = Math.min(64, w, o.w)
+                            const cy = clamp(y, o.y - h + my, o.y + o.h - my)
+                            const cx = clamp(x, o.x - w + mx, o.x + o.w - mx)
+                            for (const c of [{ x: o.x - w, y: cy }, { x: o.x + o.w, y: cy }, { x: cx, y: o.y - h }, { x: cx, y: o.y + o.h }]) {
+                                if (hits(c.x, c.y)) continue
+                                const d = Math.hypot(c.x - x, c.y - y)
+                                if (d < bestD) { best = c; bestD = d }
+                            }
+                        }
+                        return best ?? { x, y }
+                    }
                     readonly property real f: Math.min((width - 120) / (maxX - minX), (height - 80) / (maxY - minY), 0.2)
                     readonly property real ox: (width - (maxX - minX) * f) / 2
                     readonly property real oy: (height - (maxY - minY) * f) / 2 - 8
@@ -329,7 +354,8 @@ PanelWindow {
                                         if (Math.abs(ly - o.y) < 24) ly = o.y
                                         else if (Math.abs(ly + h - (o.y + o.h)) < 24) ly = o.y + o.h - h
                                     }
-                                    const p = canvas.unoverlap(mon.c.name, lx, ly, mon.modelData.w, mon.modelData.h)
+                                    const free = canvas.unoverlap(mon.c.name, lx, ly, mon.modelData.w, mon.modelData.h)
+                                    const p = canvas.attach(mon.c.name, free.x, free.y, mon.modelData.w, mon.modelData.h)
                                     Displays.edit(mon.c.name, { x: Math.round(p.x), y: Math.round(p.y) })
                                 }
                             }
