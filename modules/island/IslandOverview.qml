@@ -267,7 +267,7 @@ ColumnLayout {
                             Layout.preferredHeight: 24
                             radius: 12
                             color: navHover.hovered ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
-                            Icon { anchors.centerIn: parent; name: parent.modelData.icon; font.pixelSize: Theme.fsLead }
+                            Icon { anchors.centerIn: parent; name: parent.modelData.icon; font.pixelSize: Theme.fsTitle }
                             HoverHandler { id: navHover; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: root.monthOffset += parent.modelData.step }
                         }
@@ -801,7 +801,7 @@ ColumnLayout {
                                         visible: rowHover.hovered
                                         width: 22; height: 22; radius: 11
                                         color: xHover.hovered ? Theme.dim : Theme.surface3
-                                        Icon { anchors.centerIn: parent; name: "close"; font.pixelSize: Theme.fsBody }
+                                        Icon { anchors.centerIn: parent; name: "close"; font.pixelSize: Theme.fsLead }
                                         HoverHandler { id: xHover; cursorShape: Qt.PointingHandCursor }
                                         TapHandler { onTapped: row.modelData.dismiss() }
                                     }

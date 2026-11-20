@@ -32,7 +32,7 @@ Row {
                 anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                 name: parent.modelData.icon
                 color: parent.active || hover.hovered ? Theme.text : Theme.muted
-                font.pixelSize: Theme.fsLead + 1
+                font.pixelSize: 18
             }
             Text {
                 id: lbl
