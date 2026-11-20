@@ -24,8 +24,8 @@ Singleton {
     // Launcher search text set from outside (qs ipc call popups query <text>).
     property string query: ""
 
-    // Section shown in the Settings window: appearance / displays / island / notifications /
-    // capture / power / shortcuts. Kept here so every screen's window opens on the same one.
+    // Section shown in the Settings window: appearance / island / bar / launcher / notifications /
+    // capture / displays / lock / power / shortcuts / about. Kept here so every screen's window opens on the same one.
     property string settingsPage: "appearance"
     // Open Settings on `page` ("" = the last one); closes it if it already shows that page.
     function toggleSettings(page) {

@@ -30,12 +30,16 @@ PanelWindow {
 
     readonly property var sections: [
         { id: "appearance", label: "Appearance", icon: "palette", page: appearancePage },
-        { id: "displays", label: "Displays", icon: "desktop_windows", page: displaysPage },
         { id: "island", label: "Island", icon: "web_asset", page: islandPage },
+        { id: "bar", label: "Bar", icon: "toolbar", page: barPage },
+        { id: "launcher", label: "Launcher and edges", icon: "apps", page: launcherPage },
         { id: "notifications", label: "Notifications", icon: "notifications", page: notificationsPage },
         { id: "capture", label: "Capture", icon: "screenshot_region", page: capturePage },
+        { id: "displays", label: "Displays", icon: "desktop_windows", page: displaysPage },
+        { id: "lock", label: "Lock and login", icon: "lock", page: lockPage },
         { id: "power", label: "Power and session", icon: "power_settings_new", page: powerPage },
-        { id: "shortcuts", label: "Shortcuts", icon: "keyboard", page: shortcutsPage }
+        { id: "shortcuts", label: "Shortcuts", icon: "keyboard", page: shortcutsPage },
+        { id: "about", label: "About", icon: "info", page: aboutPage }
     ]
     readonly property int current: Math.max(0, sections.findIndex(s => s.id === Popups.settingsPage))
     function step(d) {
@@ -66,11 +70,11 @@ PanelWindow {
         clip: true
         focus: true
         Keys.onEscapePressed: Popups.close()
-        // Ctrl+Tab / Ctrl+Shift+Tab and Ctrl+PgDown / Ctrl+PgUp move between sections.
+        // Up / Down, Ctrl+Tab / Ctrl+Shift+Tab and Ctrl+PgDown / Ctrl+PgUp move between sections.
         Keys.onPressed: e => {
-            if (!(e.modifiers & Qt.ControlModifier)) return
-            if (e.key === Qt.Key_Tab || e.key === Qt.Key_PageDown) win.step(1)
-            else if (e.key === Qt.Key_Backtab || e.key === Qt.Key_PageUp) win.step(-1)
+            const ctrl = e.modifiers & Qt.ControlModifier
+            if (e.key === Qt.Key_Down || (ctrl && (e.key === Qt.Key_Tab || e.key === Qt.Key_PageDown))) win.step(1)
+            else if (e.key === Qt.Key_Up || (ctrl && (e.key === Qt.Key_Backtab || e.key === Qt.Key_PageUp))) win.step(-1)
             else return
             e.accepted = true
         }
@@ -243,6 +247,10 @@ PanelWindow {
 
     Component { id: displaysPage; DisplaysPage {} }
     Component { id: appearancePage; AppearancePage {} }
+    Component { id: barPage; PendingPage { title: "Bar"; description: "The left and right pills. The centre pill is the island." } }
+    Component { id: launcherPage; PendingPage { title: "Launcher and edges"; description: "The three screen edges, the launcher search and the dock." } }
+    Component { id: lockPage; PendingPage { title: "Lock and login"; description: "The lockscreen and the login screen." } }
+    Component { id: aboutPage; PendingPage { title: "About"; description: "What is running and where its files live." } }
     Component { id: islandPage; PendingPage { title: "Island"; description: "How the central notch opens, what it shows and what the closed notch may display." } }
     Component { id: notificationsPage; PendingPage { title: "Notifications"; description: "Toasts, Do Not Disturb and what stays on screen." } }
     Component { id: capturePage; PendingPage { title: "Capture"; description: "Screenshots and screen recording." } }
