@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Networking
@@ -107,14 +106,6 @@ ColumnLayout {
     }
     readonly property int btConnected: Bluetooth.devices.values.filter(d => d.connected).length
 
-    // "Extend · 2 screens", "Mirror · 2 screens" or "Single screen".
-    readonly property string displaysSubtitle: {
-        const mons = Hyprland.monitors.values
-        if (mons.length <= 1) return "Single screen"
-        const mirrored = mons.some(m => (m.lastIpcObject?.mirrorOf ?? "none") !== "none")
-        return (mirrored ? "Mirror" : "Extend") + " · " + mons.length + " screens"
-    }
-
     readonly property string profileName: {
         switch (PowerProfiles.profile) {
         case PowerProfile.Performance: return "Performance"
@@ -188,12 +179,6 @@ ColumnLayout {
                 : "Off · sleeps after " + Idle.span(Idle.times.suspend)
             on: Idle.paused
             onToggled: Idle.toggle()
-        }
-        Toggle {
-            icon: "desktop_windows"
-            title: "Displays"
-            subtitle: root.displaysSubtitle
-            onToggled: Popups.toggleSettings("displays")
         }
     }
 
@@ -360,7 +345,7 @@ ColumnLayout {
         TapHandler { onTapped: Popups.detail = "apps" }
     }
 
-    // Footer: battery · profile, lock, power
+    // Footer: battery · profile, settings, lock, power
     RowLayout {
         visible: !root.pageOpen
         Layout.fillWidth: true
@@ -387,6 +372,7 @@ ColumnLayout {
             color: Theme.muted
             font { family: Theme.font; pixelSize: Theme.fsBody }
         }
+        SessionButton { icon: "settings"; label: "Settings"; onActivated: Popups.toggleSettings("") }
         SessionButton { icon: "lock"; label: "Lock"; onActivated: Session.lock() }
         SessionButton { icon: "power_settings_new"; label: "Power menu"; onActivated: Popups.detail = "power" }
     }
