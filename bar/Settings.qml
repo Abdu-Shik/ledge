@@ -34,7 +34,7 @@ PanelWindow {
     ]
     readonly property var modeHints: ({
         extend: "Drag screens to match their physical position.",
-        mirror: "All screens show the first external display’s image at its resolution.",
+        mirror: "Other screens show this one’s image at its resolution, with black bars if the shape differs.",
         external: "Built-in panel is off.",
         builtin: "External displays are off."
     })
@@ -170,6 +170,51 @@ PanelWindow {
                     }
                 }
 
+                // Mirror source: which screen the others copy.
+                RowLayout {
+                    visible: Displays.mode === "mirror" && Displays.draft.length > 1
+                    Layout.fillWidth: true
+                    spacing: 12
+                    Text {
+                        text: "Show"
+                        color: Theme.muted
+                        font { family: Theme.font; pixelSize: Theme.fsLabel }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 40
+                        radius: 12
+                        color: Theme.surface2
+                        RowLayout {
+                            anchors { fill: parent; margins: 4 }
+                            spacing: 4
+                            Repeater {
+                                model: Displays.draft
+                                Rectangle {
+                                    required property var modelData
+                                    readonly property bool on: Displays.mirrorSource === modelData.name
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 1
+                                    Layout.fillHeight: true
+                                    radius: 9
+                                    color: on ? Theme.track : (srcHover.hovered ? Theme.surface3 : "transparent")
+                                    Text {
+                                        anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                        elide: Text.ElideRight
+                                        text: modelData.builtin ? "Built-in" : (modelData.desc || modelData.name)
+                                        color: parent.on ? Theme.text : Theme.muted
+                                        font { family: Theme.font; pixelSize: Theme.fsBody; weight: parent.on ? Font.DemiBold : Font.Medium }
+                                    }
+                                    HoverHandler { id: srcHover; cursorShape: Qt.PointingHandCursor }
+                                    TapHandler { onTapped: Displays.setMirrorSource(modelData.name) }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Arrangement canvas
                 Rectangle {
                     id: canvas
@@ -181,13 +226,13 @@ PanelWindow {
                     border.color: Theme.border
                     clip: true
 
-                    // Fit all screens (logical size) into the canvas.
-                    readonly property var rects: Displays.draft.map(c => {
+                    // Fit all drawn screens (logical size) into the canvas; mirrored copies are not drawn.
+                    readonly property var rects: Displays.draft.filter(c => c.mirror === "").map(c => {
                         const l = Displays.logical(c)
                         return { c, x: c.x, y: c.y, w: l.w, h: l.h }
                     })
-                    readonly property real minX: Math.min(0, ...rects.map(r => r.x))
-                    readonly property real minY: Math.min(0, ...rects.map(r => r.y))
+                    readonly property real minX: Math.min(...rects.map(r => r.x))
+                    readonly property real minY: Math.min(...rects.map(r => r.y))
                     readonly property real maxX: Math.max(1, ...rects.map(r => r.x + r.w))
                     readonly property real maxY: Math.max(1, ...rects.map(r => r.y + r.h))
                     readonly property real f: Math.min((width - 120) / (maxX - minX), (height - 80) / (maxY - minY), 0.2)
@@ -210,6 +255,9 @@ PanelWindow {
                             border.width: 2
                             border.color: sel ? Theme.accent : Theme.dim
                             opacity: c.disabled ? 0.6 : 1
+                            // Mirrored screens sit exactly under their source; only the source is drawn.
+                            visible: c.mirror === ""
+                            readonly property var copies: Displays.draft.filter(o => o.mirror === c.name).map(o => o.name)
 
                             Binding on x { when: !drag.drag.active; value: canvas.ox + (modelData.x - canvas.minX) * canvas.f }
                             Binding on y { when: !drag.drag.active; value: canvas.oy + (modelData.y - canvas.minY) * canvas.f }
@@ -225,8 +273,9 @@ PanelWindow {
                                 }
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
-                                    text: mon.c.disabled ? "Off" : (mon.c.mirror !== "" ? "Mirroring " + mon.c.mirror
-                                        : mon.c.w + "×" + mon.c.h + " · " + win.hzLabel(mon.c.hz) + " · ×" + mon.c.scale)
+                                    text: mon.c.disabled ? "Off"
+                                        : mon.copies.length > 0 ? "Also on " + mon.copies.join(", ")
+                                        : mon.c.w + "×" + mon.c.h + " · " + win.hzLabel(mon.c.hz) + " · ×" + mon.c.scale
                                     color: Theme.muted
                                     font { family: Theme.font; pixelSize: Theme.fsCaption }
                                 }

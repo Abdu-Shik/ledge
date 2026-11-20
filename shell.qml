@@ -120,10 +120,12 @@ ShellRoot {
         function cancel(): void { Share.cancelRequested() }
     }
 
-    // qs ipc call displays mode <extend|mirror|external|builtin> | apply | keep | revert | dump
+    // qs ipc call displays mode <extend|mirror|external|builtin> | source <output> | apply | keep | revert | dump
     IpcHandler {
         target: "displays"
         function mode(m: string): void { Displays.setMode(m) }
+        // Screen the others copy in mirror mode
+        function source(output: string): void { Displays.setMirrorSource(output) }
         function apply(): void { Displays.apply() }
         function keep(): void { Displays.keep() }
         function revert(): void { Displays.revert() }
