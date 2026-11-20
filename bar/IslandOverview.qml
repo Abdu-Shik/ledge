@@ -207,16 +207,6 @@ ColumnLayout {
                 }
             }
 
-            // Wheel up: previous month, down: next. Touchpads add up to one notch per step.
-            WheelHandler {
-                property real acc: 0
-                onWheel: e => {
-                    acc += e.angleDelta.y
-                    if (Math.abs(acc) < 120) return
-                    root.monthOffset += acc > 0 ? -1 : 1
-                    acc = 0
-                }
-            }
 
             // ISO 8601 week number and day of the year, for the footer.
             readonly property int isoWeek: {
@@ -367,6 +357,20 @@ ColumnLayout {
                             }
                         }
                     }
+                }
+            }
+
+            // Wheel up: previous month, down: next. Touchpads add up to one notch per step.
+            // On top, wheel only: clicks and hovers still reach the controls below.
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.NoButton
+                property real acc: 0
+                onWheel: e => {
+                    acc += Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y
+                    if (acc >= 120) { root.monthOffset -= 1; acc = 0 }
+                    else if (acc <= -120) { root.monthOffset += 1; acc = 0 }
+                    e.accepted = true
                 }
             }
         }
