@@ -3,9 +3,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
+import qs.config
 
 // Screenshots, screen recording and the colour picker, driven by `qs ipc call capture ...`
-// (bind those to keys). Files go to ~/Pictures/Screenshots and ~/Videos/Recordings.
+// (bind those to keys). Folders, cursor, sound and closing the island first come from
+// Settings › Capture (defaults ~/Pictures/Screenshots and ~/Videos/Recordings).
 Singleton {
     id: root
 
@@ -13,6 +15,15 @@ Singleton {
     readonly property bool recording: recorder.running
 
     function stamp() { return Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") }
+    // "~/x" -> "$HOME/x"
+    function expand(p) { return p.startsWith("~") ? home + p.slice(1) : p }
+    readonly property string shotDir: expand(Prefs.capture.screenshotDir)
+    readonly property string recordDir: expand(Prefs.capture.recordingDir)
+
+    // Close the island and other popups first, so they are not in the image and the area picker
+    // gets the keyboard. Screen and window shots wait for the close animation.
+    property string pendingGeom: ""
+    Timer { id: afterClose; interval: 260; onTriggered: root.saveShot(root.pendingGeom) }
 
     // mode: "region" | "screen" | "window"; copies to the clipboard and notifies with a preview.
     function screenshot(mode) {
@@ -22,19 +33,23 @@ Singleton {
             screen: 'set -- -o "$(hyprctl monitors -j | jq -r \'.[] | select(.focused) | .name\')"'
         }[mode]
         if (geom === undefined) return
+        const closing = Prefs.capture.closeIsland && Popups.pinned !== ""
+        if (Prefs.capture.closeIsland) Popups.close()
         // Region: pick it with the shared selector so the notch shows "Drag to choose an area".
         if (mode === "region") {
             if (recording || selecting) return
             pickFor = "shot"; selecting = true; selector.running = true
             return
         }
-        saveShot(geom)
+        if (closing) { pendingGeom = geom; afterClose.restart() }
+        else saveShot(geom)
     }
     // geom: shell snippet that sets the grim arguments ("set -- ...").
     function saveShot(geom) {
-        const dir = home + "/Pictures/Screenshots"
+        const dir = shotDir
         const file = dir + "/" + stamp() + ".png"
-        Quickshell.execDetached(["sh", "-c", 'd="$1"; f="$2"; mkdir -p "$d"; ' + geom + '; grim "$@" "$f" && wl-copy < "$f" && notify-send -a Screenshot -i "$f" "Screenshot saved" "$f"', "_", dir, file])
+        // $3 = "-c" to include the cursor (Settings › Capture).
+        Quickshell.execDetached(["sh", "-c", 'd="$1"; f="$2"; c="$3"; mkdir -p "$d"; ' + geom + '; grim $c "$@" "$f" && wl-copy < "$f" && notify-send -a Screenshot -i "$f" "Screenshot saved" "$f"', "_", dir, file, Prefs.capture.includeCursor ? "-c" : ""])
     }
 
     function pickColor() {
@@ -44,13 +59,14 @@ Singleton {
 
     // --- Recording -------------------------------------------------------------------------
     // mode: "region" | "screen" (the focused monitor; wf-recorder cannot pick one itself);
-    // sound: also record what the speakers play (default sink monitor).
+    // sound: true = record system sound (the recordSound keybind); otherwise Settings › Capture › Sound:
+    // "system" (default sink monitor), "mic" (default source) or "none".
     property string recordFile: ""
     property bool selecting: false          // waiting for the region to be picked
     property string pickFor: "record"       // what the picked region is for: "record" | "shot"
-    property bool pendingSound: false
+    property string pendingSound: "none"
     property string recordTarget: ""        // for the recording card: "the screen · eDP-1" / "an area"
-    property bool recordSound: false
+    property string recordSound: "none"       // "none" | "system" | "mic"
     // Region being recorded, in global logical pixels (empty while recording a whole screen).
     property var recordRegion: null          // { x, y, w, h }
     property real recordStart: 0            // ms since epoch
@@ -65,24 +81,26 @@ Singleton {
 
     function startRecording(mode, sound) {
         if (recording || selecting) return
-        pendingSound = sound === true
+        pendingSound = sound === true ? "system" : Prefs.capture.recordingSound
+        if (Prefs.capture.closeIsland) Popups.close()
         if (mode === "region") { pickFor = "record"; selecting = true; selector.running = true }
         else launchRecorder("")
     }
     // Record a known area ("x,y wxh", global logical pixels) without the picker.
     function recordArea(geom) {
         if (recording || selecting) return
-        pendingSound = false
+        pendingSound = Prefs.capture.recordingSound
         launchRecorder(geom)
     }
     function launchRecorder(geom) {
-        const dir = home + "/Videos/Recordings"
+        const dir = recordDir
         recordFile = dir + "/" + stamp() + ".mp4"
         recorder.command = ["sh", "-c",
-            'mkdir -p "$1"; a=""; [ "$3" = sound ] && a="--audio=$(pactl get-default-sink).monitor"; ' +
+            'mkdir -p "$1"; a=""; ' +
+            'case "$3" in system) a="--audio=$(pactl get-default-sink).monitor";; mic) a="--audio=$(pactl get-default-source)";; esac; ' +
             'if [ -n "$4" ]; then t="-g"; v="$4"; else t="-o"; v=$(hyprctl monitors -j | jq -r \'.[] | select(.focused) | .name\'); fi; ' +
             'notify-send -a Recorder "Recording started" "Press the key again to stop"; exec wf-recorder $a $t "$v" -f "$2"',
-            "_", dir, recordFile, pendingSound ? "sound" : "", geom]
+            "_", dir, recordFile, pendingSound, geom]
         recordTarget = geom === "" ? "the screen · " + (Hyprland.focusedMonitor?.name ?? "") : "an area"
         recordSound = pendingSound
         const m = geom.match(/^(-?\d+),(-?\d+) (\d+)x(\d+)$/)

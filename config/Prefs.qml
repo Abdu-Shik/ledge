@@ -156,8 +156,8 @@ Singleton {
                 property bool closeIsland: true
                 property bool includeCursor: false
                 property string screenshotDir: "~/Pictures/Screenshots"
-                // "none" | "system" | "mic"
-                property string recordingSound: "system"
+                // "none" | "system" | "mic" (the recordSound keybind always records system sound)
+                property string recordingSound: "none"
                 property string recordingDir: "~/Videos/Recordings"
             }
 

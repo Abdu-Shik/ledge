@@ -272,7 +272,7 @@ PanelWindow {
     Component { id: aboutPage; PendingPage { title: "About"; description: "What is running and where its files live." } }
     Component { id: islandPage; IslandPage {} }
     Component { id: notificationsPage; NotificationsPage {} }
-    Component { id: capturePage; PendingPage { title: "Capture"; description: "Screenshots and screen recording." } }
+    Component { id: capturePage; CapturePage {} }
     Component { id: powerPage; PowerPage {} }
     Component { id: shortcutsPage; PendingPage { title: "Shortcuts"; description: "Actions you can bind to keys. Hyprland owns the binding; these run shell actions over IPC." } }
 }

@@ -45,8 +45,8 @@ Rectangle {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 textFormat: Text.StyledText
-                text: "Recording " + Capture.recordTarget + (Capture.recordSound
-                    ? " <font color='" + Theme.muted + "'>· with system sound</font>" : "")
+                text: "Recording " + Capture.recordTarget + (Capture.recordSound !== "none"
+                    ? " <font color='" + Theme.muted + "'>· with " + (Capture.recordSound === "mic" ? "the mic" : "system sound") + "</font>" : "")
                 color: Theme.text
                 font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
             }
