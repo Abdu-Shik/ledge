@@ -326,8 +326,6 @@ ColumnLayout {
                     onScrolled: d => Brightness.set(root.screenName, parent.level + d * 0.05)
                 }
                 Text {
-                    Layout.preferredWidth: 64
-                    horizontalAlignment: Text.AlignRight
                     text: Brightness.outputs[root.screenName]?.kind === "ddc" ? "External" : "Built-in"
                     color: Theme.muted
                     font { family: Theme.font; pixelSize: Theme.fsBody }
