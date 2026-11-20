@@ -566,7 +566,7 @@ ColumnLayout {
                             model: [
                                 { label: "Screenshot", icon: "screenshot_region", act: "shot" },
                                 { label: Capture.recording ? "Stop" : "Record", icon: Capture.recording ? "stop_circle" : "radio_button_checked", act: "rec" },
-                                { label: "DND", icon: Notifs.dnd ? "notifications_off" : "do_not_disturb_on", act: "dnd" }
+                                { label: "DND", icon: Notifs.dnd ? "notifications_off" : "notifications", act: "dnd" }
                             ]
                             Rectangle {
                                 required property var modelData
