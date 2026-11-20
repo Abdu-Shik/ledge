@@ -272,6 +272,6 @@ PanelWindow {
     Component { id: islandPage; PendingPage { title: "Island"; description: "How the central notch opens, what it shows and what the closed notch may display." } }
     Component { id: notificationsPage; NotificationsPage {} }
     Component { id: capturePage; PendingPage { title: "Capture"; description: "Screenshots and screen recording." } }
-    Component { id: powerPage; PendingPage { title: "Power and session"; description: "Confirmations, countdown and locking. Suspend never asks." } }
+    Component { id: powerPage; PowerPage {} }
     Component { id: shortcutsPage; PendingPage { title: "Shortcuts"; description: "Actions you can bind to keys. Hyprland owns the binding; these run shell actions over IPC." } }
 }

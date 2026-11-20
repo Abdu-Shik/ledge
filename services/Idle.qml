@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
 import QtQuick
+import qs.config
 
 // Idle chain: dim → lock → screen off → suspend, with shorter times on battery.
 // Paused by "Keep awake", screen sharing, recording and a fullscreen window; apps that hold a
@@ -60,9 +61,11 @@ Singleton {
     Timer { id: refreshLater; interval: 300; onTriggered: Brightness.refresh() }
 
     // --- Lock ----------------------------------------------------------------------------
+    // Settings › Power and session › Lock after idle: -1 = the chain above, 0 = never, else minutes.
+    readonly property int lockAfter: Prefs.power.idleLock < 0 ? times.lock : Prefs.power.idleLock * 60
     IdleMonitor {
-        enabled: !root.paused
-        timeout: root.times.lock
+        enabled: !root.paused && Prefs.power.idleLock !== 0
+        timeout: root.lockAfter
         onIsIdleChanged: if (isIdle) Session.lock()
     }
 
@@ -85,17 +88,20 @@ Singleton {
     }
 
     // --- Lock before sleep -------------------------------------------------------------------
+    // Settings › Power and session › Lock before suspend turns this off.
+    readonly property bool lockBeforeSleep: Prefs.power.lockBeforeSuspend
+    onLockBeforeSleepChanged: lockBeforeSleep ? sleepDelay.take() : sleepDelay.release()
     // A logind "delay" inhibitor holds every sleep until we let go: on PrepareForSleep(true) lock,
     // give the lock surfaces a moment to draw, then release it. Retaken after resume.
     // It wraps `cat` on our stdin: closing stdin ends cat, systemd-inhibit exits with it and the
     // inhibitor is gone, with no stray child left behind (same when the shell exits).
     Process {
         id: sleepDelay
-        running: !Session.dev
+        running: !Session.dev && root.lockBeforeSleep
         stdinEnabled: true
         command: ["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=ledge",
             "--why=Lock the screen before sleep", "cat"]
-        function take() { if (Session.dev || running) return; stdinEnabled = true; running = true }
+        function take() { if (Session.dev || !root.lockBeforeSleep || running) return; stdinEnabled = true; running = true }
         function release() { stdinEnabled = false }
     }
     Timer {
@@ -112,7 +118,7 @@ Singleton {
             onRead: line => {
                 const l = line.trim()
                 if (l === "boolean true") {
-                    Session.lock()
+                    if (root.lockBeforeSleep) Session.lock()
                     releaseDelay.restart()
                 } else if (l === "boolean false") {
                     Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "on"])

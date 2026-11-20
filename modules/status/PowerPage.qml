@@ -7,8 +7,9 @@ import qs.config
 import qs.services
 
 // Power page of the status popup (Popups.detail === "power").
-//   menu:    Suspend / Log out / Restart / Shut down. Suspend runs at once, the rest ask first.
-//   confirm: 10 s countdown card; Enter acts now, Esc or Cancel goes back to the menu.
+//   menu:    Suspend / Log out / Restart / Shut down. Suspend runs at once; the rest ask first
+//            unless turned off in Settings › Power and session.
+//   confirm: countdown card (length from Settings); Enter acts now, Esc or Cancel goes back.
 //   blocked: logind block inhibitors exist, so no countdown; list them and offer "anyway".
 FocusScope {
     id: page
@@ -28,6 +29,12 @@ FocusScope {
         { id: "reboot",   icon: "restart_alt",        title: "Restart",   sub: "Close everything, boot again", hint: "Asks first" },
         { id: "shutdown", icon: "power_settings_new", title: "Shut down", sub: "Close everything, power off",  hint: "Asks first" }
     ]
+    // Settings › Power and session › Ask before
+    function asks(id) {
+        return id === "logout" ? Prefs.power.confirmLogout
+            : id === "reboot" ? Prefs.power.confirmRestart
+            : id === "shutdown" ? Prefs.power.confirmShutdown : false
+    }
     readonly property var current: actions.find(a => a.id === action) ?? actions[3]
     readonly property string verb: ({ logout: "Logging out", reboot: "Restarting", shutdown: "Shutting down" })[action] ?? ""
 
@@ -51,14 +58,15 @@ FocusScope {
         if (a.id === "suspend") { Popups.close(); Session.suspend(); return }
         action = a.id
         index = i
-        if (a.id === "logout") { startCountdown(); return }
-        // Restart / shut down: ask logind for block inhibitors first.
+        if (a.id === "logout") { if (asks("logout")) startCountdown(); else run(false); return }
+        // Restart / shut down: ask logind for block inhibitors first, even when not asking:
+        // blocking apps are always listed before anything closes.
         blockers = []
         inhibitors.running = true
     }
 
     function startCountdown() {
-        remaining = 10
+        remaining = Prefs.power.countdown
         stage = "confirm"
         countdown.restart()
         forceActiveFocus()
@@ -102,7 +110,8 @@ FocusScope {
                 page.blockers = list
                 if (!page.active) return
                 if (list.length > 0) { page.stage = "blocked"; page.forceActiveFocus() }
-                else page.startCountdown()
+                else if (page.asks(page.action)) page.startCountdown()
+                else page.run(false)
             }
         }
     }
@@ -212,7 +221,7 @@ FocusScope {
                         }
                     }
                     Text {
-                        text: row.modelData.hint
+                        text: row.modelData.id === "suspend" || page.asks(row.modelData.id) ? row.modelData.hint : "Now"
                         color: Theme.muted
                         font { family: Theme.font; pixelSize: Theme.fsCaption }
                     }
@@ -342,7 +351,7 @@ FocusScope {
                     radius: 2
                     color: Theme.accent
                     opacity: 0.8
-                    width: parent.width * page.remaining / 10
+                    width: parent.width * page.remaining / Prefs.power.countdown
                     Behavior on width { NumberAnimation { duration: Theme.ms(1000) } }
                 }
             }
