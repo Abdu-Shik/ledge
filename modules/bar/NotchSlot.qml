@@ -36,7 +36,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             name: "music_note"
             color: Theme.muted
-            font.pixelSize: Theme.fsLead
+            font.pixelSize: Theme.fsTitle
         }
         Text {
             visible: slot.kind === "track"
@@ -55,7 +55,7 @@ Item {
             name: "bolt"
             filled: true
             color: Theme.accent
-            font.pixelSize: Theme.fsLead
+            font.pixelSize: Theme.fsTitle
         }
         Text {
             visible: slot.kind === "percent"

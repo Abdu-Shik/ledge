@@ -209,7 +209,7 @@ Scope {
                                 name: Osd.icon
                                 filled: Osd.kind === "caps" && Osd.capsOn
                                 color: Osd.kind === "caps" && Osd.capsOn ? Theme.accent : Theme.text
-                                font.pixelSize: Theme.fsLead
+                                font.pixelSize: Theme.fsTitle
                             }
                         }
                         Text {
@@ -263,7 +263,7 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 name: NotchState.deviceIcon
                                 color: Theme.accent
-                                font.pixelSize: Theme.fsLead
+                                font.pixelSize: Theme.fsTitle
                             }
                         }
                         Text {
@@ -295,7 +295,7 @@ Scope {
                     Row {
                         anchors.centerIn: parent
                         spacing: 8
-                        Icon { anchors.verticalCenter: parent.verticalCenter; name: "crop_free"; color: Theme.textSoft; font.pixelSize: Theme.fsLead }
+                        Icon { anchors.verticalCenter: parent.verticalCenter; name: "crop_free"; color: Theme.textSoft; font.pixelSize: Theme.fsTitle }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Drag to choose an area"
