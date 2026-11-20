@@ -235,6 +235,34 @@ PanelWindow {
                     readonly property real minY: Math.min(...rects.map(r => r.y))
                     readonly property real maxX: Math.max(1, ...rects.map(r => r.x + r.w))
                     readonly property real maxY: Math.max(1, ...rects.map(r => r.y + r.h))
+                    // Screens may not overlap: a drop on top of another moves to the nearest free spot
+                    // against one of its edges (like Windows does).
+                    function unoverlap(name, x, y, w, h) {
+                        const others = rects.filter(o => o.c.name !== name && !o.c.disabled)
+                        const hits = (px, py) => others.some(o => px < o.x + o.w && o.x < px + w && py < o.y + o.h && o.y < py + h)
+                        if (!hits(x, y)) return { x, y }
+                        // First try the side the dragged screen's centre leans to, measured against the
+                        // screen it covers (sizes normalised so wide screens do not favour up/down).
+                        const o = others.find(o => x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h)
+                        const dx = ((x + w / 2) - (o.x + o.w / 2)) / ((o.w + w) / 2)
+                        const dy = ((y + h / 2) - (o.y + o.h / 2)) / ((o.h + h) / 2)
+                        const lean = Math.abs(dx) >= Math.abs(dy)
+                            ? { x: dx < 0 ? o.x - w : o.x + o.w, y }
+                            : { x, y: dy < 0 ? o.y - h : o.y + o.h }
+                        if (!hits(lean.x, lean.y)) return lean
+                        const cands = []
+                        for (const o of others) {
+                            cands.push({ x: o.x - w, y }, { x: o.x + o.w, y }, { x, y: o.y - h }, { x, y: o.y + o.h })
+                        }
+                        let best = null, bestD = Infinity
+                        for (const c of cands) {
+                            if (hits(c.x, c.y)) continue
+                            const d = Math.hypot(c.x - x, c.y - y)
+                            if (d < bestD) { best = c; bestD = d }
+                        }
+                        // Nothing fits next to the drop point: put it right of everything.
+                        return best ?? { x: Math.max(...others.map(o => o.x + o.w)), y: 0 }
+                    }
                     readonly property real f: Math.min((width - 120) / (maxX - minX), (height - 80) / (maxY - minY), 0.2)
                     readonly property real ox: (width - (maxX - minX) * f) / 2
                     readonly property real oy: (height - (maxY - minY) * f) / 2 - 8
@@ -301,7 +329,8 @@ PanelWindow {
                                         if (Math.abs(ly - o.y) < 24) ly = o.y
                                         else if (Math.abs(ly + h - (o.y + o.h)) < 24) ly = o.y + o.h - h
                                     }
-                                    Displays.edit(mon.c.name, { x: Math.round(lx), y: Math.round(ly) })
+                                    const p = canvas.unoverlap(mon.c.name, lx, ly, mon.modelData.w, mon.modelData.h)
+                                    Displays.edit(mon.c.name, { x: Math.round(p.x), y: Math.round(p.y) })
                                 }
                             }
                         }
