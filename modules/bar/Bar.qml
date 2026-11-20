@@ -409,7 +409,7 @@ Scope {
                 Item { Layout.fillWidth: true }
                 Icon { visible: Keyboard.caps; name: "keyboard_capslock"; filled: true; color: Theme.accent }
                 Text {
-                    visible: Keyboard.multi
+                    visible: Keyboard.multi && Prefs.bar.keyboardLayout
                     text: Keyboard.code
                     color: Theme.text
                     font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }

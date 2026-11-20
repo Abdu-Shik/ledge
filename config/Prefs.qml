@@ -23,14 +23,52 @@ Singleton {
     readonly property alias capture: adapter.capture
     readonly property alias power: adapter.power
 
+    readonly property var sections: ["appearance", "island", "bar", "notifications", "capture", "power"]
+
+    // JsonAdapter resets a key that is missing from the file to false / 0 / "" rather than to its
+    // declared default (a new setting, or one deleted by hand). So the defaults are copied before
+    // the file is first read, and any key the file lacks gets its default back (which also writes
+    // it into the file).
+    property var defaults: ({})
+    function snapshotDefaults() {
+        const d = {}
+        for (const name of sections) {
+            const obj = adapter[name], out = {}
+            for (const k in obj) {
+                const v = obj[k]
+                if (k !== "objectName" && ["boolean", "number", "string"].includes(typeof v)) out[k] = v
+            }
+            d[name] = out
+        }
+        defaults = d
+    }
+    function fillMissing() {
+        let raw = {}
+        try { raw = JSON.parse(file.text()) ?? {} } catch (e) { return }
+        for (const name of sections) {
+            const have = raw[name] ?? {}
+            for (const k in defaults[name])
+                if (!(k in have)) adapter[name][k] = defaults[name][k]
+        }
+    }
+
+    Component.onCompleted: {
+        snapshotDefaults()
+        file.path = Qt.binding(() => root.path)
+    }
+
     FileView {
         id: file
-        path: root.path
+        // Set once the defaults are copied (Component.onCompleted).
+        path: ""
         blockLoading: true
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.loaded = true
+        onLoaded: {
+            root.fillMissing()
+            root.loaded = true
+        }
         // A setting changed in the shell: write it out.
         onAdapterUpdated: writeAdapter()
         onLoadFailed: err => {
@@ -73,6 +111,7 @@ Singleton {
                 property string workspaceStyle: "dots" // "dots" | "numbers"
                 property bool workspacePreview: true   // hover opens the thumbnails
                 // Right pill
+                property bool keyboardLayout: true
                 property bool wifi: true
                 property bool bluetooth: true
                 property bool volume: true

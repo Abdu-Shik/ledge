@@ -42,6 +42,12 @@ SettingsPage {
     SettingHeading { text: "Right pill" }
 
     SettingRow {
+        label: "Keyboard layout"
+        description: "The layout code, like US. Shown only when more than one layout is set up."
+        Switch { on: Prefs.bar.keyboardLayout; onToggled: Prefs.bar.keyboardLayout = !on }
+    }
+
+    SettingRow {
         label: "Wi-Fi"
         Switch { on: Prefs.bar.wifi; onToggled: Prefs.bar.wifi = !on }
     }
