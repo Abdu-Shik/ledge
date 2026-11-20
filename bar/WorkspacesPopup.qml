@@ -14,14 +14,8 @@ GridLayout {
     columnSpacing: 10
     rowSpacing: 10
 
-    readonly property var monitor: Hyprland.focusedMonitor
-    readonly property real monW: monitor?.width || 1920
-    readonly property real monH: monitor?.height || 1080
-    readonly property real monX: monitor?.lastIpcObject?.x ?? 0
-    readonly property real monY: monitor?.lastIpcObject?.y ?? 0
-
     // Window geometry is only fetched on demand.
-    onVisibleChanged: if (visible) Hyprland.refreshToplevels()
+    onVisibleChanged: if (visible) { Hyprland.refreshMonitors(); Hyprland.refreshToplevels() }
 
     Repeater {
         model: 5
@@ -33,6 +27,15 @@ GridLayout {
             readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId) ?? null
             readonly property bool active: Hyprland.focusedWorkspace?.id === wsId
             readonly property var windows: ws ? ws.toplevels.values : []
+            // Window positions are global, so map them through this workspace's own monitor
+            // (a workspace on another screen would otherwise land outside the thumbnail).
+            // Monitor size is in pixels, window geometry in logical units: divide by the scale.
+            readonly property var mon: ws?.monitor ?? Hyprland.focusedMonitor
+            readonly property real monScale: mon?.scale || 1
+            readonly property real monW: (mon?.width || 1920) / monScale
+            readonly property real monH: (mon?.height || 1080) / monScale
+            readonly property real monX: mon?.x ?? 0
+            readonly property real monY: mon?.y ?? 0
             readonly property string apps: {
                 const seen = []
                 for (const t of windows) {
@@ -100,10 +103,10 @@ GridLayout {
                                     readonly property var at: modelData.lastIpcObject?.at ?? [0, 0]
                                     readonly property var size: modelData.lastIpcObject?.size ?? [0, 0]
                                     visible: size[0] > 0
-                                    x: (at[0] - root.monX) / root.monW * winArea.width + 2
-                                    y: (at[1] - root.monY) / root.monH * winArea.height + 2
-                                    width: Math.max(0, size[0] / root.monW * winArea.width - 4)
-                                    height: Math.max(0, size[1] / root.monH * winArea.height - 4)
+                                    x: (at[0] - card.monX) / card.monW * winArea.width + 2
+                                    y: (at[1] - card.monY) / card.monH * winArea.height + 2
+                                    width: Math.max(0, size[0] / card.monW * winArea.width - 4)
+                                    height: Math.max(0, size[1] / card.monH * winArea.height - 4)
                                     radius: 4
                                     color: Qt.rgba(0, 0, 0, 0.75)
                                 }
