@@ -396,7 +396,7 @@ Item {
                                     height: 16
                                     radius: 8
                                     color: parent.parent.parent.on ? Theme.bg : Theme.textSoft
-                                    Behavior on x { NumberAnimation { duration: 120 } }
+                                    Behavior on x { NumberAnimation { duration: Theme.ms(120) } }
                                 }
                             }
                         }

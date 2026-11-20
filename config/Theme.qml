@@ -17,9 +17,11 @@ Singleton {
     readonly property color text: Colors.get("on_surface", "#f2f3f5")
     readonly property color textSoft: Colors.get("on_surface_variant", "#d5d9de")
     readonly property color muted: Colors.get("outline", "#a3a8b2")
-    readonly property color accent: Colors.get("primary", "#a7d9a1")
-    readonly property color accentInk: Colors.get("on_primary", "#0b120c")
-    readonly property color accentInkMuted: Colors.ready
+    // Settings › Appearance: accent from the wallpaper, or a fixed one (ink = the accent, very dark).
+    readonly property bool fixedAccent: Prefs.appearance.accentSource === "fixed"
+    readonly property color accent: fixedAccent ? Prefs.appearance.accent : Colors.get("primary", "#a7d9a1")
+    readonly property color accentInk: fixedAccent ? Qt.darker(accent, 9) : Colors.get("on_primary", "#0b120c")
+    readonly property color accentInkMuted: Colors.ready || fixedAccent
         ? Qt.tint(accentInk, Qt.rgba(accent.r, accent.g, accent.b, 0.22)) : "#2a3a2b"
     readonly property color attention: "#f2a65a"
     readonly property color attentionInk: "#2b1a08"
@@ -31,6 +33,14 @@ Singleton {
     readonly property color recSurface: "#2a1517"
     readonly property color recButton: "#3a1a1a"
     readonly property color recText: "#ffb4b4"
+
+    // Settings › Appearance › Tile depth: "raised" tiles get a gradient and a top highlight.
+    readonly property bool raisedTiles: Prefs.appearance.tileDepth !== "flat"
+    // Settings › Appearance › Reduce motion: "always", or "system" = the desktop setting.
+    readonly property bool reduceMotion: Prefs.appearance.reduceMotion === "always"
+        || (Prefs.appearance.reduceMotion === "system" && !Motion.systemAnimations)
+    // Animation length: `ms`, or 0 under reduced motion. Use for every transition.
+    function ms(n: int): int { return reduceMotion ? 0 : n }
 
     readonly property int barHeight: 34
     readonly property int radius: 20

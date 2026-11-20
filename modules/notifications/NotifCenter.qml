@@ -65,7 +65,7 @@ PanelWindow {
         width: win.drawerWidth
         x: win.shown ? parent.width - width : parent.width
         visible: x < parent.width - 1
-        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
 
         focus: true
         Keys.onEscapePressed: win.close()
@@ -138,7 +138,7 @@ PanelWindow {
                         Layout.preferredHeight: 20
                         radius: 10
                         color: Notifs.dnd ? Theme.accent : Theme.dim
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
                         Rectangle {
                             y: 2
                             x: Notifs.dnd ? parent.width - width - 2 : 2
@@ -146,7 +146,7 @@ PanelWindow {
                             height: 16
                             radius: 8
                             color: Notifs.dnd ? Theme.bg : Theme.textSoft
-                            Behavior on x { NumberAnimation { duration: 120 } }
+                            Behavior on x { NumberAnimation { duration: Theme.ms(120) } }
                         }
                     }
                 }

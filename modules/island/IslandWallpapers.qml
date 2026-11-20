@@ -151,9 +151,9 @@ Item {
                     radius: 14
                     color: Theme.surface
 
-                    Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 240 } }
+                    Behavior on x { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(240) } }
 
                     // Rounded-corner mask for the image.
                     Item {

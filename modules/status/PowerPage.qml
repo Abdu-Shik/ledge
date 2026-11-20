@@ -343,7 +343,7 @@ FocusScope {
                     color: Theme.accent
                     opacity: 0.8
                     width: parent.width * page.remaining / 10
-                    Behavior on width { NumberAnimation { duration: 1000 } }
+                    Behavior on width { NumberAnimation { duration: Theme.ms(1000) } }
                 }
             }
         }

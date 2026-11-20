@@ -82,7 +82,7 @@ Scope {
             id: content
             anchors.fill: parent
             opacity: agent.isActive ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
             focus: true
             Keys.onEscapePressed: win.cancel()
 
@@ -118,16 +118,16 @@ Scope {
                 color: Qt.rgba(12 / 255, 13 / 255, 16 / 255, 0.78)
                 border { width: 1; color: Qt.rgba(1, 1, 1, 0.07) }
                 scale: agent.isActive ? 1 : 0.94
-                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutBack } }
 
                 // Wrong password: a short horizontal shake.
                 transform: Translate { id: shakeT }
                 SequentialAnimation {
                     id: shake
-                    NumberAnimation { target: shakeT; property: "x"; to: -10; duration: 50 }
-                    NumberAnimation { target: shakeT; property: "x"; to: 10; duration: 70 }
-                    NumberAnimation { target: shakeT; property: "x"; to: -6; duration: 60 }
-                    NumberAnimation { target: shakeT; property: "x"; to: 0; duration: 50 }
+                    NumberAnimation { target: shakeT; property: "x"; to: -10; duration: Theme.ms(50) }
+                    NumberAnimation { target: shakeT; property: "x"; to: 10; duration: Theme.ms(70) }
+                    NumberAnimation { target: shakeT; property: "x"; to: -6; duration: Theme.ms(60) }
+                    NumberAnimation { target: shakeT; property: "x"; to: 0; duration: Theme.ms(50) }
                 }
 
                 ColumnLayout {

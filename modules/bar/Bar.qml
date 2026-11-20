@@ -78,7 +78,7 @@ Scope {
                     text: "\uf303"
                     color: archHover.hovered || Popups.pinned === "launcher" ? Theme.accent : Theme.text
                     font { family: Theme.fontMono; pixelSize: 17 }
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
                     HoverHandler { id: archHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: Popups.toggle("launcher") }
                 }
@@ -93,7 +93,7 @@ Scope {
                         implicitHeight: 8
                         radius: 4
                         color: active ? Theme.accent : (ws ? Theme.textSoft : Theme.dim)
-                        Behavior on implicitWidth { NumberAnimation { duration: 150 } }
+                        Behavior on implicitWidth { NumberAnimation { duration: Theme.ms(150) } }
                     }
                 }
                 Item { Layout.fillWidth: true }
@@ -231,7 +231,7 @@ Scope {
                                 height: parent.height
                                 radius: 3
                                 color: Theme.accent
-                                Behavior on width { NumberAnimation { duration: 80 } }
+                                Behavior on width { NumberAnimation { duration: Theme.ms(80) } }
                             }
                         }
                         Item {
@@ -316,7 +316,7 @@ Scope {
                     anchors.fill: parent
                     opacity: island.shown ? 1 : 0
                     visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: 160 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
                     Row {
                         anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                         spacing: 8
@@ -341,7 +341,7 @@ Scope {
                     NotchBars {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         opacity: Cava.playing ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 250 } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.ms(250) } }
                     }
                 }
             }

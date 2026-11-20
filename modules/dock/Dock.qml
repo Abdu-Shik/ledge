@@ -79,7 +79,7 @@ PanelWindow {
         color: Theme.bg
         topLeftRadius: Theme.drawerRadius
         topRightRadius: Theme.drawerRadius
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
 
         // Concave fillets where the dock meets the bottom edge.
         Ear { corner: "bottomRight"; anchors { right: parent.left; bottom: parent.bottom } }
@@ -122,7 +122,7 @@ PanelWindow {
                             Layout.preferredHeight: 44
                             radius: 12
                             color: appHover.hovered ? Theme.surface2 : Theme.surface2
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
 
                             IconImage {
                                 anchors.centerIn: parent

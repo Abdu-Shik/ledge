@@ -17,7 +17,7 @@ Rectangle {
     Layout.preferredWidth: implicitWidth
     radius: size / 2
     color: armed ? Theme.accent : Theme.surface
-    Behavior on implicitWidth { NumberAnimation { duration: 120 } }
+    Behavior on implicitWidth { NumberAnimation { duration: Theme.ms(120) } }
 
     Row {
         anchors.centerIn: parent

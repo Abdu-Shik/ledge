@@ -27,7 +27,7 @@ PanelWindow {
         color: Theme.bg
         // The notch shows these itself; this pill only covers fullscreen windows, which hide the notch.
         opacity: Osd.visible && Fullscreen.active ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
 
         RowLayout {
             anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
@@ -59,7 +59,7 @@ PanelWindow {
                     height: parent.height
                     radius: 3
                     color: Osd.muted ? Theme.attention : Theme.accent
-                    Behavior on width { NumberAnimation { duration: 80 } }
+                    Behavior on width { NumberAnimation { duration: Theme.ms(80) } }
                 }
             }
 

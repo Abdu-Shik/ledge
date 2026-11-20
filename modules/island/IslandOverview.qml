@@ -184,7 +184,7 @@ ColumnLayout {
             NumberAnimation {
                 id: slideOut
                 target: calTile; property: "animY"
-                duration: 350
+                duration: Theme.ms(350)
                 easing { type: Easing.BezierSpline; bezierCurve: [0.42, 1.67, 0.21, 0.90, 1, 1] }
             }
             Behavior on shown {
@@ -198,18 +198,18 @@ ColumnLayout {
                         }
                     }
                     NumberAnimation {
-                        target: calTile; property: "animOpacity"; to: 0; duration: 150
+                        target: calTile; property: "animOpacity"; to: 0; duration: Theme.ms(150)
                         easing { type: Easing.BezierSpline; bezierCurve: [0.31, 0.94, 0.34, 1.00, 1, 1] }
                     }
                     ScriptAction { script: { slideOut.stop(); calTile.animY = calTile.travel * calTile.dir } }
                     PropertyAction {}
                     ParallelAnimation {
                         NumberAnimation {
-                            target: calTile; property: "animY"; to: 0; duration: 500
+                            target: calTile; property: "animY"; to: 0; duration: Theme.ms(500)
                             easing { type: Easing.BezierSpline; bezierCurve: [0.38, 1.21, 0.22, 1.00, 1, 1] }
                         }
                         NumberAnimation {
-                            target: calTile; property: "animOpacity"; to: 1; duration: 200
+                            target: calTile; property: "animOpacity"; to: 1; duration: Theme.ms(200)
                             easing { type: Easing.BezierSpline; bezierCurve: [0.34, 0.80, 0.34, 1.00, 1, 1] }
                         }
                     }
@@ -458,7 +458,7 @@ ColumnLayout {
                     spacing: 3
                     opacity: media.player !== null && Cava.playing ? 0.14 : 0
                     visible: opacity > 0.005
-                    Behavior on opacity { NumberAnimation { duration: 250 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(250) } }
                     Repeater {
                         model: Cava.bars
                         Rectangle {
@@ -469,7 +469,7 @@ ColumnLayout {
                             topLeftRadius: 2
                             topRightRadius: 2
                             color: media.light
-                            Behavior on height { NumberAnimation { duration: 60 } }
+                            Behavior on height { NumberAnimation { duration: Theme.ms(60) } }
                         }
                     }
                 }
@@ -651,7 +651,7 @@ ColumnLayout {
                                 Layout.preferredHeight: 72
                                 radius: 12
                                 color: lit ? Qt.alpha(Theme.accent, 0.18) : (qaHover.hovered ? Theme.surface3 : Theme.surface2)
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
                                 Column {
                                     anchors.centerIn: parent
                                     spacing: 7

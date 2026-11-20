@@ -48,7 +48,7 @@ PanelWindow {
         anchors.fill: parent
         color: Qt.rgba(0.02, 0.02, 0.03, 0.55)
         opacity: win.shown ? 1 : 0
-        Behavior on opacity { NumberAnimation { id: fade; duration: 160 } }
+        Behavior on opacity { NumberAnimation { id: fade; duration: Theme.ms(160) } }
         TapHandler { onTapped: Popups.close() }
     }
 
@@ -58,7 +58,8 @@ PanelWindow {
         width: Math.min(1000, parent.width - 80)
         height: Math.min(640, parent.height - 100)
         radius: 22
-        color: Theme.surface
+        // Darker than the tiles so raised and flat rows both stand off it.
+        color: Qt.darker(Theme.surface, 1.4)
         border.width: 1
         border.color: Theme.border
         opacity: win.shown ? 1 : 0
@@ -84,7 +85,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 220
                 Layout.fillHeight: true
-                color: Qt.darker(Theme.surface, 1.5)
+                color: Qt.darker(Theme.surface, 2.1)
                 topLeftRadius: panel.radius
                 bottomLeftRadius: panel.radius
 
@@ -207,7 +208,7 @@ PanelWindow {
                             height: parent.height
                             radius: 2
                             color: Theme.accent
-                            Behavior on width { NumberAnimation { duration: 900 } }
+                            Behavior on width { NumberAnimation { duration: Theme.ms(900) } }
                         }
                     }
                     RowLayout {
@@ -241,7 +242,7 @@ PanelWindow {
     }
 
     Component { id: displaysPage; DisplaysPage {} }
-    Component { id: appearancePage; PendingPage { title: "Appearance"; description: "Colour, surface style and wallpaper." } }
+    Component { id: appearancePage; AppearancePage {} }
     Component { id: islandPage; PendingPage { title: "Island"; description: "How the central notch opens, what it shows and what the closed notch may display." } }
     Component { id: notificationsPage; PendingPage { title: "Notifications"; description: "Toasts, Do Not Disturb and what stays on screen." } }
     Component { id: capturePage; PendingPage { title: "Capture"; description: "Screenshots and screen recording." } }

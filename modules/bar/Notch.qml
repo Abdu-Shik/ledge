@@ -70,9 +70,9 @@ Item {
         property real openT: root.shown ? 1 : 0
         property real restW: root.restWidth
         property real openW: root.expandedWidth
-        Behavior on openT { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on openT { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
         Behavior on restW { SpringAnimation { spring: 3.5; damping: 0.3; epsilon: 0.25 } }
-        Behavior on openW { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on openW { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
         width: restW + (openW - restW) * openT
         height: Theme.barHeight + (root.shown ? root.popupHeight : 0)
         color: Theme.bg
@@ -82,7 +82,7 @@ Item {
         bottomLeftRadius: root.side === "left" ? 0 : Theme.radius
         bottomRightRadius: root.side === "right" ? 0 : Theme.radius
 
-        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
 
         Item {
             id: headerItem
@@ -101,7 +101,7 @@ Item {
             height: childrenRect.height
             opacity: root.shown ? 1 : 0
             visible: root.keepLaidOut || opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
             anchors {
                 top: headerItem.bottom
                 topMargin: 6

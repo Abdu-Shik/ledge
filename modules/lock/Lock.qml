@@ -383,10 +383,10 @@ Scope {
                                     Layout.fillWidth: true
                                     spacing: 14
                                     SequentialAnimation on opacity {
-                                        running: !weatherCard.ready && root.locked
+                                        running: !weatherCard.ready && root.locked && !Theme.reduceMotion
                                         loops: Animation.Infinite
-                                        NumberAnimation { from: 1; to: 0.4; duration: 700; easing.type: Easing.InOutSine }
-                                        NumberAnimation { from: 0.4; to: 1; duration: 700; easing.type: Easing.InOutSine }
+                                        NumberAnimation { from: 1; to: 0.4; duration: Theme.ms(700); easing.type: Easing.InOutSine }
+                                        NumberAnimation { from: 0.4; to: 1; duration: Theme.ms(700); easing.type: Easing.InOutSine }
                                     }
                                     RowLayout {
                                         spacing: 16

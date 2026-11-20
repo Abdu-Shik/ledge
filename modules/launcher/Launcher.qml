@@ -226,7 +226,7 @@ PanelWindow {
         width: win.drawerWidth
         x: win.shown ? 0 : -width
         visible: x > -width + 1
-        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
 
         HoverHandler {
             onHoveredChanged: {

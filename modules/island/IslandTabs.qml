@@ -24,8 +24,8 @@ Row {
             radius: 15
             color: active ? Theme.surface3 : (hover.hovered ? Theme.surface : "transparent")
             clip: true
-            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on width { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
 
             Icon {
                 id: glyph
@@ -40,7 +40,7 @@ Row {
                 text: parent.modelData.label
                 color: Theme.text
                 opacity: parent.active ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 140 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
                 font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
             }
             HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }

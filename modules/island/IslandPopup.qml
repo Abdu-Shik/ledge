@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 
 // Island popup body. The tab strip lives in the notch header (IslandTabs); this shows the
@@ -28,19 +29,19 @@ Item {
             id: overview
             opacity: root.tab === "overview" ? 1 : 0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
         }
         IslandPerformance {
             id: perf
             opacity: root.tab === "performance" ? 1 : 0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
         }
         IslandWallpapers {
             id: wall
             opacity: root.tab === "wallpapers" ? 1 : 0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
         }
     }
 }

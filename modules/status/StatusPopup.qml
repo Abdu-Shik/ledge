@@ -231,14 +231,14 @@ ColumnLayout {
                 Layout.preferredHeight: 26
                 radius: 13
                 color: on ? Theme.accent : Theme.track
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
 
                 Rectangle {
                     width: 20; height: 20; radius: 10
                     anchors.verticalCenter: parent.verticalCenter
                     x: sw.on ? parent.width - width - 3 : 3
                     color: sw.on ? Theme.accentInk : Theme.text
-                    Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                    Behavior on x { NumberAnimation { duration: Theme.ms(120); easing.type: Easing.OutCubic } }
                 }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler {
@@ -276,7 +276,7 @@ ColumnLayout {
         radius: 14
         color: Theme.surface
         clip: true
-        Behavior on Layout.preferredHeight { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.ms(160); easing.type: Easing.OutCubic } }
 
         ColumnLayout {
             id: levels

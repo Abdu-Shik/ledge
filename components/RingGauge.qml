@@ -10,7 +10,7 @@ Canvas {
     property real lineWidth: 10
 
     property real shown: value
-    Behavior on shown { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+    Behavior on shown { NumberAnimation { duration: Theme.ms(350); easing.type: Easing.OutCubic } }
 
     onShownChanged: requestPaint()
     onColorChanged: requestPaint()

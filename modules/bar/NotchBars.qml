@@ -16,7 +16,7 @@ Row {
             height: 3 + (parent.v[index] ?? 0) * 9
             radius: 1
             color: Theme.accent
-            Behavior on height { NumberAnimation { duration: 60 } }
+            Behavior on height { NumberAnimation { duration: Theme.ms(60) } }
         }
     }
 }

@@ -64,7 +64,7 @@ PanelWindow {
         id: fade
         property: "opacity"
         to: 1
-        duration: 350
+        duration: Theme.ms(350)
         onFinished: win.swap()
     }
 }
