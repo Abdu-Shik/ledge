@@ -47,18 +47,21 @@ PanelWindow {
         Popups.settingsPage = sections[(current + d + sections.length) % sections.length].id
     }
 
-    // Motion: the scrim only fades (never moves); the panel fades in with a small rise and scale,
-    // starting just after the scrim. Closing is quicker than opening. Hyprland's own layer
-    // animation is off for this namespace (dist/keybinds.lua), or it would slide everything.
+    // Motion follows HeroUI's modal (desktop): the scrim fades; the panel fades while scaling
+    // from 103 % down to 100 % with no travel, 400 ms in and 300 ms out on HeroUI's "ease" curve.
+    // Hyprland's own layer animation is off for this namespace (dist/keybinds.lua), or it would
+    // slide everything.
+    readonly property var heroEase: [0.36, 0.66, 0.4, 1, 1, 1]
+    readonly property int motionMs: Theme.ms(shown ? 400 : 300)
 
-    // Click-outside catcher + dim
+    // Click-outside catcher + dim (black at 50 %)
     Rectangle {
         id: scrim
         anchors.fill: parent
-        color: Qt.rgba(0.02, 0.02, 0.03, 0.55)
+        color: Qt.rgba(0, 0, 0, 0.5)
         opacity: win.shown ? 1 : 0
         Behavior on opacity {
-            NumberAnimation { duration: Theme.ms(win.shown ? 180 : 120); easing.type: Easing.OutCubic }
+            NumberAnimation { duration: win.motionMs; easing.type: Easing.BezierSpline; easing.bezierCurve: win.heroEase }
         }
         TapHandler { onTapped: Popups.close() }
     }
@@ -74,28 +77,13 @@ PanelWindow {
         border.width: 1
         border.color: Theme.border
         opacity: win.shown ? 1 : 0
-        scale: win.shown ? 1 : 0.97
+        scale: win.shown ? 1 : 1.03
         transformOrigin: Item.Center
-        transform: Translate {
-            y: win.shown ? 0 : 12
-            Behavior on y {
-                SequentialAnimation {
-                    PauseAnimation { duration: Theme.ms(win.shown ? 40 : 0) }
-                    NumberAnimation { duration: Theme.ms(win.shown ? 220 : 120); easing.type: Easing.OutCubic }
-                }
-            }
-        }
         Behavior on opacity {
-            SequentialAnimation {
-                PauseAnimation { duration: Theme.ms(win.shown ? 40 : 0) }
-                NumberAnimation { duration: Theme.ms(win.shown ? 200 : 120); easing.type: Easing.OutCubic }
-            }
+            NumberAnimation { duration: win.motionMs; easing.type: Easing.BezierSpline; easing.bezierCurve: win.heroEase }
         }
         Behavior on scale {
-            SequentialAnimation {
-                PauseAnimation { duration: Theme.ms(win.shown ? 40 : 0) }
-                NumberAnimation { duration: Theme.ms(win.shown ? 220 : 120); easing.type: Easing.OutCubic }
-            }
+            NumberAnimation { duration: win.motionMs; easing.type: Easing.BezierSpline; easing.bezierCurve: win.heroEase }
         }
         clip: true
         focus: true
