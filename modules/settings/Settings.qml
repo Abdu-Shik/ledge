@@ -29,18 +29,19 @@ PanelWindow {
 
     onShownChanged: if (shown && Popups.settingsPage === "displays") Displays.load()
 
+    // Icons: the design's line icons as SVG path data on a 24×24 grid (LineIcon).
     readonly property var sections: [
-        { id: "appearance", label: "Appearance", icon: "palette", page: appearancePage },
-        { id: "island", label: "Island", icon: "web_asset", page: islandPage },
-        { id: "bar", label: "Bar", icon: "toolbar", page: barPage },
-        { id: "launcher", label: "Launcher and edges", icon: "apps", page: launcherPage },
-        { id: "notifications", label: "Notifications", icon: "notifications", page: notificationsPage },
-        { id: "capture", label: "Capture", icon: "screenshot_region", page: capturePage },
-        { id: "displays", label: "Displays", icon: "desktop_windows", page: displaysPage },
-        { id: "lock", label: "Lock and login", icon: "lock", page: lockPage },
-        { id: "power", label: "Power and session", icon: "power_settings_new", page: powerPage },
-        { id: "shortcuts", label: "Shortcuts", icon: "keyboard", page: shortcutsPage },
-        { id: "about", label: "About", icon: "info", page: aboutPage }
+        { id: "appearance", label: "Appearance", icon: "M12.5 6.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM16.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM7.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM5.5 12.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM12 2a10 10 0 1 0 0 20 2 2 0 0 0 2-2v-1a2 2 0 0 1 2-2h1a4 4 0 0 0 4-4 10 10 0 0 0-9-11z", page: appearancePage },
+        { id: "island", label: "Island", icon: "M7 3h10a3 3 0 0 1 3 3a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3a3 3 0 0 1 3 -3zM8 14h8M6 18h12", page: islandPage },
+        { id: "bar", label: "Bar", icon: "M6.5 3h11a3.5 3.5 0 0 1 3.5 3.5a3.5 3.5 0 0 1 -3.5 3.5h-11a3.5 3.5 0 0 1 -3.5 -3.5a3.5 3.5 0 0 1 3.5 -3.5zM6.5 6.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM11 6.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM15.5 6.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM6 15h12M6 19h8", page: barPage },
+        { id: "launcher", label: "Launcher and edges", icon: "M4.5 3h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-4a1.5 1.5 0 0 1 1.5 -1.5zM15.5 3h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-4a1.5 1.5 0 0 1 1.5 -1.5zM4.5 14h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-4a1.5 1.5 0 0 1 1.5 -1.5zM15.5 14h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-4a1.5 1.5 0 0 1 1.5 -1.5z", page: launcherPage },
+        { id: "notifications", label: "Notifications", icon: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0", page: notificationsPage },
+        { id: "capture", label: "Capture", icon: "M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z", page: capturePage },
+        { id: "displays", label: "Displays", icon: "M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2zM8 21h8M12 17v4", page: displaysPage },
+        { id: "lock", label: "Lock and login", icon: "M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM8 11V7a4 4 0 0 1 8 0v4", page: lockPage },
+        { id: "power", label: "Power and session", icon: "M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0", page: powerPage },
+        { id: "shortcuts", label: "Shortcuts", icon: "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10", page: shortcutsPage },
+        { id: "about", label: "About", icon: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0zM12 11v5M12 8h.01", page: aboutPage }
     ]
     readonly property int current: Math.max(0, sections.findIndex(s => s.id === Popups.settingsPage))
     function step(d) {
@@ -138,10 +139,10 @@ PanelWindow {
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                                 spacing: 10
-                                Icon {
-                                    name: navItem.modelData.icon
+                                LineIcon {
+                                    path: navItem.modelData.icon
                                     color: navItem.on ? Theme.text : Theme.muted
-                                    font.pixelSize: Theme.fsTitle
+                                    size: 16
                                 }
                                 Text {
                                     Layout.fillWidth: true
