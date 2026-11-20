@@ -169,34 +169,40 @@ ColumnLayout {
                 return d
             }
 
-            // Page turn, after Caelestia's dashboard calendar: fade and slide the old month out
-            // toward the direction of travel, then slide the new one in from the other side with
-            // a slight overshoot (Material 3 expressive spatial / effects curves).
-            readonly property int travel: 20
-            readonly property int dir: root.monthOffset > shown ? -1 : 1
-            property real animX: 0
+            // Page turn, after Caelestia's dashboard calendar: fade the old month out while it
+            // slides away, then slide the new one in with a slight overshoot (Material 3
+            // expressive spatial / effects curves). Vertical, like the wheel: a later month
+            // comes up from below, an earlier one down from above.
+            readonly property int travel: 24
+            property int dir: 1                // +1 later month, -1 earlier; fixed per turn
+            property real animY: 0
             property real animOpacity: 1
+            clip: true
             NumberAnimation {
                 id: slideOut
-                target: calTile; property: "animX"
-                to: calTile.travel * calTile.dir
+                target: calTile; property: "animY"
                 duration: 350
                 easing { type: Easing.BezierSpline; bezierCurve: [0.42, 1.67, 0.21, 0.90, 1, 1] }
             }
             Behavior on shown {
                 SequentialAnimation {
-                    ParallelAnimation {
-                        ScriptAction { script: slideOut.start() }
-                        NumberAnimation {
-                            target: calTile; property: "animOpacity"; to: 0; duration: 150
-                            easing { type: Easing.BezierSpline; bezierCurve: [0.31, 0.94, 0.34, 1.00, 1, 1] }
+                    ScriptAction {
+                        script: {
+                            // monthOffset already holds the target; shown is still the old month.
+                            calTile.dir = root.monthOffset > calTile.shown ? 1 : -1
+                            slideOut.to = -calTile.travel * calTile.dir
+                            slideOut.restart()
                         }
                     }
-                    ScriptAction { script: { slideOut.complete(); calTile.animX = calTile.travel * -calTile.dir } }
+                    NumberAnimation {
+                        target: calTile; property: "animOpacity"; to: 0; duration: 150
+                        easing { type: Easing.BezierSpline; bezierCurve: [0.31, 0.94, 0.34, 1.00, 1, 1] }
+                    }
+                    ScriptAction { script: { slideOut.stop(); calTile.animY = calTile.travel * calTile.dir } }
                     PropertyAction {}
                     ParallelAnimation {
                         NumberAnimation {
-                            target: calTile; property: "animX"; to: 0; duration: 500
+                            target: calTile; property: "animY"; to: 0; duration: 500
                             easing { type: Easing.BezierSpline; bezierCurve: [0.38, 1.21, 0.22, 1.00, 1, 1] }
                         }
                         NumberAnimation {
@@ -206,7 +212,6 @@ ColumnLayout {
                     }
                 }
             }
-
 
             // ISO 8601 week number and day of the year, for the footer.
             readonly property int isoWeek: {
@@ -229,7 +234,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         opacity: calTile.animOpacity
-                        transform: Translate { x: calTile.animX }
+                        transform: Translate { y: calTile.animY }
                         text: Qt.formatDate(calTile.month, "MMMM yyyy")
                         color: Theme.text
                         font { family: Theme.fontNum; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
@@ -271,7 +276,7 @@ ColumnLayout {
                 GridLayout {
                     Layout.fillWidth: true
                     opacity: calTile.animOpacity
-                    transform: Translate { x: calTile.animX }
+                    transform: Translate { y: calTile.animY }
                     columns: 7
                     columnSpacing: 2
                     rowSpacing: 2
@@ -333,7 +338,7 @@ ColumnLayout {
                 Rectangle {
                     visible: calTile.home
                     opacity: calTile.animOpacity
-                    transform: Translate { x: calTile.animX }
+                    transform: Translate { y: calTile.animY }
                     Layout.fillWidth: true
                     Layout.preferredHeight: 36
                     radius: 10
