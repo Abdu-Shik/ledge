@@ -31,7 +31,7 @@ ColumnLayout {
     // discovery, which follow the detail pages' visibility.
     onShownChanged: if (!shown) Popups.detail = ""
 
-    component Toggle: Rectangle {
+    component Toggle: Tile {
         id: t
         property string icon
         property string title
@@ -47,7 +47,8 @@ ColumnLayout {
         Layout.preferredWidth: 1
         Layout.preferredHeight: 52
         radius: 14
-        color: on ? Theme.accent : Theme.surface
+        fill: on ? Theme.accent : Theme.surface
+        raised: Theme.raisedTiles && !on
         opacity: enabled ? 1 : 0.4
 
         RowLayout {
@@ -250,11 +251,10 @@ ColumnLayout {
             }
         }
 
-        Rectangle {
+        Tile {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.max(detailBody.implicitHeight, 150) + 16
             radius: 14
-            color: Theme.surface
             clip: true
 
             Item {
@@ -269,12 +269,11 @@ ColumnLayout {
     }
 
     // Volume + brightness
-    Rectangle {
+    Tile {
         visible: !root.pageOpen
         Layout.fillWidth: true
         Layout.preferredHeight: levels.implicitHeight + 24
         radius: 14
-        color: Theme.surface
         clip: true
         Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.ms(160); easing.type: Easing.OutCubic } }
 
@@ -323,12 +322,12 @@ ColumnLayout {
     }
 
     // App volume entry (only while something is playing)
-    Rectangle {
+    Tile {
         visible: !root.pageOpen && root.appStreams.length > 0
         Layout.fillWidth: true
         Layout.preferredHeight: 40
         radius: 14
-        color: appsHover.hovered ? Theme.surface2 : Theme.surface
+        fill: appsHover.hovered ? Theme.surface2 : Theme.surface
         RowLayout {
             anchors { fill: parent; leftMargin: 12; rightMargin: 8 }
             spacing: 10

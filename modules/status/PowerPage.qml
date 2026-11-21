@@ -182,7 +182,7 @@ FocusScope {
         // Menu
         Repeater {
             model: page.stage === "menu" ? page.actions : []
-            Rectangle {
+            Tile {
                 id: row
                 required property var modelData
                 required property int index
@@ -190,7 +190,7 @@ FocusScope {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 48
                 radius: 14
-                color: rowHover.hovered || selected ? Theme.surface2 : Theme.surface
+                fill: rowHover.hovered || selected ? Theme.surface2 : Theme.surface
                 border.width: selected ? 2 : 0
                 border.color: Theme.text
 
@@ -236,12 +236,11 @@ FocusScope {
         }
 
         // Confirm (countdown) / blocked card
-        Rectangle {
+        Tile {
             visible: page.stage !== "menu"
             Layout.fillWidth: true
             Layout.preferredHeight: card.implicitHeight + 34
             radius: 14
-            color: Theme.surface
 
             ColumnLayout {
                 id: card
