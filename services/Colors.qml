@@ -61,8 +61,57 @@ Singleton {
             root.applyHypr(root.effective)
             Quickshell.execDetached(["mkdir", "-p", Wallpapers.stateDir])
             greeterFile.setText(JSON.stringify({ source: root.source, scheme: root.effective }) + "\n")
+            root.applyTerminal(root.effective)
         }
     }
+
+    // Terminal palette. Terminals (foot) take their 16 ANSI colours, foreground, background and
+    // cursor as OSC escape sequences. Caelestia kept them in its state dir, and the fish config
+    // (config.fish, tty-clock.fish, cmatrix.fish) replays that file in each new shell, so ledge
+    // writes the same file and also sends it to the terminals already open.
+    readonly property string termSequences: Quickshell.env("HOME") + "/.local/state/caelestia/sequences.txt"
+
+    // Classic ANSI hues (red, green, yellow, blue, magenta, cyan) pulled toward the primary's hue
+    // by half the distance, at most 15° (Material's "harmonize"), so they suit the wallpaper but
+    // stay recognisable: red still reads as an error.
+    readonly property var ansiHues: [0, 120, 50, 215, 300, 180]
+    function harmonize(hue: real, toward: real): real {
+        let d = ((toward - hue + 540) % 360) - 180
+        return (hue + Math.sign(d) * Math.min(Math.abs(d) * 0.5, 15) + 360) % 360
+    }
+    function terminalPalette(s: var): var {
+        const p = Qt.color(s.primary)
+        const toward = p.hslHue < 0 ? 0 : p.hslHue * 360
+        const sat = Math.max(0.45, Math.min(0.75, p.hslSaturation + 0.2))
+        const hex = c => "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("")
+        const tint = (h, l) => hex(Qt.hsla(harmonize(h, toward) / 360, sat, l, 1))
+        const normal = ansiHues.map(h => tint(h, 0.68))
+        const bright = ansiHues.map(h => tint(h, 0.80))
+        return {
+            fg: s.on_surface, bg: s.surface, cursor: s.primary,
+            ansi: [s.surface_container_highest ?? s.surface_variant].concat(normal, [s.on_surface_variant],
+                   [s.outline], bright, [s.on_surface])
+        }
+    }
+    function terminalSequences(t: var): string {
+        const rgb = h => "rgb:" + h.slice(1, 3) + "/" + h.slice(3, 5) + "/" + h.slice(5, 7)
+        const osc = body => "\x1b]" + body + "\x1b\\"
+        let out = osc("10;" + rgb(t.fg)) + osc("11;" + rgb(t.bg)) + osc("12;" + rgb(t.cursor))
+        t.ansi.forEach((c, i) => { if (c) out += osc("4;" + i + ";" + rgb(c)) })
+        return out
+    }
+    function applyTerminal(s: var) {
+        if (!s.primary || !s.surface || !s.on_surface) return
+        const seq = terminalSequences(terminalPalette(s))
+        if (seq === lastTerminal) return
+        lastTerminal = seq
+        // Write the file, then send it to every terminal of this user that is open now.
+        Quickshell.execDetached(["sh", "-c",
+            'mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1.tmp" && mv -f "$1.tmp" "$1" && ' +
+            'for t in /dev/pts/[0-9]*; do [ -O "$t" ] && [ -w "$t" ] && cat "$1" > "$t"; done 2>/dev/null; true',
+            "_", termSequences, seq])
+    }
+    property string lastTerminal: ""
 
     // matugen 2.x: colors.dark.<role> = "#hex"
     // matugen 3.x+: colors.<role>.dark = { color: "#hex" } (or a bare "#hex")
