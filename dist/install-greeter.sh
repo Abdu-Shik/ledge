@@ -113,5 +113,9 @@ command = "start-hyprland -- -c $share/hyprland.lua"
 user = "greeter"
 TOML
 
-echo "Installed. GDM is still the login manager."
-echo "Next: sudo $0 enable   (then reboot)"
+if systemctl is-enabled --quiet greetd.service; then
+    echo "Installed. greetd is the login manager: sudo systemctl restart greetd to load it now."
+else
+    echo "Installed. GDM is still the login manager."
+    echo "Next: sudo $0 enable   (then reboot)"
+fi
