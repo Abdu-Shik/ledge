@@ -36,16 +36,25 @@ clipboard rows need JetBrainsMono Nerd Font (both from your distro packages).
 Install `matugen` (`pacman -S matugen`) for a palette that follows the wallpaper.
 It is regenerated on every wallpaper change and cached in `~/.config/ledge/colors.json`.
 Without matugen, or with `LEDGE_STATIC_COLORS=1`, the built-in palette is used.
-Warning, error and recording colors stay fixed. The same palette is written into
-`~/.config/hypr/scheme/current.lua` (Caelestia layout) and Hyprland is reloaded, so
-window borders follow it too.
+Warning, error and recording colors stay fixed.
+
+`theme/apply.py` then colours the rest of the desktop from the same palette (needs
+`python-materialyoucolor`; Discord themes also need `dart-sass`):
+
+- the terminal: `~/.local/state/ledge/sequences.txt`, sent to open terminals and replayed by new
+  shells (`cat ~/.local/state/ledge/sequences.txt` in your shell's startup);
+- Hyprland: `~/.config/hypr/scheme/current.lua`, then a reload, so window borders follow;
+- apps, when installed: GTK and Thunar, Qt (qtengine, `ledge.colors`), btop (theme `ledge`),
+  htop, nvtop, cava, fuzzel, Discord clients, Zed, Spotify (spicetify), Warp, Pandora.
+
+The templates in `theme/templates` come from Caelestia's CLI (GPL-3.0, see the NOTICE there).
 
 ## Keybindings
 
 The shell binds nothing itself. It registers Hyprland global shortcuts named `ledge:<name>`
 (launcher, status, notifications, overviewNext, lock, screenshot, record, brightnessUp, media...;
 `hyprctl globalshortcuts` lists them) and `dist/keybinds.lua` binds them using the key names from
-your `variables.lua`, the same layout as the Caelestia binds. Setup steps are in that file's header.
+your `variables.lua`. Setup steps are in that file's header.
 
 ## Develop in a nested Hyprland
 
@@ -178,8 +187,8 @@ Not testable nested: real DPMS, brightness, lid switch, suspend, the GPU/HDMI pa
 
 `dist/ledge.service` runs the shell under systemd with `Restart=on-failure`
 (max 5 restarts per 30 s). It is **not** installed by anything in this repo.
-Only one shell should own the notification service and the bar, so stop
-Caelestia first.
+Only one shell should own the notification service and the bar, so stop any
+other shell first.
 
 ```sh
 mkdir -p ~/.config/systemd/user

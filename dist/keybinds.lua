@@ -1,15 +1,8 @@
--- ledge keybinds for Hyprland (Lua config). Mirrors the Caelestia binds in
--- ~/.config/hypr/hyprland/keybinds.lua, reusing your `variables` key names, but sends them to
--- ledge through global shortcuts ("ledge:<name>") instead of Caelestia.
+-- ledge keybinds for Hyprland (Lua config): keys from your `variables` (~/.config/hypr/variables.lua)
+-- sent to ledge as global shortcuts ("ledge:<name>").
 --
--- Use it:
---   1. Copy or symlink this file to ~/.config/hypr/hyprland/ledge-keybinds.lua
---   2. In keybinds.lua, comment out the Caelestia binds listed below (the same key cannot be bound
---      twice) and add:  require("hyprland.ledge-keybinds")
---   3. Stop Caelestia first (qs -c caelestia kill) and start ledge (qs -p /path/to/shell.qml).
---
--- Caelestia binds this replaces: kbLauncher, kbSession, kbShowSidebar, kbClearNotifs, kbShowPanels,
--- kbLock, kbScreenshotFreeze/Region, brightness, media. dist/switch-shell.sh does all of this.
+-- Use it: copy this file to ~/.config/hypr/hyprland/ledge-keybinds.lua; keybinds.lua loads it with
+-- require("hyprland.ledge-keybinds"). Settings › Shortcuts shows what each key runs.
 
 local vars = require("variables")
 
@@ -32,9 +25,9 @@ local function bind(keys, name, flags)
     end
 end
 
--- Launcher: tapping SUPER alone opens it (on release, like your Caelestia bind).
+-- Launcher: tapping SUPER alone opens it (on release).
 -- A "release" bind that calls global() reaches the shell as no event at all on Hyprland 0.57, so
--- this one goes through IPC instead (same as the Caelestia bind did).
+-- this one goes through IPC instead.
 local qml = os.getenv("LEDGE_QML") or (os.getenv("HOME") .. "/Projects/ledge/shell.qml")
 for _, key in ipairs(flatten(vars.kbLauncher)) do
     hl.bind(key, hl.dsp.exec_cmd("qs -p " .. qml .. " ipc call popups toggle launcher"), { release = true, ignore_mods = true })
@@ -48,14 +41,13 @@ bind(vars.kbClearNotifs, "clearNotifs", locked)
 bind(vars.kbLock, "lock")
 bind("SUPER + I", "settings")             -- settings window (last section shown)
 
--- Screenshots: ledge has no freeze mode, so the two Caelestia "global" screenshot keys grab a
--- region / the active window. Alt+Tab keeps cycling windows; to use the switcher instead:
+-- Screenshots: kbScreenshotFreeze grabs a region, kbScreenshotRegion the active window. Alt+Tab keeps cycling windows; to use the switcher instead:
 --   bind(vars.kbWindowCycleNext, "overviewNext")  -- and remove your window.cycle_next bind
 bind(vars.kbScreenshotFreeze, "screenshot")
 bind(vars.kbScreenshotRegion, "screenshotWindow")
 bind(vars.kbScreenshot, "screenshotScreen")      -- Print: whole screen
 
--- Recording and the colour picker are ledge's own too (no Caelestia CLI needed).
+-- Recording and the colour picker.
 bind(vars.kbRecord, "record")                    -- start/stop, whole screen
 bind(vars.kbRecordSound, "recordSound")          -- same, with system sound
 bind(vars.kbRecordRegion, "recordRegion")        -- same, a region

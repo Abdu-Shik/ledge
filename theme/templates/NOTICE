@@ -1,0 +1,6 @@
+These templates are copied from caelestia-cli (https://github.com/caelestia-dots/cli),
+src/caelestia/data/templates, and are licensed under the GNU General Public License v3.0
+(GPL-3.0-only), like the project they come from. ledge fills them with theme/apply.py.
+
+data/emojis.txt (the emoji picker list) is built from emojibase
+(https://github.com/milesj/emojibase, MIT), as caelestia-cli's `emoji --fetch` makes it.

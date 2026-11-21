@@ -135,7 +135,7 @@ SettingsPage {
     SettingRow {
         label: "Bindings file"
         description: page.bindsMissing
-            ? "~/.config/hypr/hyprland/ledge-keybinds.lua is missing, so no ledge keys are bound. dist/switch-shell.sh ledge installs it."
+            ? "~/.config/hypr/hyprland/ledge-keybinds.lua is missing, so no ledge keys are bound. Copy dist/keybinds.lua there."
             : "~/.config/hypr/hyprland/ledge-keybinds.lua, keys from variables.lua. Edit them there; this page follows."
         PillButton {
             visible: !page.bindsMissing
