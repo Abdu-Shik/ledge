@@ -75,6 +75,7 @@ pacman -S --needed --noconfirm greetd hyprland
 
 assemble "$share"
 cp -f "$root/dist/greeter-hyprland.lua" "$share/hyprland.lua"
+install -m 755 "$root/dist/greeter-session.sh" "$share/session.sh"
 
 # Fonts: the shell's live in the user's home, which the greeter user cannot read.
 if [ -d "$home/.local/share/fonts/ledge" ]; then

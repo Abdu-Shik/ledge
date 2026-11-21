@@ -274,12 +274,9 @@ ShellRoot {
         interval: 700
         onTriggered: {
             const cmd = root.session.exec.split(/\s+/).filter(a => a !== "" && !/^%[a-zA-Z]$/.test(a))
-            // A session that just ended (e.g. Hyprland via terminate-session) leaves the
-            // user manager alive for a few seconds with graphical-session.target still
-            // active; gnome-session then aborts with "A graphical session is already
-            // running!". Stop the stale target first, then exec the real session.
-            const reset = 'timeout 10 systemctl --user stop graphical-session.target 2>/dev/null; exec "$@"'
-            Greetd.launch(["sh", "-c", reset, "sh"].concat(cmd),["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=" + root.session.id])
+            // The wrapper stops a stale graphical-session.target, then execs the session
+            // (see dist/greeter-session.sh). greetd space-joins argv, so no inline sh -c.
+            Greetd.launch(["/usr/share/ledge-greeter/session.sh"].concat(cmd), ["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=" + root.session.id])
         }
     }
 
