@@ -89,8 +89,10 @@ Singleton {
         const bright = ansiHues.map(h => tint(h, 0.80))
         return {
             fg: s.on_surface, bg: s.surface, cursor: s.primary,
+            // 16-18 are Caelestia's extras: primary, secondary, tertiary. The fish greeting
+            // prints in colour 16; unset, it is the 256-colour default, black.
             ansi: [s.surface_container_highest ?? s.surface_variant].concat(normal, [s.on_surface_variant],
-                   [s.outline], bright, [s.on_surface])
+                   [s.outline], bright, [s.on_surface], [s.primary, s.secondary, s.tertiary])
         }
     }
     function terminalSequences(t: var): string {
