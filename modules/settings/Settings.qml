@@ -269,10 +269,10 @@ PanelWindow {
     Component { id: barPage; BarPage {} }
     Component { id: launcherPage; LauncherPage {} }
     Component { id: lockPage; LockPage {} }
-    Component { id: aboutPage; PendingPage { title: "About"; description: "What is running and where its files live." } }
+    Component { id: aboutPage; AboutPage {} }
     Component { id: islandPage; IslandPage {} }
     Component { id: notificationsPage; NotificationsPage {} }
     Component { id: capturePage; CapturePage {} }
     Component { id: powerPage; PowerPage {} }
-    Component { id: shortcutsPage; PendingPage { title: "Shortcuts"; description: "Actions you can bind to keys. Hyprland owns the binding; these run shell actions over IPC." } }
+    Component { id: shortcutsPage; ShortcutsPage {} }
 }

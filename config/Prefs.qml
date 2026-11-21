@@ -62,6 +62,15 @@ Singleton {
         if (missing) file.writeAdapter()
     }
 
+    // Settings › About › Reset: every setting back to its default, written in one go.
+    function resetAll() {
+        filling = true
+        for (const name of sections)
+            for (const k in defaults[name]) adapter[name][k] = defaults[name][k]
+        filling = false
+        file.writeAdapter()
+    }
+
     // The greeter runs as another user and reads its own copy of the login settings. Written when
     // its state dir is writable (the greeter is installed); otherwise skipped.
     function syncGreeter() {
