@@ -69,7 +69,8 @@ def darken(c: Hct, amount: float) -> Hct:
     return Hct.from_hct(c.hue, c.chroma - diff / 5, c.tone - diff)
 
 
-# Terminal base: gruvbox dark. Its hues are turned toward the wallpaper by half the gap, at most
+# Terminal base: gruvbox dark (colours 0, 7, 8 and 15 are then replaced by the palette's
+# neutrals, see build). Its hues are turned toward the wallpaper by half the gap, at most
 # 15°, so red still reads as red (Caelestia turned them 80%, up to 100°: everything went green).
 TERM_BASE = ["282828", "CC241D", "98971A", "D79921", "458588", "B16286", "689D6A", "A89984",
              "928374", "FB4934", "B8BB26", "FABD2F", "83A598", "D3869B", "8EC07C", "EBDBB2"]
@@ -103,6 +104,10 @@ def build(scheme: dict[str, str]) -> dict[str, str]:
 
     for i, base in enumerate(TERM_BASE):
         c[f"term{i}"] = to_hex(harmonize(hct(base), source, 0.5, 15, 0.35 if i < 8 else 0.2))
+    # Black, white and the two greys come from the palette's neutrals: gruvbox's are warm cream,
+    # which reads orange next to a cool wallpaper (fastfetch labels, prompts, plain text).
+    c.update(term0=c["surfaceContainerHighest"], term7=c["onSurfaceVariant"],
+             term8=c["outline"], term15=c["onSurface"])
     for name, base in NAMED_BASE.items():
         c[name] = to_hex(harmonize(hct(base), source, 0.5, 15, 0.05))
     primary, sel = hct(c["primary"]), hct(c["onPrimaryFixedVariant"])
