@@ -46,6 +46,7 @@ bind(vars.kbShowSidebar, "notifications")  -- notification drawer
 bind(vars.kbShowPanels, "dock")
 bind(vars.kbClearNotifs, "clearNotifs", locked)
 bind(vars.kbLock, "lock")
+bind("SUPER + I", "settings")             -- settings window (last section shown)
 
 -- Screenshots: ledge has no freeze mode, so the two Caelestia "global" screenshot keys grab a
 -- region / the active window. Alt+Tab keeps cycling windows; to use the switcher instead:
@@ -74,7 +75,6 @@ bind({ vars.kbMediaStop, "XF86AudioStop" }, "mediaStop", locked)
 
 -- Not bound by default (add keys if you want them):
 --   bind("SUPER + SHIFT + N", "dnd")          toggle do not disturb
---   bind("SUPER + I", "settings")             settings window (last section shown)
 --   bind("SUPER + P", "displays")             display settings
 --   bind("SUPER + T", "workspaces")           workspaces popup
 --   bind("SUPER + C", "island")               clock island
