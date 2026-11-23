@@ -212,7 +212,9 @@ PanelWindow {
         items.push({ separator: true })
         if (Apps.isPinned(entry.id)) items.push({ text: "Unpin", icon: "keep_off", action: () => Apps.unpin(entry.id) })
         else items.push({ text: "Pin", icon: "keep", action: () => Apps.pin(entry.id) })
-        appMenu.open(item, x, y, items)
+        // Menu coordinates are screen coordinates: the drawer starts margins.top below the top.
+        const p = item.mapToItem(null, x, y)
+        appMenu.open(win.screen, p.x, p.y + win.margins.top, items)
     }
 
     ContextMenu {

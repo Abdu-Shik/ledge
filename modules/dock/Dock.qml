@@ -74,7 +74,9 @@ PanelWindow {
                 action: () => { for (const w of wins) w.close() }
             })
         }
-        if (items.length) appMenu.open(item, x, y, items)
+        // Menu coordinates are screen coordinates: the dock window sits on the bottom edge.
+        const p = item.mapToItem(null, x, y)
+        if (items.length) appMenu.open(win.screen, p.x, p.y + (win.screen?.height ?? 0) - win.height, items)
     }
 
     ContextMenu {

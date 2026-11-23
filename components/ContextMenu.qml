@@ -1,32 +1,33 @@
 import Quickshell
-import Quickshell.Hyprland
+import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import qs.config
 
-// Right-click menu shared by the shell. open(item, x, y, items) shows it at (x, y) in item's
-// coordinates; it flips or slides to stay on screen. items is a list of
+// Right-click menu shared by the shell. open(screen, x, y, items) shows it at (x, y) in that
+// screen's coordinates, kept inside the screen. items is a list of
 //   { text, icon (Material Symbols name, optional), action (function), danger, enabled }
-// or { separator: true }. A pick, Esc or a click outside closes it; Up/Down/Enter work too.
-// Owners keep their surface open while `visible` is true; `dismissed` fires on close (the pointer leaves it for the menu).
-PopupWindow {
+// or { separator: true }. A pick, Esc or a click anywhere outside closes it; Up/Down/Enter work.
+// It is a full-screen transparent overlay layer, so it holds the keyboard and sees every click
+// outside the menu (a Hyprland focus grab on a popup never activated). Owners keep their surface
+// open while `visible` is true; `dismissed` fires on close.
+PanelWindow {
     id: root
 
     property var items: []
     property int current: -1
     // Open above the click instead of below it (the dock, at the bottom edge).
     property bool upward: false
+    property real atX: 0
+    property real atY: 0
     signal dismissed()
 
-    function open(item, x, y, list) {
-        if (visible) visible = false
+    function open(scr, x, y, list) {
+        if (scr) screen = scr
         items = list
         current = -1
-        anchor.item = item
-        anchor.rect.x = x
-        anchor.rect.y = y
-        anchor.rect.width = 1
-        anchor.rect.height = 1
+        atX = x
+        atY = y
         visible = true
         keys.forceActiveFocus()
     }
@@ -61,34 +62,47 @@ PopupWindow {
 
     visible: false
     color: "transparent"
-    anchor.edges: Edges.Top | Edges.Left
-    anchor.gravity: (upward ? Edges.Top : Edges.Bottom) | Edges.Right
-    anchor.adjustment: PopupAdjustment.All
-    implicitWidth: Math.max(180, Math.min(320, column.implicitWidth + 12))
-    implicitHeight: column.implicitHeight + 12
+    anchors { top: true; bottom: true; left: true; right: true }
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "ledge-menu"
+    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    HyprlandFocusGrab {
-        windows: [root]
-        active: root.visible
-        onCleared: root.close()
+    // Any click outside the menu closes it.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        onPressed: root.close()
+    }
+
+    Item {
+        id: keys
+        focus: true
+        Keys.onEscapePressed: root.close()
+        Keys.onDownPressed: root.step(1)
+        Keys.onUpPressed: root.step(-1)
+        Keys.onReturnPressed: root.pick(root.current)
+        Keys.onEnterPressed: root.pick(root.current)
     }
 
     Rectangle {
-        anchors.fill: parent
+        id: box
+        width: Math.max(180, Math.min(320, column.implicitWidth + 12))
+        height: column.implicitHeight + 12
+        // At the click, flipped to the other side when it would leave the screen, then clamped.
+        x: Math.max(8, Math.min(root.atX + width > root.width - 8 ? root.atX - width : root.atX, root.width - width - 8))
+        y: {
+            const below = root.atY, above = root.atY - height
+            const want = root.upward ? (above < 8 ? below : above) : (below + height > root.height - 8 ? above : below)
+            return Math.max(8, Math.min(want, root.height - height - 8))
+        }
         radius: 14
         color: Theme.bg
         border.width: 1
         border.color: Theme.border
 
-        Item {
-            id: keys
-            focus: true
-            Keys.onEscapePressed: root.close()
-            Keys.onDownPressed: root.step(1)
-            Keys.onUpPressed: root.step(-1)
-            Keys.onReturnPressed: root.pick(root.current)
-            Keys.onEnterPressed: root.pick(root.current)
-        }
+        // Clicks on the menu's padding and separators must not reach the outside catcher.
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
         ColumnLayout {
             id: column
