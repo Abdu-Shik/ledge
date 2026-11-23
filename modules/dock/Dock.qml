@@ -96,9 +96,10 @@ PanelWindow {
 
     Item {
         id: strip
-        // Spans the middle of the bottom edge (420 px in from each side on a 1440 px screen).
+        // Same width as the dock, centred under it, on any screen size.
         height: win.stripHeight
-        anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 420; rightMargin: 420 }
+        width: pill.width
+        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
         // Open only after the pointer has rested on the edge, so a passing cursor does not trigger it.
         HoverHandler {
             id: stripHover
@@ -167,7 +168,7 @@ PanelWindow {
                             Layout.preferredWidth: Math.round(44 * win.unit)
                             Layout.preferredHeight: Math.round(44 * win.unit)
                             radius: Math.round(12 * win.unit)
-                            color: appHover.hovered ? Theme.surface2 : Theme.surface2
+                            color: appHover.hovered ? Theme.surface3 : Theme.surface2
                             Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
 
                             IconImage {
