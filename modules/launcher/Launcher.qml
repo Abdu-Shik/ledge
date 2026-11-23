@@ -195,7 +195,7 @@ PanelWindow {
     }
 
     // Wheel scrolling for All apps and search results. Flickable's own wheel handling moves only
-    // a few pixels per notch, so the views turn it off (interactive: false) and scroll here.
+    // a few pixels per notch, so the views turn it off (interactive: false) and wheelArea calls this.
     function wheelScroll(view, e) {
         const dy = e.pixelDelta.y !== 0 ? e.pixelDelta.y * 2 : e.angleDelta.y / 120 * 180
         const max = Math.max(view.contentHeight - view.height + view.originY, view.originY)
@@ -459,7 +459,6 @@ PanelWindow {
                     GridView {
                         id: appGrid
                         interactive: false
-                        WheelHandler { onWheel: e => win.wheelScroll(appGrid, e) }
                         visible: win.gridView
                         anchors { top: allHeader.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
                         clip: true
@@ -484,7 +483,6 @@ PanelWindow {
                     ListView {
                         id: appList
                         interactive: false
-                        WheelHandler { onWheel: e => win.wheelScroll(appList, e) }
                         visible: !win.gridView
                         anchors { top: allHeader.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
                         clip: true
@@ -620,7 +618,6 @@ PanelWindow {
             ListView {
                 id: list
                 interactive: false
-                WheelHandler { onWheel: e => win.wheelScroll(list, e) }
                 visible: win.searching && !win.calcMode
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -689,6 +686,19 @@ PanelWindow {
                     color: Theme.muted
                     font { family: Theme.font; pixelSize: Theme.fsLabel }
                 }
+            }
+        }
+
+        // Wheel only (no buttons, no hover), so taps and hover still reach the tiles underneath.
+        MouseArea {
+            id: wheelArea
+            anchors.fill: parent
+            acceptedButtons: Qt.NoButton
+            onWheel: wheel => {
+                const view = win.searching ? (win.calcMode ? null : list) : allApps.currentView
+                const p = view ? view.mapFromItem(wheelArea, wheel.x, wheel.y) : null
+                if (!p || p.x < 0 || p.y < 0 || p.x > view.width || p.y > view.height) { wheel.accepted = false; return }
+                win.wheelScroll(view, wheel)
             }
         }
     }
