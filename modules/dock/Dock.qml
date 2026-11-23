@@ -17,6 +17,16 @@ PanelWindow {
     // Settings › Launcher and edges › Dock size: tile, icon and slot sizes scale together.
     readonly property real unit: ({ small: 0.82, medium: 1, large: 1.18 })[Prefs.launcher.dockSize] ?? 1
     readonly property real dockHeight: Math.round(72 * unit)
+    // At most 90% of the screen wide. Past that, icons shrink (down to 60%); past that too, the
+    // row scrolls sideways with the wheel.
+    readonly property real maxWidth: (screen?.width ?? 1920) * 0.9
+    readonly property real fit: {
+        const n = items.length
+        if (n === 0) return 1
+        const room = maxWidth - 28 - (n - 1) * 8
+        return Math.max(0.6, Math.min(1, room / (n * 52 * unit)))
+    }
+    readonly property real tile: unit * fit
     readonly property real stripHeight: 4
     property bool hovered: false
     // Also stays up while its right-click menu is open (the pointer leaves the pill for it).
@@ -120,7 +130,7 @@ PanelWindow {
     Rectangle {
         id: pill
         // Fits its apps; grows and shrinks smoothly as apps open, close or get pinned.
-        width: row.implicitWidth + 28
+        width: scroller.width + 28
         Behavior on width { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
         height: win.dockHeight
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
@@ -144,73 +154,98 @@ PanelWindow {
         }
         Timer { id: closeTimer; interval: 0; onTriggered: win.hovered = false }
 
-        RowLayout {
-            id: row
+        Flickable {
+            id: scroller
             anchors.centerIn: parent
-            spacing: 8
+            width: Math.min(row.implicitWidth, win.maxWidth - 28)
+            height: row.implicitHeight
+            contentWidth: row.implicitWidth
+            contentHeight: row.implicitHeight
+            interactive: false
+            clip: true
 
-            Repeater {
-                model: win.items
+            RowLayout {
+                id: row
+                spacing: 8
 
-                Item {
-                    id: app
-                    required property var modelData
-                    readonly property var windows: modelData.windows
-                    readonly property bool running: windows.length > 0
+                Repeater {
+                    model: win.items
 
-                    implicitWidth: Math.round(52 * win.unit)
-                    implicitHeight: Math.round(62 * win.unit)
+                    Item {
+                        id: app
+                        required property var modelData
+                        readonly property var windows: modelData.windows
+                        readonly property bool running: windows.length > 0
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 5
+                        implicitWidth: Math.round(52 * win.tile)
+                        implicitHeight: Math.round(62 * win.tile)
 
-                        Item { Layout.fillHeight: true }
-                        Rectangle {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: Math.round(44 * win.unit)
-                            Layout.preferredHeight: Math.round(44 * win.unit)
-                            radius: Math.round(12 * win.unit)
-                            color: appHover.hovered ? Theme.surface3 : Theme.surface2
-                            Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: 5
 
-                            IconImage {
-                                anchors.centerIn: parent
-                                implicitSize: Math.round(28 * win.unit)
-                                source: Quickshell.iconPath(app.modelData.entry?.icon ?? app.modelData.id, "application-x-executable")
+                            Item { Layout.fillHeight: true }
+                            Rectangle {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: Math.round(44 * win.tile)
+                                Layout.preferredHeight: Math.round(44 * win.tile)
+                                radius: Math.round(12 * win.tile)
+                                color: appHover.hovered ? Theme.surface3 : Theme.surface2
+                                Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
+
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    implicitSize: Math.round(28 * win.tile)
+                                    source: Quickshell.iconPath(app.modelData.entry?.icon ?? app.modelData.id, "application-x-executable")
+                                }
+                            }
+                            // Running indicator; always takes its space so icons do not jump.
+                            Rectangle {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: 5
+                                Layout.preferredHeight: 5
+                                radius: 3
+                                color: app.running && Prefs.launcher.runningDots ? Theme.accent : "transparent"
+                            }
+                            Item { Layout.fillHeight: true }
+                        }
+
+                        HoverHandler { id: appHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler {
+                            onTapped: {
+                                if (app.running) {
+                                    const i = app.windows.findIndex(w => w.activated)
+                                    app.windows[(i + 1) % app.windows.length].activate()
+                                } else if (app.modelData.entry) {
+                                    app.modelData.entry.execute()
+                                }
                             }
                         }
-                        // Running indicator; always takes its space so icons do not jump.
-                        Rectangle {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: 5
-                            Layout.preferredHeight: 5
-                            radius: 3
-                            color: app.running && Prefs.launcher.runningDots ? Theme.accent : "transparent"
+                        TapHandler {
+                            acceptedButtons: Qt.MiddleButton
+                            onTapped: if (app.modelData.entry) app.modelData.entry.execute()
                         }
-                        Item { Layout.fillHeight: true }
-                    }
-
-                    HoverHandler { id: appHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        onTapped: {
-                            if (app.running) {
-                                const i = app.windows.findIndex(w => w.activated)
-                                app.windows[(i + 1) % app.windows.length].activate()
-                            } else if (app.modelData.entry) {
-                                app.modelData.entry.execute()
-                            }
+                        TapHandler {
+                            acceptedButtons: Qt.RightButton
+                            onTapped: (p) => win.showMenu(app, p.position.x, p.position.y, app.modelData)
                         }
-                    }
-                    TapHandler {
-                        acceptedButtons: Qt.MiddleButton
-                        onTapped: if (app.modelData.entry) app.modelData.entry.execute()
-                    }
-                    TapHandler {
-                        acceptedButtons: Qt.RightButton
-                        onTapped: (p) => win.showMenu(app, p.position.x, p.position.y, app.modelData)
                     }
                 }
+            }
+        }
+
+        // Wheel scrolls the row sideways, only when it is wider than the dock can show. No buttons
+        // or hover, so clicks and hover still reach the icons.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.NoButton
+            onWheel: wheel => {
+                const over = scroller.contentWidth - scroller.width
+                if (over <= 0) { wheel.accepted = false; return }
+                const d = wheel.pixelDelta.y || wheel.pixelDelta.x
+                    ? (wheel.pixelDelta.y || wheel.pixelDelta.x) * 2
+                    : (wheel.angleDelta.y || wheel.angleDelta.x) / 120 * 120
+                scroller.contentX = Math.max(0, Math.min(scroller.contentX - d, over))
             }
         }
     }
