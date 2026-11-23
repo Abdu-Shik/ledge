@@ -96,9 +96,10 @@ PanelWindow {
 
     Item {
         id: strip
-        // Same width as the dock, centred under it, on any screen size.
+        // Same width as the dock, centred under it, on any screen size. At least 240 px so a dock
+        // with one or two apps still has an edge that is easy to hit.
         height: win.stripHeight
-        width: pill.width
+        width: Math.max(pill.width, 240)
         anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
         // Open only after the pointer has rested on the edge, so a passing cursor does not trigger it.
         HoverHandler {
@@ -118,7 +119,9 @@ PanelWindow {
 
     Rectangle {
         id: pill
-        width: Math.max(480, row.implicitWidth + 28)
+        // Fits its apps; grows and shrinks smoothly as apps open, close or get pinned.
+        width: row.implicitWidth + 28
+        Behavior on width { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
         height: win.dockHeight
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
         anchors.bottomMargin: win.shown ? 0 : -height
