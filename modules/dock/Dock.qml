@@ -40,12 +40,14 @@ PanelWindow {
         }
         const out = []
         for (const e of Apps.dock) {
-            out.push({ entry: e, id: e.id, windows: byKey[e.id]?.windows ?? [] })
+            out.push({ entry: e, id: e.id, windows: byKey[e.id]?.windows ?? [], pinned: true })
             delete byKey[e.id]
         }
         for (const k of Object.keys(byKey)) out.push(byKey[k])
         return out
     }
+    readonly property var pinnedItems: items.filter(i => i.pinned === true)
+    readonly property var runningItems: items.filter(i => i.pinned !== true)
 
     function showMenu(item, x, y, app) {
         const e = app.entry, wins = app.windows
@@ -160,69 +162,20 @@ PanelWindow {
                 id: row
                 spacing: 8
 
-                Repeater {
-                    model: win.items
+                Repeater { model: win.pinnedItems; delegate: appDelegate }
 
-                    Item {
-                        id: app
-                        required property var modelData
-                        readonly property var windows: modelData.windows
-                        readonly property bool running: windows.length > 0
-
-                        implicitWidth: Math.round(52 * win.unit)
-                        implicitHeight: Math.round(62 * win.unit)
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            spacing: 5
-
-                            Item { Layout.fillHeight: true }
-                            Rectangle {
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: Math.round(44 * win.unit)
-                                Layout.preferredHeight: Math.round(44 * win.unit)
-                                radius: Math.round(12 * win.unit)
-                                color: appHover.hovered ? Theme.surface3 : Theme.surface2
-                                Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
-
-                                IconImage {
-                                    anchors.centerIn: parent
-                                    implicitSize: Math.round(28 * win.unit)
-                                    source: Quickshell.iconPath(app.modelData.entry?.icon ?? app.modelData.id, "application-x-executable")
-                                }
-                            }
-                            // Running indicator; always takes its space so icons do not jump.
-                            Rectangle {
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: 5
-                                Layout.preferredHeight: 5
-                                radius: 3
-                                color: app.running && Prefs.launcher.runningDots ? Theme.accent : "transparent"
-                            }
-                            Item { Layout.fillHeight: true }
-                        }
-
-                        HoverHandler { id: appHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler {
-                            onTapped: {
-                                if (app.running) {
-                                    const i = app.windows.findIndex(w => w.activated)
-                                    app.windows[(i + 1) % app.windows.length].activate()
-                                } else if (app.modelData.entry) {
-                                    app.modelData.entry.execute()
-                                }
-                            }
-                        }
-                        TapHandler {
-                            acceptedButtons: Qt.MiddleButton
-                            onTapped: if (app.modelData.entry) app.modelData.entry.execute()
-                        }
-                        TapHandler {
-                            acceptedButtons: Qt.RightButton
-                            onTapped: (p) => win.showMenu(app, p.position.x, p.position.y, app.modelData)
-                        }
-                    }
+                // Divider between pinned apps and other running apps; only when both exist.
+                Rectangle {
+                    visible: win.pinnedItems.length > 0 && win.runningItems.length > 0
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.leftMargin: 2
+                    Layout.rightMargin: 2
+                    implicitWidth: 1
+                    implicitHeight: Math.round(36 * win.unit)
+                    color: Theme.border
                 }
+
+                Repeater { model: win.runningItems; delegate: appDelegate }
             }
         }
 
@@ -238,6 +191,71 @@ PanelWindow {
                     ? (wheel.pixelDelta.y || wheel.pixelDelta.x) * 2
                     : (wheel.angleDelta.y || wheel.angleDelta.x) / 120 * 120
                 scroller.contentX = Math.max(0, Math.min(scroller.contentX - d, over))
+            }
+        }
+    }
+
+    // One dock icon: pinned apps and other running apps use the same delegate.
+    Component {
+        id: appDelegate
+
+        Item {
+            id: app
+            required property var modelData
+            readonly property var windows: modelData.windows
+            readonly property bool running: windows.length > 0
+
+            implicitWidth: Math.round(52 * win.unit)
+            implicitHeight: Math.round(62 * win.unit)
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 5
+
+                Item { Layout.fillHeight: true }
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: Math.round(44 * win.unit)
+                    Layout.preferredHeight: Math.round(44 * win.unit)
+                    radius: Math.round(12 * win.unit)
+                    color: appHover.hovered ? Theme.surface3 : Theme.surface2
+                    Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
+
+                    IconImage {
+                        anchors.centerIn: parent
+                        implicitSize: Math.round(28 * win.unit)
+                        source: Quickshell.iconPath(app.modelData.entry?.icon ?? app.modelData.id, "application-x-executable")
+                    }
+                }
+                // Running indicator; always takes its space so icons do not jump.
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 5
+                    Layout.preferredHeight: 5
+                    radius: 3
+                    color: app.running && Prefs.launcher.runningDots ? Theme.accent : "transparent"
+                }
+                Item { Layout.fillHeight: true }
+            }
+
+            HoverHandler { id: appHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler {
+                onTapped: {
+                    if (app.running) {
+                        const i = app.windows.findIndex(w => w.activated)
+                        app.windows[(i + 1) % app.windows.length].activate()
+                    } else if (app.modelData.entry) {
+                        app.modelData.entry.execute()
+                    }
+                }
+            }
+            TapHandler {
+                acceptedButtons: Qt.MiddleButton
+                onTapped: if (app.modelData.entry) app.modelData.entry.execute()
+            }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: (p) => win.showMenu(app, p.position.x, p.position.y, app.modelData)
             }
         }
     }
