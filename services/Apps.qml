@@ -2,7 +2,7 @@ pragma Singleton
 import Quickshell
 import QtQuick
 
-// Pinned apps shared by the launcher grid and the dock. Each slot lists desktop-entry ids in
+// Pinned apps shared by the launcher grid and the dock, and the launcher's full app list. Each slot lists desktop-entry ids in
 // order of preference; the first one that is installed wins, slots with none are skipped.
 Singleton {
     readonly property var slots: [
@@ -27,6 +27,11 @@ Singleton {
         }
         return out
     }
+
+    // Every app the launcher lists under All apps: visible desktop entries, sorted by name.
+    readonly property var all: DesktopEntries.applications.values
+        .filter(e => !e.noDisplay)
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
 
     // The dock shows the first seven.
     readonly property var dock: pinned.slice(0, 7)

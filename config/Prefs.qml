@@ -166,6 +166,7 @@ Singleton {
                 property bool searchFiles: true
                 property bool calculator: true
                 property bool clipboard: true
+                property string appView: "grid"         // All apps section: "grid" | "list"
                 // Dock
                 property bool runningDots: true
                 property string dockSize: "medium"      // "small" | "medium" | "large"

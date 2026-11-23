@@ -8,9 +8,9 @@ import qs.components
 import qs.config
 import qs.services
 
-// Left edge drawer: search, pinned apps, clipboard history. Hover the left screen edge (or
-// `qs ipc call popups toggle launcher`) to slide it out. Typing replaces the browse view with
-// fuzzy results: Up/Down to pick, Enter to launch, Esc to close.
+// Left edge drawer: search, pinned apps, all apps (grid or list) and a clipboard footer. Hover the
+// left screen edge (or `qs ipc call popups toggle launcher`) to slide it out. Arrow keys move
+// through Pinned and All apps; typing replaces both with fuzzy results. Enter launches, Esc closes.
 PanelWindow {
     id: win
 
@@ -27,8 +27,25 @@ PanelWindow {
     // File index for search: [{ isFile, name, path, comment }], rebuilt (async) each time the drawer opens.
     property var files: []
 
-    // Recent text clips from cliphist: [{ id, text }]
-    property var clips: []
+    // Clipboard footer: newest text clip from cliphist and the number of entries.
+    property string clipNewest: ""
+    property int clipCount: 0
+
+    // Browse view keyboard selection: -1 = none, 0..pinned-1 = Pinned, then All apps.
+    property int browseIndex: -1
+    readonly property int pinnedCount: Apps.pinned.length
+    readonly property bool gridView: Prefs.launcher.appView !== "list"
+    readonly property int appCols: gridView ? 4 : 1
+
+    // Desktop-entry ids with an open window, for the running dot in list view.
+    readonly property var runningIds: {
+        const ids = {}
+        for (const t of ToplevelManager.toplevels.values) {
+            const e = DesktopEntries.heuristicLookup(t.appId)
+            if (e) ids[e.id] = true
+        }
+        return ids
+    }
 
     anchors { top: true; bottom: true; left: true }
     margins { top: Theme.drawerInset - Theme.ear; bottom: Theme.drawerInset - Theme.ear }
@@ -145,20 +162,48 @@ PanelWindow {
         close()
     }
 
-    function copyClip(id) {
-        Quickshell.execDetached(["sh", "-c", "cliphist decode \"$1\" | wl-copy", "_", id])
-        close()
-    }
-
     function activate() {
         if (calcMode) { if (calcResult !== null) copyText(calcResult) }
         else if (searching) launch(list.model[list.currentIndex])
+        else if (browseIndex >= 0) launch(browseEntry(browseIndex))
+    }
+
+    function browseEntry(i) {
+        return i < pinnedCount ? Apps.pinned[i] : Apps.all[i - pinnedCount]
+    }
+
+    // Move the browse selection. Pinned is a 4-column grid; All apps has appCols columns.
+    function browseMove(dir) {
+        const P = pinnedCount, N = Apps.all.length, i = browseIndex
+        if (P + N === 0) return
+        if (i < 0) { if (dir === "down" || dir === "right") browseIndex = 0; return }
+        let n = i
+        if (dir === "left") n = Math.max(i - 1, 0)
+        else if (dir === "right") n = Math.min(i + 1, P + N - 1)
+        else if (dir === "down") {
+            if (i < P) n = i + 4 < P ? i + 4 : P + (gridView ? i % 4 : 0)
+            else n = i + appCols
+            if (n >= P + N) n = i
+        } else if (dir === "up") {
+            if (i < P) n = i - 4 >= 0 ? i - 4 : -1
+            else if (i - P - appCols >= 0) n = i - appCols
+            else n = P > 0 ? Math.min(Math.floor((P - 1) / 4) * 4 + (gridView ? (i - P) % 4 : 0), P - 1) : -1
+        }
+        browseIndex = Math.min(n, P + N - 1)
+        if (browseIndex >= P) allApps.currentView.positionViewAtIndex(browseIndex - P, ItemView.Contain)
+        else if (browseIndex >= 0) allApps.currentView.positionViewAtBeginning()
+    }
+
+    function openClipboard() {
+        Quickshell.execDetached([Quickshell.shellPath("scripts/clipboard.sh")])
+        close()
     }
 
     function close() {
         Popups.close()
         hovered = false
         field.text = ""
+        browseIndex = -1
     }
 
     Connections {
@@ -169,10 +214,12 @@ PanelWindow {
     onShownChanged: {
         if (shown) {
             field.forceActiveFocus()
-            if (Prefs.launcher.clipboard) clipReader.running = true; else clips = []
+            appGrid.positionViewAtBeginning()
+            appList.positionViewAtBeginning()
+            if (Prefs.launcher.clipboard) clipReader.running = true; else clipCount = 0
             if (Prefs.launcher.searchFiles) fileIndexer.running = true; else files = []
         }
-        else { field.text = ""; Popups.query = "" }
+        else { field.text = ""; Popups.query = ""; browseIndex = -1 }
     }
 
     // Files under $HOME (hidden files and gitignored paths skipped), 6 levels deep.
@@ -195,16 +242,14 @@ PanelWindow {
         command: ["cliphist", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const out = []
-                for (const line of text.split("\n")) {
-                    const tab = line.indexOf("\t")
-                    if (tab < 0) continue
-                    const body = line.slice(tab + 1).trim()
-                    if (body === "" || body.startsWith("[[ binary data")) continue
-                    out.push({ id: line.slice(0, tab), text: body })
-                    if (out.length >= 4) break
+                const lines = text.split("\n").filter(l => l.indexOf("\t") >= 0)
+                let newest = ""
+                for (const line of lines) {
+                    const body = line.slice(line.indexOf("\t") + 1).trim()
+                    if (body !== "" && !body.startsWith("[[ binary data")) { newest = body; break }
                 }
-                win.clips = out
+                win.clipNewest = newest.replace(/\s+/g, " ")
+                win.clipCount = lines.length
             }
         }
     }
@@ -275,12 +320,20 @@ PanelWindow {
                         selectedTextColor: Theme.bg
                         clip: true
                         font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.Medium }
-                        onTextChanged: { list.currentIndex = 0; list.positionViewAtBeginning() }
+                        onTextChanged: { list.currentIndex = 0; list.positionViewAtBeginning(); win.browseIndex = -1 }
                         Keys.onEscapePressed: win.close()
                         Keys.onReturnPressed: win.activate()
                         Keys.onEnterPressed: win.activate()
-                        Keys.onDownPressed: list.currentIndex = Math.min(list.currentIndex + 1, list.count - 1)
-                        Keys.onUpPressed: list.currentIndex = Math.max(list.currentIndex - 1, 0)
+                        Keys.onDownPressed: {
+                            if (win.searching) list.currentIndex = Math.min(list.currentIndex + 1, list.count - 1)
+                            else win.browseMove("down")
+                        }
+                        Keys.onUpPressed: {
+                            if (win.searching) list.currentIndex = Math.max(list.currentIndex - 1, 0)
+                            else win.browseMove("up")
+                        }
+                        Keys.onLeftPressed: event => { if (win.searching) event.accepted = false; else win.browseMove("left") }
+                        Keys.onRightPressed: event => { if (win.searching) event.accepted = false; else win.browseMove("right") }
 
                         Text {
                             visible: field.text === ""
@@ -296,110 +349,229 @@ PanelWindow {
                 }
             }
 
-            // Browse view: pinned apps + clipboard
+            // Browse view: Pinned grid, All apps (grid or list, fills the rest and scrolls), clipboard footer
             ColumnLayout {
                 visible: !win.searching
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 14
 
-                Text {
-                    text: "Pinned"
-                    color: Theme.muted
-                    font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                ColumnLayout {
+                    visible: win.pinnedCount > 0
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Text {
+                        text: "Pinned"
+                        color: Theme.muted
+                        font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 4
+                        columnSpacing: 4
+                        rowSpacing: 4
+
+                        Repeater {
+                            model: Apps.pinned
+                            AppTile {
+                                required property var modelData
+                                required property int index
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.preferredHeight: 72
+                                entry: modelData
+                                selected: win.browseIndex === index
+                                onClicked: win.launch(modelData)
+                            }
+                        }
+                    }
                 }
 
-                GridLayout {
+                // All apps
+                Item {
+                    id: allApps
                     Layout.fillWidth: true
-                    columns: 4
-                    columnSpacing: 10
-                    rowSpacing: 10
+                    Layout.fillHeight: true
+                    readonly property var currentView: win.gridView ? appGrid : appList
 
-                    Repeater {
-                        model: Apps.pinned
+                    RowLayout {
+                        id: allHeader
+                        anchors { top: parent.top; left: parent.left; right: parent.right }
+                        spacing: 6
 
-                        Item {
-                            id: tile
-                            required property var modelData
+                        Text {
                             Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            Layout.preferredHeight: 74
+                            text: "All apps"
+                            color: Theme.muted
+                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                        }
 
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 12
-                                color: tileHover.hovered ? Theme.surface : "transparent"
-                            }
-                            ColumnLayout {
-                                anchors { fill: parent; topMargin: 8; bottomMargin: 6; leftMargin: 2; rightMargin: 2 }
-                                spacing: 6
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    Layout.preferredWidth: 44
-                                    Layout.preferredHeight: 44
-                                    radius: 12
-                                    color: Theme.surface2
-                                    IconImage {
-                                        anchors.centerIn: parent
-                                        implicitSize: 28
-                                        source: Quickshell.iconPath(tile.modelData.icon, "application-x-executable")
+                        // Grid / list switch
+                        Rectangle {
+                            implicitWidth: viewRow.implicitWidth + 4
+                            implicitHeight: 26
+                            radius: 9
+                            color: Theme.surface
+
+                            Row {
+                                id: viewRow
+                                anchors.centerIn: parent
+                                spacing: 2
+                                Repeater {
+                                    model: [{ view: "grid", icon: "grid_view" }, { view: "list", icon: "view_list" }]
+                                    Rectangle {
+                                        id: seg
+                                        required property var modelData
+                                        readonly property bool on: (modelData.view === "grid") === win.gridView
+                                        width: 28
+                                        height: 22
+                                        radius: 7
+                                        color: on ? Theme.surface3 : (segHover.hovered ? Theme.surface2 : "transparent")
+                                        Icon {
+                                            anchors.centerIn: parent
+                                            name: seg.modelData.icon
+                                            color: seg.on ? Theme.text : Theme.muted
+                                            font.pixelSize: 15
+                                        }
+                                        HoverHandler { id: segHover; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler {
+                                            onTapped: {
+                                                Prefs.launcher.appView = seg.modelData.view
+                                                if (win.browseIndex >= win.pinnedCount) win.browseIndex = win.pinnedCount
+                                            }
+                                        }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    GridView {
+                        id: appGrid
+                        visible: win.gridView
+                        anchors { top: allHeader.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        cellWidth: Math.floor(width / 4)
+                        cellHeight: 76
+                        model: win.gridView ? Apps.all : []
+                        delegate: Item {
+                            required property var modelData
+                            required property int index
+                            width: appGrid.cellWidth
+                            height: appGrid.cellHeight
+                            AppTile {
+                                anchors { fill: parent; margins: 2 }
+                                entry: parent.modelData
+                                selected: win.browseIndex === win.pinnedCount + parent.index
+                                onClicked: win.launch(parent.modelData)
+                            }
+                        }
+                    }
+
+                    ListView {
+                        id: appList
+                        visible: !win.gridView
+                        anchors { top: allHeader.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
+                        clip: true
+                        spacing: 1
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: win.gridView ? [] : Apps.all
+                        delegate: Rectangle {
+                            id: appRow
+                            required property var modelData
+                            required property int index
+                            readonly property bool selected: win.browseIndex === win.pinnedCount + index
+                            // The first app of each letter shows that letter in the gutter.
+                            readonly property string letter: {
+                                const l = (modelData.name || "?")[0].toUpperCase()
+                                const prev = index > 0 ? (Apps.all[index - 1]?.name || "")[0]?.toUpperCase() : ""
+                                return l === prev ? "" : l
+                            }
+                            width: ListView.view.width
+                            height: 44
+                            radius: 10
+                            color: selected ? Theme.surface : (rowHover.hovered ? Qt.rgba(1, 1, 1, 0.04) : "transparent")
+
+                            RowLayout {
+                                anchors { fill: parent; rightMargin: 10 }
+                                spacing: 10
                                 Text {
-                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 18
                                     horizontalAlignment: Text.AlignHCenter
-                                    elide: Text.ElideRight
-                                    text: tile.modelData.name
-                                    color: Theme.text
-                                    font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
+                                    text: appRow.letter
+                                    color: Theme.accent
+                                    font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
+                                }
+                                IconImage {
+                                    implicitSize: 28
+                                    source: Quickshell.iconPath(appRow.modelData.icon, "application-x-executable")
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: appRow.modelData.name
+                                        color: Theme.text
+                                        elide: Text.ElideRight
+                                        font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium }
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        visible: text !== ""
+                                        text: appRow.modelData.genericName || appRow.modelData.comment || ""
+                                        color: Theme.muted
+                                        elide: Text.ElideRight
+                                        font { family: Theme.font; pixelSize: Theme.fsCaption }
+                                    }
+                                }
+                                Rectangle {
+                                    visible: win.runningIds[appRow.modelData.id] === true
+                                    implicitWidth: 6
+                                    implicitHeight: 6
+                                    radius: 3
+                                    color: Theme.accent
                                 }
                             }
-                            HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: win.launch(tile.modelData) }
+                            HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: win.launch(appRow.modelData) }
                         }
                     }
                 }
 
-                Text {
-                    visible: win.clips.length > 0
-                    text: "Clipboard"
-                    color: Theme.muted
-                    font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
-                }
-
-                ColumnLayout {
-                    visible: win.clips.length > 0
+                // Clipboard footer: newest clip and the count; opens the clipboard picker.
+                Rectangle {
+                    visible: Prefs.launcher.clipboard && win.clipCount > 0
                     Layout.fillWidth: true
-                    spacing: 4
+                    implicitHeight: 36
+                    radius: 10
+                    color: clipHover.hovered ? Theme.surface2 : Theme.surface
 
-                    Repeater {
-                        model: win.clips
-
-                        Rectangle {
-                            id: clip
-                            required property var modelData
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                        spacing: 10
+                        Icon { name: "content_paste"; color: Theme.muted; font.pixelSize: 16 }
+                        Text {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 38
-                            radius: 10
-                            color: clipHover.hovered ? Theme.surface2 : Theme.surface
-
-                            Text {
-                                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                textFormat: Text.PlainText
-                                text: clip.modelData.text.replace(/\s+/g, " ")
-                                color: Theme.textSoft
-                                font { family: Theme.fontMono; pixelSize: Theme.fsBody }
-                            }
-                            HoverHandler { id: clipHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: win.copyClip(clip.modelData.id) }
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                            textFormat: Text.PlainText
+                            text: win.clipNewest
+                            color: Theme.textSoft
+                            font { family: Theme.fontMono; pixelSize: Theme.fsBody }
+                        }
+                        Text {
+                            text: "Clipboard · " + win.clipCount
+                            color: Theme.muted
+                            font { family: Theme.font; pixelSize: Theme.fsCaption; weight: Font.Medium }
                         }
                     }
+                    HoverHandler { id: clipHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: win.openClipboard() }
                 }
-
-                Item { Layout.fillHeight: true }
             }
 
             // Calculator result
