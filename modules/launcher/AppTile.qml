@@ -10,6 +10,7 @@ Item {
     property var entry
     property bool selected: false
     signal clicked()
+    signal menuRequested(real x, real y)
 
     Rectangle {
         anchors.fill: parent
@@ -42,4 +43,8 @@ Item {
     }
     HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: tile.clicked() }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: (p) => tile.menuRequested(p.position.x, p.position.y)
+    }
 }

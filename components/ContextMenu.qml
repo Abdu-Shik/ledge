@@ -8,13 +8,15 @@ import qs.config
 // coordinates; it flips or slides to stay on screen. items is a list of
 //   { text, icon (Material Symbols name, optional), action (function), danger, enabled }
 // or { separator: true }. A pick, Esc or a click outside closes it; Up/Down/Enter work too.
-// Owners keep their surface open while `visible` is true (the pointer leaves it for the menu).
+// Owners keep their surface open while `visible` is true; `dismissed` fires on close (the pointer leaves it for the menu).
 PopupWindow {
     id: root
 
     property var items: []
     property int current: -1
-    signal closed()
+    // Open above the click instead of below it (the dock, at the bottom edge).
+    property bool upward: false
+    signal dismissed()
 
     function open(item, x, y, list) {
         if (visible) visible = false
@@ -32,7 +34,7 @@ PopupWindow {
     function close() {
         if (!visible) return
         visible = false
-        closed()
+        dismissed()
     }
 
     function usable(i) {
@@ -60,7 +62,7 @@ PopupWindow {
     visible: false
     color: "transparent"
     anchor.edges: Edges.Top | Edges.Left
-    anchor.gravity: Edges.Bottom | Edges.Right
+    anchor.gravity: (upward ? Edges.Top : Edges.Bottom) | Edges.Right
     anchor.adjustment: PopupAdjustment.All
     implicitWidth: Math.max(180, Math.min(320, column.implicitWidth + 12))
     implicitHeight: column.implicitHeight + 12

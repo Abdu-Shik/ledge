@@ -18,7 +18,8 @@ PanelWindow {
     readonly property real stripWidth: 4
     property bool hovered: false
     readonly property bool pinned: Popups.pinned === "launcher"
-    readonly property bool shown: hovered || pinned
+    // Also stays open while its right-click menu is up (the pointer leaves the drawer for it).
+    readonly property bool shown: hovered || pinned || appMenu.visible
     readonly property bool searching: field.text.trim() !== ""
     // "=2*(3+4)" evaluates a calculation; Enter copies the result.
     readonly property bool calcMode: Prefs.launcher.calculator && field.text.trim().startsWith("=")
@@ -202,6 +203,25 @@ PanelWindow {
         view.contentY = Math.max(view.originY, Math.min(view.contentY - dy, max))
     }
 
+    // Right-click menu for an app: open, its desktop actions, pin / unpin.
+    function showMenu(item, x, y, entry) {
+        if (!entry || entry.isFile) return
+        const items = [{ text: "Open", icon: "open_in_new", action: () => launch(entry) }]
+        for (const a of entry.actions ?? [])
+            items.push({ text: a.name, icon: "subdirectory_arrow_right", action: () => { a.execute(); close() } })
+        items.push({ separator: true })
+        if (Apps.isPinned(entry.id)) items.push({ text: "Unpin", icon: "keep_off", action: () => Apps.unpin(entry.id) })
+        else items.push({ text: "Pin", icon: "keep", action: () => Apps.pin(entry.id) })
+        appMenu.open(item, x, y, items)
+    }
+
+    ContextMenu {
+        id: appMenu
+        // Back in the drawer after the menu closes: keep it open unless the pointer is elsewhere.
+        onDismissed: { win.hovered = true; menuGrace.restart() }
+    }
+    Timer { id: menuGrace; interval: 400; onTriggered: if (!panelHover.hovered) win.hovered = false }
+
     function openClipboard() {
         Quickshell.execDetached([Quickshell.shellPath("scripts/clipboard.sh")])
         close()
@@ -287,8 +307,9 @@ PanelWindow {
         Behavior on x { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
 
         HoverHandler {
+            id: panelHover
             onHoveredChanged: {
-                if (hovered) { closeTimer.stop(); win.hovered = true }
+                if (hovered) { menuGrace.stop(); closeTimer.stop(); win.hovered = true }
                 else closeTimer.restart()
             }
         }
@@ -384,6 +405,7 @@ PanelWindow {
                         Repeater {
                             model: Apps.pinned
                             AppTile {
+                                id: pinTile
                                 required property var modelData
                                 required property int index
                                 Layout.fillWidth: true
@@ -392,6 +414,7 @@ PanelWindow {
                                 entry: modelData
                                 selected: win.browseIndex === index
                                 onClicked: win.launch(modelData)
+                                onMenuRequested: (x, y) => win.showMenu(pinTile, x, y, modelData)
                             }
                         }
                     }
@@ -472,10 +495,12 @@ PanelWindow {
                             width: appGrid.cellWidth
                             height: appGrid.cellHeight
                             AppTile {
+                                id: gridTile
                                 anchors { fill: parent; margins: 2 }
                                 entry: parent.modelData
                                 selected: win.browseIndex === win.pinnedCount + parent.index
                                 onClicked: win.launch(parent.modelData)
+                                onMenuRequested: (x, y) => win.showMenu(gridTile, x, y, parent.modelData)
                             }
                         }
                     }
@@ -548,6 +573,10 @@ PanelWindow {
                             }
                             HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: win.launch(appRow.modelData) }
+                            TapHandler {
+                                acceptedButtons: Qt.RightButton
+                                onTapped: (p) => win.showMenu(appRow, p.position.x, p.position.y, appRow.modelData)
+                            }
                         }
                     }
                 }
@@ -640,6 +669,10 @@ PanelWindow {
 
                     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: win.launch(row.modelData) }
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: (p) => win.showMenu(row, p.position.x, p.position.y, row.modelData)
+                    }
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
