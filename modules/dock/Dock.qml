@@ -17,16 +17,8 @@ PanelWindow {
     // Settings › Launcher and edges › Dock size: tile, icon and slot sizes scale together.
     readonly property real unit: ({ small: 0.82, medium: 1, large: 1.18 })[Prefs.launcher.dockSize] ?? 1
     readonly property real dockHeight: Math.round(72 * unit)
-    // At most 90% of the screen wide. Past that, icons shrink (down to 60%); past that too, the
-    // row scrolls sideways with the wheel.
+    // At most 90% of the screen wide; past that the row scrolls sideways with the wheel.
     readonly property real maxWidth: (screen?.width ?? 1920) * 0.9
-    readonly property real fit: {
-        const n = items.length
-        if (n === 0) return 1
-        const room = maxWidth - 28 - (n - 1) * 8
-        return Math.max(0.6, Math.min(1, room / (n * 52 * unit)))
-    }
-    readonly property real tile: unit * fit
     readonly property real stripHeight: 4
     property bool hovered: false
     // Also stays up while its right-click menu is open (the pointer leaves the pill for it).
@@ -177,8 +169,8 @@ PanelWindow {
                         readonly property var windows: modelData.windows
                         readonly property bool running: windows.length > 0
 
-                        implicitWidth: Math.round(52 * win.tile)
-                        implicitHeight: Math.round(62 * win.tile)
+                        implicitWidth: Math.round(52 * win.unit)
+                        implicitHeight: Math.round(62 * win.unit)
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -187,15 +179,15 @@ PanelWindow {
                             Item { Layout.fillHeight: true }
                             Rectangle {
                                 Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: Math.round(44 * win.tile)
-                                Layout.preferredHeight: Math.round(44 * win.tile)
-                                radius: Math.round(12 * win.tile)
+                                Layout.preferredWidth: Math.round(44 * win.unit)
+                                Layout.preferredHeight: Math.round(44 * win.unit)
+                                radius: Math.round(12 * win.unit)
                                 color: appHover.hovered ? Theme.surface3 : Theme.surface2
                                 Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
 
                                 IconImage {
                                     anchors.centerIn: parent
-                                    implicitSize: Math.round(28 * win.tile)
+                                    implicitSize: Math.round(28 * win.unit)
                                     source: Quickshell.iconPath(app.modelData.entry?.icon ?? app.modelData.id, "application-x-executable")
                                 }
                             }
