@@ -22,19 +22,8 @@ SettingsPage {
     readonly property var nearby: named.filter(d => !d.paired)
         .sort((a, b) => a.name.localeCompare(b.name))
 
-    // Discovery and visibility only while this page is on screen.
-    readonly property bool active: visible && on
-    property bool discoverable: false
-    onActiveChanged: apply()
-    onDiscoverableChanged: apply()
-    function apply() {
-        if (!adapter) return
-        // Only on a change: asking BlueZ to start discovery twice fails ("already in progress").
-        if (adapter.discovering !== active) adapter.discovering = active
-        if (adapter.discoverable !== (active && discoverable)) adapter.discoverable = active && discoverable
-    }
-    Component.onCompleted: apply()
-    Component.onDestruction: if (adapter) { adapter.discovering = false; adapter.discoverable = false }
+    // Discovery and visibility run while this page is open: Bt drives them, once for every screen.
+    readonly property bool discoverable: Bt.discoverableWanted && Bt.pageOpen && on
 
     // "Remove…" asks for a second tap within 4 s.
     property bool confirmRemove: false
@@ -69,8 +58,8 @@ SettingsPage {
         description: "Visible to other devices only while this page is open."
             + (page.adapter && page.adapter.name ? " Shows as " + page.adapter.name + "." : "")
         Switch {
-            on: page.discoverable && page.on
-            onToggled: if (page.on) page.discoverable = !page.discoverable
+            on: page.discoverable
+            onToggled: if (page.on) Bt.discoverableWanted = !Bt.discoverableWanted
         }
     }
 

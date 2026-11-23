@@ -44,6 +44,22 @@ Singleton {
         return d.batteryAvailable ? Math.round(d.battery <= 1 ? d.battery * 100 : d.battery) + "%" : ""
     }
 
+    // --- Discovery while Settings › Bluetooth is open ----------------------------------------
+    // Driven from here, not from the page: there is one Settings window per screen, and each
+    // page starting discovery itself makes BlueZ refuse the second request.
+    readonly property bool pageOpen: Popups.pinned === "settings" && Popups.settingsPage === "bluetooth"
+    property bool discoverableWanted: false
+    readonly property bool scan: pageOpen && (adapter?.enabled ?? false)
+    onScanChanged: applyScan()
+    onDiscoverableWantedChanged: applyScan()
+    function applyScan() {
+        if (!adapter) return
+        if (adapter.discovering !== scan) adapter.discovering = scan
+        const vis = scan && discoverableWanted
+        if (adapter.discoverable !== vis) adapter.discoverable = vis
+        if (!pageOpen) discoverableWanted = false
+    }
+
     // Settings › Bluetooth › Remove all paired devices.
     function forgetAll() {
         for (const d of Bluetooth.devices.values) if (d.paired) d.forget()
