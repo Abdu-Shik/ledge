@@ -65,6 +65,7 @@ Scope {
             id: left
             side: "left"
             popupName: "workspaces"
+            screenName: root.screen?.name ?? ""
             hoverOpens: Prefs.bar.workspacePreview
             collapsedWidth: 168
             expandedWidth: 520
@@ -137,7 +138,7 @@ Scope {
         implicitWidth: 780 + 2 * Theme.ear
         implicitHeight: Theme.barHeight + 470
         mask: Region { item: island }
-        WlrLayershell.keyboardFocus: Popups.pinned === "island" && Popups.islandTab === "wallpapers" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: island.pinnedHere && Popups.islandTab === "wallpapers" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -145,8 +146,7 @@ Scope {
         HyprlandFocusGrab {
             windows: [islandWindow]
             // One grab at a time: only the focused monitor's island holds it.
-            active: Popups.pinned === "island" && Popups.islandTab === "wallpapers"
-                && Hyprland.focusedMonitor?.name === root.screen?.name
+            active: island.pinnedHere && Popups.islandTab === "wallpapers"
             onCleared: Popups.close()
         }
 
@@ -155,6 +155,7 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             side: "center"
             popupName: "island"
+            screenName: root.screen?.name ?? ""
             // Settings › Island › Opening
             hoverOpens: Prefs.island.openOnHover
             openDelay: Prefs.island.openDelay
@@ -398,6 +399,7 @@ Scope {
             anchors.right: parent.right
             side: "right"
             popupName: "status"
+            screenName: root.screen?.name ?? ""
             hoverOpens: Prefs.bar.statusHover
             collapsedWidth: 168
             expandedWidth: 380

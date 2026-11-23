@@ -1,3 +1,4 @@
+import Quickshell
 import QtQuick
 import qs.components
 import qs.config
@@ -45,7 +46,14 @@ Row {
                 font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.DemiBold }
             }
             HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: Popups.setIslandTab(parent.modelData.id) }
+            TapHandler {
+                onTapped: {
+                    Popups.setIslandTab(parent.modelData.id)
+                    // Pin it on the screen the tab was clicked on, whichever monitor has focus.
+                    const here = QsWindow.window?.screen?.name ?? ""
+                    if (Popups.pinned === "island" && here) Popups.pinnedScreen = here
+                }
+            }
         }
     }
 }

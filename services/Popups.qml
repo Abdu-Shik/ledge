@@ -1,11 +1,16 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Hyprland
 import QtQuick
 import qs.config
 
 // Shared popup state. `pinned` forces a popup open (IPC / keybind); empty = none.
 Singleton {
     property string pinned: ""
+    // Screen the pinned popup belongs to: the focused monitor when it was pinned. Bar notches
+    // open only there, not on every screen.
+    property string pinnedScreen: ""
+    onPinnedChanged: pinnedScreen = pinned ? (Hyprland.focusedMonitor?.name ?? "") : ""
     // Height of the right-corner notch; toasts stack below it instead of covering its popup.
     property real rightExtent: 0
     // Number of notification drawers currently open; toasts hide while this is above zero.

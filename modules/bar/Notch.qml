@@ -6,6 +6,7 @@ import qs.services
 // Black tab hanging from the top edge. Hovering grows it into a popup.
 //   side:      "left" / "right" (flush to that top corner) or "center"
 //   popupName: name used by Popups.pinned to force it open
+//   screenName: this notch's screen; a pinned popup opens only on the screen it was pinned on
 //   header:    content row inside the collapsed notch (height Theme.barHeight)
 //   popup:     content shown below the header while expanded
 Item {
@@ -13,6 +14,7 @@ Item {
 
     property string side: "center"
     property string popupName: ""
+    property string screenName: ""
     property real collapsedWidth: 168
     property real expandedWidth: 520
     property alias header: headerItem.data
@@ -43,7 +45,9 @@ Item {
     property int openDelay: 0
 
     property bool open: false
-    readonly property bool shown: open || (popupName !== "" && Popups.pinned === popupName)
+    readonly property bool pinnedHere: popupName !== "" && Popups.pinned === popupName
+        && (Popups.pinnedScreen === "" || screenName === "" || Popups.pinnedScreen === screenName)
+    readonly property bool shown: open || pinnedHere
 
     width: shape.width + (leftEar ? Theme.ear : 0) + (rightEar ? Theme.ear : 0)
     height: shape.height + (side === "center" ? 0 : Theme.ear)
@@ -69,7 +73,14 @@ Item {
     TapHandler {
         enabled: !root.hoverOpens && root.popupName !== ""
         gesturePolicy: TapHandler.WithinBounds
-        onTapped: Popups.toggle(root.popupName)
+        onTapped: {
+            // Pinned on another screen: move it here instead of closing it.
+            if (Popups.pinned === root.popupName && !root.pinnedHere) Popups.pinnedScreen = root.screenName
+            else {
+                Popups.toggle(root.popupName)
+                if (Popups.pinned === root.popupName && root.screenName) Popups.pinnedScreen = root.screenName
+            }
+        }
     }
 
     Ear {
