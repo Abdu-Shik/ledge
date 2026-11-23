@@ -9,7 +9,8 @@ import qs.services
 
 // Bottom edge drawer: pinned apps + other running apps. Hover the bottom edge (or
 // `qs ipc call popups toggle dock`) to raise it. Click focuses a window (cycling if the app has
-// several) or launches the app; middle click launches a new instance.
+// several) or launches the app; middle click launches a new instance; right click opens a menu
+// (new window, the app's actions, pin / unpin / move, close).
 PanelWindow {
     id: win
 
@@ -18,7 +19,8 @@ PanelWindow {
     readonly property real dockHeight: Math.round(72 * unit)
     readonly property real stripHeight: 4
     property bool hovered: false
-    readonly property bool shown: hovered || Popups.pinned === "dock"
+    // Also stays up while its right-click menu is open (the pointer leaves the pill for it).
+    readonly property bool shown: hovered || Popups.pinned === "dock" || appMenu.visible
     // Set when the dock hides. If the pointer is on the strip at that moment (it left the pill along
     // the bottom edge), the strip must be left before it can reopen the dock, instead of bouncing.
     property bool suppressed: false
@@ -41,6 +43,46 @@ PanelWindow {
         }
         for (const k of Object.keys(byKey)) out.push(byKey[k])
         return out
+    }
+
+    function showMenu(item, x, y, app) {
+        const e = app.entry, wins = app.windows
+        const items = []
+        if (e) {
+            const actions = e.actions ?? []
+            // Skip our "New window" when the app has its own action for it.
+            const ownNew = actions.some(a => a.name.toLowerCase() === "new window")
+            if (!wins.length) items.push({ text: "Open", icon: "open_in_new", action: () => e.execute() })
+            else if (!ownNew) items.push({ text: "New window", icon: "add", action: () => e.execute() })
+            for (const a of actions)
+                items.push({ text: a.name, icon: "subdirectory_arrow_right", action: () => a.execute() })
+            items.push({ separator: true })
+            if (Apps.isPinned(e.id)) {
+                const i = Apps.pinned.findIndex(p => p.id === e.id)
+                items.push({ text: "Move left", icon: "chevron_left", enabled: i > 0, action: () => Apps.move(e.id, -1) })
+                items.push({ text: "Move right", icon: "chevron_right", enabled: i < Apps.dock.length - 1, action: () => Apps.move(e.id, 1) })
+                items.push({ text: "Unpin", icon: "keep_off", action: () => Apps.unpin(e.id) })
+            } else {
+                items.push({ text: "Pin", icon: "keep", action: () => Apps.pin(e.id) })
+            }
+        }
+        if (wins.length) {
+            if (items.length) items.push({ separator: true })
+            items.push({
+                text: wins.length > 1 ? "Close " + wins.length + " windows" : "Close window",
+                icon: "close", danger: true,
+                action: () => { for (const w of wins) w.close() }
+            })
+        }
+        if (items.length) appMenu.open(item, x, y, items)
+    }
+
+    ContextMenu {
+        id: appMenu
+        // Opens upward from the click; back on the pill after it closes, stay up unless the
+        // pointer is elsewhere.
+        upward: true
+        onDismissed: { closeTimer.stop(); win.hovered = true; grace.restart() }
     }
 
     anchors { bottom: true; left: true; right: true }
@@ -157,6 +199,10 @@ PanelWindow {
                     TapHandler {
                         acceptedButtons: Qt.MiddleButton
                         onTapped: if (app.modelData.entry) app.modelData.entry.execute()
+                    }
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: (p) => win.showMenu(app, p.position.x, p.position.y, app.modelData)
                     }
                 }
             }
