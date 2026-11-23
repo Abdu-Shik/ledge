@@ -418,7 +418,11 @@ Scope {
                 }
                 // Settings › Bar › Right pill
                 Icon { visible: Prefs.bar.wifi; name: Networking.wifiEnabled ? "wifi" : "wifi_off" }
-                Icon { visible: Prefs.bar.bluetooth; name: Bluetooth.defaultAdapter?.enabled ? "bluetooth" : "bluetooth_disabled" }
+                Icon {
+                    visible: Prefs.bar.bluetooth
+                    name: !(Bluetooth.defaultAdapter?.enabled ?? false) ? "bluetooth_disabled"
+                        : Bluetooth.devices.values.some(d => d.connected) ? "bluetooth_connected" : "bluetooth"
+                }
                 // Settings › Bluetooth › Show device battery in the right pill
                 Text {
                     visible: Prefs.bar.bluetooth && Prefs.bluetooth.batteryInBar && Bt.lowestBattery >= 0

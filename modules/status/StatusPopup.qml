@@ -135,7 +135,7 @@ ColumnLayout {
         }
         Toggle {
             readonly property var adapter: Bluetooth.defaultAdapter
-            icon: adapter?.enabled ? "bluetooth" : "bluetooth_disabled"
+            icon: !adapter?.enabled ? "bluetooth_disabled" : (root.btConnected > 0 ? "bluetooth_connected" : "bluetooth")
             title: "Bluetooth"
             subtitle: !adapter ? "No adapter" : (!adapter.enabled ? "Off" : (root.btConnected > 0 ? root.btConnected + " connected" : "On"))
             on: adapter?.enabled ?? false
