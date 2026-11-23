@@ -20,6 +20,8 @@ PanelWindow {
     property bool upward: false
     property real atX: 0
     property real atY: 0
+    // False while fading out; the window hides once the fade ends.
+    property bool live: false
     signal dismissed()
 
     function open(scr, x, y, list) {
@@ -28,14 +30,22 @@ PanelWindow {
         current = -1
         atX = x
         atY = y
+        hideTimer.stop()
         visible = true
+        live = true
         keys.forceActiveFocus()
     }
 
     function close() {
-        if (!visible) return
-        visible = false
-        dismissed()
+        if (!visible || !live) return
+        live = false
+        hideTimer.restart()
+    }
+
+    Timer {
+        id: hideTimer
+        interval: Theme.ms(90)
+        onTriggered: { root.visible = false; root.dismissed() }
     }
 
     function usable(i) {
@@ -97,6 +107,13 @@ PanelWindow {
             return Math.max(8, Math.min(want, root.height - height - 8))
         }
         radius: 14
+        // Slight fade and grow from the corner at the click; Hyprland's own layer animation is off
+        // for this namespace (layer rule in dist/keybinds.lua).
+        opacity: root.live ? 1 : 0
+        scale: root.live ? 1 : 0.96
+        transformOrigin: root.upward ? Item.BottomLeft : Item.TopLeft
+        Behavior on opacity { NumberAnimation { duration: root.live ? Theme.ms(120) : Theme.ms(90); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: root.live ? Theme.ms(120) : Theme.ms(90); easing.type: Easing.OutCubic } }
         color: Theme.bg
         border.width: 1
         border.color: Theme.border

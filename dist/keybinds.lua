@@ -75,3 +75,5 @@ bind({ vars.kbMediaStop, "XF86AudioStop" }, "mediaStop", locked)
 -- Layer rules. The settings window is one full-screen layer (dim scrim plus centred panel) and
 -- animates itself; Hyprland's layersIn "slide" would drag the scrim down with it like a curtain.
 hl.layer_rule({ match = { namespace = "ledge-settings" }, no_anim = true })
+-- The right-click menu is a full-screen transparent layer that fades its own box in.
+hl.layer_rule({ match = { namespace = "ledge-menu" }, no_anim = true })
