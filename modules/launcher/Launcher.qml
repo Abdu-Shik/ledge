@@ -194,6 +194,14 @@ PanelWindow {
         else if (browseIndex >= 0) allApps.currentView.positionViewAtBeginning()
     }
 
+    // Wheel scrolling for All apps and search results. Flickable's own wheel handling moves only
+    // a few pixels per notch, so the views turn it off (interactive: false) and scroll here.
+    function wheelScroll(view, e) {
+        const dy = e.pixelDelta.y !== 0 ? e.pixelDelta.y * 2 : e.angleDelta.y / 120 * 180
+        const max = Math.max(view.contentHeight - view.height + view.originY, view.originY)
+        view.contentY = Math.max(view.originY, Math.min(view.contentY - dy, max))
+    }
+
     function openClipboard() {
         Quickshell.execDetached([Quickshell.shellPath("scripts/clipboard.sh")])
         close()
@@ -450,6 +458,8 @@ PanelWindow {
 
                     GridView {
                         id: appGrid
+                        interactive: false
+                        WheelHandler { onWheel: e => win.wheelScroll(appGrid, e) }
                         visible: win.gridView
                         anchors { top: allHeader.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
                         clip: true
@@ -473,6 +483,8 @@ PanelWindow {
 
                     ListView {
                         id: appList
+                        interactive: false
+                        WheelHandler { onWheel: e => win.wheelScroll(appList, e) }
                         visible: !win.gridView
                         anchors { top: allHeader.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
                         clip: true
@@ -607,6 +619,8 @@ PanelWindow {
             // Search results
             ListView {
                 id: list
+                interactive: false
+                WheelHandler { onWheel: e => win.wheelScroll(list, e) }
                 visible: win.searching && !win.calcMode
                 Layout.fillWidth: true
                 Layout.fillHeight: true
