@@ -87,6 +87,10 @@ Singleton {
         onIsIdleChanged: if (isIdle) Session.suspend()
     }
 
+    // The system is about to sleep / has woken (logind PrepareForSleep). Bt reconnects on resume.
+    signal sleeping()
+    signal resumed()
+
     // --- Lock before sleep -------------------------------------------------------------------
     // Settings › Power and session › Lock before suspend turns this off.
     readonly property bool lockBeforeSleep: Prefs.power.lockBeforeSuspend
@@ -118,12 +122,14 @@ Singleton {
             onRead: line => {
                 const l = line.trim()
                 if (l === "boolean true") {
+                    root.sleeping()
                     if (root.lockBeforeSleep) Session.lock()
                     releaseDelay.restart()
                 } else if (l === "boolean false") {
                     Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "on"])
                     root.screensOff = false
                     sleepDelay.take()
+                    root.resumed()
                 }
             }
         }

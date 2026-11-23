@@ -417,6 +417,14 @@ Scope {
                 // Settings › Bar › Right pill
                 Icon { visible: Prefs.bar.wifi; name: Networking.wifiEnabled ? "wifi" : "wifi_off" }
                 Icon { visible: Prefs.bar.bluetooth; name: Bluetooth.defaultAdapter?.enabled ? "bluetooth" : "bluetooth_disabled" }
+                // Settings › Bluetooth › Show device battery in the right pill
+                Text {
+                    visible: Prefs.bar.bluetooth && Prefs.bluetooth.batteryInBar && Bt.lowestBattery >= 0
+                    Layout.leftMargin: -8
+                    text: Bt.lowestBattery
+                    color: Bt.lowestBattery <= 15 ? Theme.attentionText : Theme.text
+                    font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                }
                 Icon {
                     visible: Prefs.bar.volume
                     name: (Pipewire.defaultAudioSink?.audio.muted ?? false) ? "volume_off" : "volume_up"

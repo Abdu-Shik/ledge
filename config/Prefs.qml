@@ -24,8 +24,10 @@ Singleton {
     readonly property alias capture: adapter.capture
     readonly property alias lock: adapter.lock
     readonly property alias power: adapter.power
+    readonly property alias network: adapter.network
+    readonly property alias bluetooth: adapter.bluetooth
 
-    readonly property var sections: ["appearance", "island", "bar", "launcher", "notifications", "capture", "lock", "power"]
+    readonly property var sections: ["appearance", "island", "bar", "launcher", "notifications", "capture", "lock", "power", "network", "bluetooth"]
 
     // JsonAdapter leaves a key that is missing from the file at whatever value it had (a new
     // setting, or one deleted by hand), not at its declared default. So the defaults are copied
@@ -203,6 +205,16 @@ Singleton {
                 property bool lockBeforeSuspend: true
                 // Minutes of idle before locking; -1 = built-in chain (shorter on battery), 0 = never.
                 property int idleLock: -1
+            }
+
+            property JsonObject network: JsonObject {
+                property bool notifyDrop: true // one toast when the connection drops, not per retry
+            }
+
+            property JsonObject bluetooth: JsonObject {
+                property bool batteryInBar: true       // lowest connected-device battery in the right pill
+                property bool reconnectOnWake: true    // reconnect devices that were connected before sleep
+                property bool audioToHeadphones: true  // make a Bluetooth audio device the default sink on connect
             }
         }
     }

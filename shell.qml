@@ -99,6 +99,9 @@ ShellRoot {
 
     // Load the idle chain at startup (singletons are created on first use).
     Connections { target: Idle }
+    // Connection-drop toasts and Bluetooth reconnect / audio switching run without any UI open.
+    Connections { target: Net }
+    Connections { target: Bt }
 
     // qs ipc call idle keepAwake true|false / toggle
     IpcHandler {
@@ -112,7 +115,7 @@ ShellRoot {
         target: "popups"
         function toggle(name: string): void { Popups.toggle(name) }
         function close(): void { Popups.close() }
-        // qs ipc call popups settings <appearance|island|bar|launcher|notifications|capture|displays|lock|power|shortcuts|about>
+        // qs ipc call popups settings <appearance|island|bar|launcher|notifications|network|bluetooth|capture|displays|lock|power|shortcuts|about>
         function settings(page: string): void { Popups.toggleSettings(page) }
         // Power page of the status popup (qs ipc call popups power)
         function power(): void { Popups.detail = "power" }
