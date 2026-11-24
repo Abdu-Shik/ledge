@@ -181,6 +181,22 @@ def signal(proc: str) -> None:
     subprocess.run(["pkill", "-USR2", "-x", proc], stderr=subprocess.DEVNULL)
 
 
+def editor_ptys() -> set[str]:
+    """Terminals inside editors that keep their own theme (VS Code and its forks set
+    TERM_PROGRAM=vscode). The OSC colours would turn their background into ours."""
+    ptys = set()
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            tty = os.readlink(proc / "fd" / "0")
+            if tty.startswith("/dev/pts/") and b"\0TERM_PROGRAM=vscode\0" in b"\0" + (proc / "environ").read_bytes():
+                ptys.add(tty)
+        except OSError:
+            pass  # gone, or another user's
+    return ptys
+
+
 def terminal(c: dict[str, str]) -> None:
     def osc(hex_: str, *idx: int) -> str:
         return f"\x1b]{';'.join(map(str, idx))};rgb:{hex_[0:2]}/{hex_[2:4]}/{hex_[4:6]}\x1b\\"
@@ -191,8 +207,9 @@ def terminal(c: dict[str, str]) -> None:
     write(STATE / "sequences.txt", seq)
     if os.environ.get("LEDGE_THEME_NO_PTS"):  # tests
         return
+    skip = editor_ptys()
     for pt in Path("/dev/pts").iterdir():
-        if not pt.name.isdigit():
+        if not pt.name.isdigit() or str(pt) in skip:
             continue
         try:
             fd = os.open(pt, os.O_WRONLY | os.O_NONBLOCK | os.O_NOCTTY)

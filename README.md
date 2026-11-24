@@ -42,7 +42,8 @@ Warning, error and recording colors stay fixed.
 `python-materialyoucolor`; Discord themes also need `dart-sass`):
 
 - the terminal: `~/.local/state/ledge/sequences.txt`, sent to open terminals and replayed by new
-  shells (`cat ~/.local/state/ledge/sequences.txt` in your shell's startup);
+  shells (`cat ~/.local/state/ledge/sequences.txt` in your shell's startup; skip it when
+  `$TERM_PROGRAM` is `vscode`, as ledge skips VS Code terminals too);
 - Hyprland: `~/.config/hypr/scheme/current.lua`, then a reload, so window borders follow;
 - apps, when installed: GTK and Thunar, Qt (qtengine, `ledge.colors`), btop (theme `ledge`),
   htop, nvtop, cava, fuzzel, Discord clients, Zed, Spotify (spicetify), Warp, Pandora.
