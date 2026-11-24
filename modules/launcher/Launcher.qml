@@ -247,10 +247,19 @@ PanelWindow {
             appGrid.positionViewAtBeginning()
             appList.positionViewAtBeginning()
             if (Prefs.launcher.clipboard) clipReader.running = true; else clipCount = 0
-            if (Prefs.launcher.searchFiles) fileIndexer.running = true; else files = []
         }
-        else { field.text = ""; Popups.query = ""; browseIndex = -1 }
+        else {
+            field.text = ""; Popups.query = ""; browseIndex = -1
+            reindexFiles()
+        }
     }
+
+    // The file index is rebuilt at startup and after each close, never on open: parsing ~10k
+    // paths blocks the GUI thread for 20-40 ms, which dropped frames from the open animation.
+    function reindexFiles() {
+        if (Prefs.launcher.searchFiles) fileIndexer.running = true; else files = []
+    }
+    Component.onCompleted: reindexFiles()
 
     // Files under $HOME (hidden files and gitignored paths skipped), 6 levels deep.
     Process {
