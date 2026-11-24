@@ -729,6 +729,7 @@ PanelWindow {
             id: wheelArea
             anchors.fill: parent
             acceptedButtons: Qt.NoButton
+            cursorShape: undefined   // MouseArea sets an arrow cursor by default; unset it so the items below keep theirs
             onWheel: wheel => {
                 const view = win.searching ? (win.calcMode ? null : list) : allApps.currentView
                 const p = view ? view.mapFromItem(wheelArea, wheel.x, wheel.y) : null

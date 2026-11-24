@@ -99,6 +99,7 @@ Item {
                 id: wheel
                 anchors.fill: parent
                 acceptedButtons: Qt.NoButton      // wheel only: clicks and drags go to the handlers below
+                cursorShape: undefined   // MouseArea sets an arrow cursor by default; unset it so the items below keep theirs
                 property real acc: 0
                 onWheel: e => {
                     const d = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y

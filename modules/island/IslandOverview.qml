@@ -373,6 +373,7 @@ ColumnLayout {
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.NoButton
+                cursorShape: undefined   // MouseArea sets an arrow cursor by default; unset it so the items below keep theirs
                 property real acc: 0
                 onWheel: e => {
                     acc += Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y

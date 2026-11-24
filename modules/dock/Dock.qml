@@ -184,6 +184,7 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.NoButton
+            cursorShape: undefined   // MouseArea sets an arrow cursor by default; unset it so the items below keep theirs
             onWheel: wheel => {
                 const over = scroller.contentWidth - scroller.width
                 if (over <= 0) { wheel.accepted = false; return }
