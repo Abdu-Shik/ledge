@@ -459,7 +459,7 @@ Scope {
 
                             LockCard {
                                 Layout.fillHeight: true
-                                spacing: 16
+                                spacing: 10
                                 Text { color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } text: "System" }
                                 Repeater {
                                     model: [
@@ -490,24 +490,107 @@ Scope {
                                         }
                                     }
                                 }
-                                Item { Layout.fillHeight: true }
-                                Rectangle {
-                                    visible: UPower.displayDevice?.isPresent ?? false
+                            }
+
+                            // Battery: status chip, level, time estimate and a gauge with a 20 % marker.
+                            LockCard {
+                                id: batteryCard
+                                readonly property var dev: UPower.displayDevice
+                                readonly property real p: dev?.percentage ?? 0
+                                readonly property int level: Math.round(p <= 1 ? p * 100 : p)
+                                readonly property bool plugged: !UPower.onBattery
+                                readonly property bool charging: plugged && dev?.state === UPowerDeviceState.Charging
+                                readonly property bool full: plugged && (dev?.state === UPowerDeviceState.FullyCharged || level >= 100)
+                                readonly property bool crit: !plugged && level <= 10
+                                readonly property bool low: !plugged && level <= 20
+                                readonly property bool hot: plugged || low
+                                readonly property color tone: crit ? Theme.rec : low ? Theme.attention : Theme.accent
+                                readonly property string status: full ? "Full" : charging ? "Charging" : plugged ? "Plugged in"
+                                    : crit ? "Critical" : low ? "Low" : "On battery"
+                                readonly property real secs: charging ? (dev?.timeToFull ?? 0) : !plugged ? (dev?.timeToEmpty ?? 0) : 0
+                                function hm(s) {
+                                    const m = Math.round(s / 60);
+                                    return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " m" : m + " min";
+                                }
+                                readonly property string timeText: full ? "Fully charged"
+                                    : secs <= 0 ? "" : hm(secs) + (charging ? " to full" : " left")
+
+                                visible: dev?.isPresent ?? false
+                                spacing: 8
+
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    implicitHeight: 46
-                                    radius: 14
-                                    color: Theme.surface2
-                                    RowLayout {
-                                        anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
-                                        spacing: 10
-                                        Icon { name: UPower.onBattery ? "battery_5_bar" : "battery_charging_full"; color: Theme.textSoft }
-                                        Text { Layout.fillWidth: true; text: "Battery"; color: Theme.textSoft; font { family: Theme.font; pixelSize: Theme.fsLabel } }
+                                    Text { Layout.fillWidth: true; text: "Battery"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsLabel } }
+                                    Rectangle {
+                                        implicitWidth: chip.implicitWidth + 16
+                                        implicitHeight: chip.implicitHeight + 6
+                                        radius: 8
+                                        color: batteryCard.hot ? batteryCard.tone : Theme.border
                                         Text {
-                                            readonly property real p: UPower.displayDevice?.percentage ?? 0
-                                            text: Math.round(p <= 1 ? p * 100 : p) + "%"
-                                            color: Theme.text
-                                            font { family: Theme.fontNum; pixelSize: Theme.fsLead }
+                                            id: chip
+                                            anchors.centerIn: parent
+                                            text: batteryCard.status
+                                            color: !batteryCard.hot ? Theme.textSoft : batteryCard.low ? Theme.attentionInk : Theme.accentInk
+                                            font { family: Theme.fontNum; pixelSize: Theme.fsCaption; weight: Font.DemiBold }
                                         }
+                                    }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+                                    Text {
+                                        text: batteryCard.level + "%"
+                                        color: Theme.text
+                                        font { family: Theme.fontNum; pixelSize: 40; weight: Font.Medium; letterSpacing: -1 }
+                                    }
+                                    Icon {
+                                        visible: batteryCard.charging
+                                        name: "bolt"
+                                        filled: true
+                                        color: batteryCard.tone
+                                        font.pixelSize: 20
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Text {
+                                        text: batteryCard.timeText
+                                        color: Theme.textSoft
+                                        font { family: Theme.font; pixelSize: Theme.fsLabel }
+                                    }
+                                }
+                                // Gauge: outlined body, coloured fill, faint marker at the 20 % low threshold, terminal nub.
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    Rectangle {
+                                        id: gauge
+                                        Layout.fillWidth: true
+                                        implicitHeight: 28
+                                        radius: 11
+                                        color: "transparent"
+                                        border { width: 2; color: Theme.dim }
+                                        Rectangle {
+                                            readonly property real inner: gauge.width - 10
+                                            x: 5; y: 5
+                                            height: gauge.height - 10
+                                            width: Math.max(10, inner * Math.max(0, Math.min(1, batteryCard.level / 100)))
+                                            radius: 8
+                                            color: batteryCard.tone
+                                        }
+                                        Rectangle {
+                                            x: gauge.width * 0.2
+                                            y: 5
+                                            width: 2
+                                            height: gauge.height - 10
+                                            radius: 1
+                                            color: Qt.rgba(1, 1, 1, 0.35)
+                                        }
+                                    }
+                                    Rectangle {
+                                        implicitWidth: 5
+                                        implicitHeight: 16
+                                        topRightRadius: 3
+                                        bottomRightRadius: 3
+                                        color: Theme.dim
                                     }
                                 }
                             }
