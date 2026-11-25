@@ -19,11 +19,15 @@ Singleton {
     // Dev only: qs ipc call keyboard caps true|false
     function simulateCaps(on) { caps = on; Osd.showCaps(on) }
 
-    function refresh() { devices.running = true }
+    // A layout switch on every keyboard fires a burst of activelayout events; one arriving while
+    // hyprctl runs would be dropped (running = true is a no-op then), so it queues one more run.
+    property bool again: false
+    function refresh() { if (devices.running) again = true; else devices.running = true }
 
     Process {
         id: devices
         command: ["hyprctl", "devices", "-j"]
+        onExited: if (root.again) { root.again = false; running = true }
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
