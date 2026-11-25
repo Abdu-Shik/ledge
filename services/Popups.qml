@@ -1,16 +1,46 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import QtQuick
 import qs.config
 
 // Shared popup state. `pinned` forces a popup open (IPC / keybind); empty = none.
 Singleton {
     property string pinned: ""
-    // Screen the pinned popup belongs to: the focused monitor when it was pinned. Bar notches
-    // open only there, not on every screen.
+    // Screen the pinned popup belongs to: the monitor under the cursor when it was pinned. Bar
+    // notches and the launcher open only there, not on every screen. While hyprctl answers it holds
+    // `pendingScreen`, which matches no screen, so nothing flashes on the wrong one.
     property string pinnedScreen: ""
-    onPinnedChanged: pinnedScreen = pinned ? (Hyprland.focusedMonitor?.name ?? "") : ""
+    readonly property string pendingScreen: "\u0000pending"
+    onPinnedChanged: {
+        if (!pinned) { pinnedScreen = ""; return }
+        pinnedScreen = pendingScreen
+        if (!cursorProc.running) cursorProc.running = true
+    }
+    // Monitor under the cursor; the focused monitor when the query fails.
+    Process {
+        id: cursorProc
+        command: ["hyprctl", "-j", "cursorpos"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // Someone already chose a screen (a notch pinned from its own screen).
+                if (Popups.pinnedScreen !== Popups.pendingScreen) return
+                let name = ""
+                try {
+                    const c = JSON.parse(text)
+                    const s = Quickshell.screens.find(s => c.x >= s.x && c.x < s.x + s.width
+                        && c.y >= s.y && c.y < s.y + s.height)
+                    name = s?.name ?? ""
+                } catch (e) {}
+                Popups.pinnedScreen = name || (Hyprland.focusedMonitor?.name ?? "")
+            }
+        }
+        onExited: code => {
+            if (code !== 0 && Popups.pinnedScreen === Popups.pendingScreen)
+                Popups.pinnedScreen = Hyprland.focusedMonitor?.name ?? ""
+        }
+    }
     // Height of the right-corner notch; toasts stack below it instead of covering its popup.
     property real rightExtent: 0
     // Number of notification drawers currently open; toasts hide while this is above zero.

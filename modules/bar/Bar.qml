@@ -78,7 +78,7 @@ Scope {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.rightMargin: 4
                     text: "\uf303"
-                    color: archHover.hovered || Popups.pinned === "launcher" ? Theme.accent : Theme.text
+                    color: archHover.hovered || (Popups.pinned === "launcher" && Popups.pinnedScreen === root.screen?.name) ? Theme.accent : Theme.text
                     font { family: Theme.fontMono; pixelSize: 17 }
                     Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
                     HoverHandler { id: archHover; cursorShape: Qt.PointingHandCursor }

@@ -17,7 +17,8 @@ PanelWindow {
     readonly property real drawerWidth: 360
     readonly property real stripWidth: 4
     property bool hovered: false
-    readonly property bool pinned: Popups.pinned === "launcher"
+    // Pinned (keybind / IPC / Arch logo) opens only on the screen under the cursor.
+    readonly property bool pinned: Popups.pinned === "launcher" && Popups.pinnedScreen === (screen?.name ?? "")
     // Also stays open while its right-click menu is up (the pointer leaves the drawer for it).
     readonly property bool shown: hovered || pinned || appMenu.visible
     readonly property bool searching: field.text.trim() !== ""
