@@ -95,10 +95,15 @@ Item {
         // Closed and open widths animate apart: the closed width springs as notch states come
         // and go, opening and tab switches ease out, and the blend between them never fights.
         property real openT: root.shown ? 1 : 0
-        property real restW: root.restWidth
+        // Centre springs; corner notches only ease, so a badge appearing there (caps lock)
+        // just extends the notch instead of bouncing it.
+        property real restSpring: root.restWidth
+        property real restEase: root.restWidth
+        readonly property real restW: root.side === "center" ? restSpring : restEase
         property real openW: root.expandedWidth
         Behavior on openT { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
-        Behavior on restW { SpringAnimation { spring: 3.5; damping: 0.3; epsilon: 0.25 } }
+        Behavior on restSpring { SpringAnimation { spring: 3.5; damping: 0.3; epsilon: 0.25 } }
+        Behavior on restEase { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
         Behavior on openW { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
         width: restW + (openW - restW) * openT
         height: Theme.barHeight + (root.shown ? root.popupHeight : 0)

@@ -405,10 +405,11 @@ Scope {
             expandedWidth: 380
             keepLaidOut: true
 
+            // Pinned to the right edge at its own width: while the notch grows for a new badge
+            // (caps lock), the existing badges stay put and the notch just extends to the left.
             header: RowLayout {
-                anchors.fill: parent
+                anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
                 spacing: 12
-                Item { Layout.fillWidth: true }
                 Icon { visible: Keyboard.caps; name: "keyboard_capslock"; filled: true; color: Theme.accent }
                 Text {
                     visible: Keyboard.multi && Prefs.bar.keyboardLayout
