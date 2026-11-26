@@ -10,7 +10,7 @@ import qs.config
 //
 // Transient states take the whole notch for about 2 s, then the persistent state returns; a new
 // one replaces the current one, nothing is queued:
-//   "osd"     volume / brightness (from Osd; caps lock is a badge in the right notch)
+//   "osd"     volume / brightness / caps lock (from Osd)
 //   "device"  a Bluetooth device connected
 //
 // Persistent indicators, highest priority first (recording itself replaces the clock):
@@ -26,8 +26,7 @@ Singleton {
 
     // --- Transient: OSD --------------------------------------------------------------------
     function osdChanged() {
-        // Caps lock shows as a badge in the right notch, not as a centre flash.
-        if (Osd.visible && Osd.kind !== "caps") flash = "osd"
+        if (Osd.visible) flash = "osd"
         else if (flash === "osd") flash = ""
     }
     Connections {
