@@ -3,3 +3,4 @@
 *.jsc
 .cache/
 __pycache__/
+.claude/
