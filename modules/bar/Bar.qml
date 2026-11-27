@@ -124,10 +124,10 @@ Scope {
                         }
                     }
                 }
-                // Special workspace open on this screen. The row is laid out from the left, so the
-                // notch just grows to the right for it.
+                Item { Layout.fillWidth: true }
+                // Special workspace open on this screen: its icon takes the number's place.
                 Rectangle {
-                    visible: left.special
+                    visible: left.special && !left.shown
                     Layout.alignment: Qt.AlignVCenter
                     implicitWidth: 22
                     implicitHeight: 18
@@ -141,13 +141,10 @@ Scope {
                         font.pixelSize: 13
                     }
                 }
-                Item { Layout.fillWidth: true }
                 Text {
                     Layout.alignment: Qt.AlignVCenter
-                    // An open special workspace replaces the number with its name ("special:scratch" -> "scratch").
-                    text: left.shown ? "Workspaces · " + (Hyprland.focusedMonitor?.name ?? "")
-                        : left.special ? (Hypr.special[left.screenName] ?? "").replace(/^special:/, "")
-                        : (Hyprland.focusedWorkspace?.id ?? "")
+                    visible: left.shown || !left.special
+                    text: left.shown ? "Workspaces · " + (Hyprland.focusedMonitor?.name ?? "") : (Hyprland.focusedWorkspace?.id ?? "")
                     color: Theme.muted
                     font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
