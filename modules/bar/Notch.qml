@@ -28,11 +28,14 @@ Item {
     readonly property bool rightEar: side !== "right"
     readonly property real sideMargin: 16
     readonly property real cornerMargin: 20
+    // Fillet into the screen side below a corner notch; as big as the bottom radius so it
+    // reads as one smooth curve, like the top ear plus bottom radius on the inner side.
+    readonly property real sideEar: Theme.radius
 
     // Full size when expanded; the layer window is sized to this and masked to the live notch.
     readonly property real popupHeight: popupItem.childrenRect.height + 22
     readonly property real maxWidth: expandedWidth + (leftEar ? Theme.ear : 0) + (rightEar ? Theme.ear : 0)
-    readonly property real maxHeight: Theme.barHeight + popupHeight + (side === "center" ? 0 : Theme.ear)
+    readonly property real maxHeight: Theme.barHeight + popupHeight + (side === "center" ? 0 : sideEar)
 
     // Collapsed width never drops below what the header content needs.
     readonly property real headerWidth: headerItem.children.length > 0
@@ -50,7 +53,7 @@ Item {
     readonly property bool shown: open || pinnedHere
 
     width: shape.width + (leftEar ? Theme.ear : 0) + (rightEar ? Theme.ear : 0)
-    height: shape.height + (side === "center" ? 0 : Theme.ear)
+    height: shape.height + (side === "center" ? 0 : sideEar)
 
     HoverHandler {
         onHoveredChanged: {
@@ -155,11 +158,13 @@ Item {
     Ear {
         visible: root.side === "left"
         corner: "topLeft"
+        size: root.sideEar
         anchors { left: shape.left; top: shape.bottom }
     }
     Ear {
         visible: root.side === "right"
         corner: "topRight"
+        size: root.sideEar
         anchors { right: shape.right; top: shape.bottom }
     }
 }
