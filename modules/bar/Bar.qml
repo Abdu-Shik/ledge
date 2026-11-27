@@ -66,11 +66,17 @@ Scope {
             side: "left"
             popupName: "workspaces"
             screenName: root.screen?.name ?? ""
+            // A special workspace is open on this screen (Super+S, 3-finger swipe).
+            readonly property bool special: Hypr.specialOn(screenName)
             hoverOpens: Prefs.bar.workspacePreview
             collapsedWidth: 168
             expandedWidth: 520
 
             header: RowLayout {
+                id: wsRow
+                // Inside the Repeater below, `left` resolves to something other than the notch,
+                // so the dots read the flag from here.
+                readonly property bool special: left.special
                 anchors.fill: parent
                 spacing: 8
                 // Arch logo: opens the launcher drawer (same as tapping Super).
@@ -92,7 +98,8 @@ Scope {
                         required property int index
                         readonly property var ws: Hyprland.workspaces.values.find(w => w.id === index + 1)
                         readonly property bool active: Hyprland.focusedWorkspace?.id === index + 1
-                        readonly property color tint: active ? Theme.accent : (ws ? Theme.textSoft : Theme.dim)
+                        // While special is open here, the workspace under it keeps its wide dot but greys out.
+                        readonly property color tint: active ? (wsRow.special ? Qt.tint(Theme.dim, Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.5)) : Theme.accent) : (ws ? Theme.textSoft : Theme.dim)
                         readonly property bool numbers: Prefs.bar.workspaceStyle === "numbers"
                         Layout.alignment: Qt.AlignVCenter
                         implicitWidth: numbers ? Math.max(10, num.implicitWidth) : (active ? 26 : 8)
@@ -104,6 +111,7 @@ Scope {
                             anchors.fill: parent
                             radius: 4
                             color: wsItem.tint
+                            Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
                         }
                         Text {
                             id: num
@@ -111,8 +119,26 @@ Scope {
                             anchors.centerIn: parent
                             text: wsItem.index + 1
                             color: wsItem.tint
+                            Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
                             font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: wsItem.active ? Font.Bold : Font.DemiBold }
                         }
+                    }
+                }
+                // Special workspace open on this screen. The row is laid out from the left, so the
+                // notch just grows to the right for it.
+                Rectangle {
+                    visible: left.special
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: 22
+                    implicitHeight: 18
+                    radius: 9
+                    color: Theme.accent
+                    Icon {
+                        anchors.centerIn: parent
+                        name: "layers"
+                        filled: true
+                        color: Theme.accentInk
+                        font.pixelSize: 13
                     }
                 }
                 Item { Layout.fillWidth: true }
