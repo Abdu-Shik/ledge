@@ -91,14 +91,17 @@ ShellRoot {
         command: ["sh", "-c",
             'for f in /usr/share/wayland-sessions/*.desktop; do ' +
             '  grep -qiE "^(Hidden|NoDisplay)=true" "$f" && continue; ' +
-            '  printf "%s\\t%s\\t%s\\n" "$(basename "$f" .desktop)" ' +
-            '    "$(grep -m1 "^Name=" "$f" | cut -d= -f2-)" "$(grep -m1 "^Exec=" "$f" | cut -d= -f2-)"; ' +
+            '  printf "%s\\t%s\\t%s\\t%s\\n" "$(basename "$f" .desktop)" ' +
+            '    "$(grep -m1 "^Name=" "$f" | cut -d= -f2-)" "$(grep -m1 "^Exec=" "$f" | cut -d= -f2-)" ' +
+            '    "$(grep -m1 "^DesktopNames=" "$f" | cut -d= -f2-)"; ' +
             'done']
         stdout: StdioCollector {
             onStreamFinished: {
                 root.sessions = text.split("\n").filter(l => l !== "").map(l => {
-                    const [id, name, exec] = l.split("\t")
-                    return { id, name, exec }
+                    const [id, name, exec, desktopNames] = l.split("\t")
+                    // DesktopNames is ;-separated; XDG_CURRENT_DESKTOP wants :-separated.
+                    const desktops = (desktopNames ?? "").split(";").filter(d => d !== "").join(":")
+                    return { id, name, exec, desktops }
                 }).filter(s => s.exec)
                 try { root.last = JSON.parse(lastFile.text()) } catch (e) {}
                 root.loaded++
@@ -276,7 +279,11 @@ ShellRoot {
             const cmd = root.session.exec.split(/\s+/).filter(a => a !== "" && !/^%[a-zA-Z]$/.test(a))
             // The wrapper stops a stale graphical-session.target, then execs the session
             // (see dist/greeter-session.sh). greetd space-joins argv, so no inline sh -c.
-            Greetd.launch(["/usr/share/ledge-greeter/session.sh"].concat(cmd), ["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=" + root.session.id])
+            // Like GDM, export the session's DesktopNames as XDG_CURRENT_DESKTOP: gnome-session
+            // doesn't set it, and GNOME Settings exits when it lacks "GNOME".
+            const env = ["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=" + root.session.id]
+            if (root.session.desktops) env.push("XDG_CURRENT_DESKTOP=" + root.session.desktops)
+            Greetd.launch(["/usr/share/ledge-greeter/session.sh"].concat(cmd), env)
         }
     }
 
