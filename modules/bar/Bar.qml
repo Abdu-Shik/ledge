@@ -125,28 +125,44 @@ Scope {
                     }
                 }
                 Item { Layout.fillWidth: true }
-                // Special workspace open on this screen: its icon takes the number's place.
-                Rectangle {
-                    visible: left.special && !left.shown
+                // Special workspace open on this screen: its icon crossfades with the number.
+                Item {
+                    id: wsBadge
+                    readonly property bool icon: left.special && !left.shown
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 22
-                    implicitHeight: 18
-                    radius: 9
-                    color: Theme.accent
-                    Icon {
-                        anchors.centerIn: parent
-                        name: "layers"
-                        filled: true
-                        color: Theme.accentInk
-                        font.pixelSize: 13
+                    implicitWidth: icon ? specialPill.implicitWidth : wsLabel.implicitWidth
+                    implicitHeight: Math.max(specialPill.implicitHeight, wsLabel.implicitHeight)
+
+                    Rectangle {
+                        id: specialPill
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        implicitWidth: 22
+                        implicitHeight: 18
+                        radius: 9
+                        color: Theme.accent
+                        opacity: wsBadge.icon ? 1 : 0
+                        scale: wsBadge.icon ? 1 : 0.6
+                        visible: opacity > 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
+                        Icon {
+                            anchors.centerIn: parent
+                            name: "layers"
+                            filled: true
+                            color: Theme.accentInk
+                            font.pixelSize: 13
+                        }
                     }
-                }
-                Text {
-                    Layout.alignment: Qt.AlignVCenter
-                    visible: left.shown || !left.special
-                    text: left.shown ? "Workspaces · " + (Hyprland.focusedMonitor?.name ?? "") : (Hyprland.focusedWorkspace?.id ?? "")
-                    color: Theme.muted
-                    font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                    Text {
+                        id: wsLabel
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        opacity: wsBadge.icon ? 0 : 1
+                        visible: opacity > 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
+                        text: left.shown ? "Workspaces · " + (Hyprland.focusedMonitor?.name ?? "") : (Hyprland.focusedWorkspace?.id ?? "")
+                        color: Theme.muted
+                        font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
+                    }
                 }
             }
             popup: WorkspacesPopup {}
