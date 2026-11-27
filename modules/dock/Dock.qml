@@ -121,6 +121,10 @@ PanelWindow {
         Timer { id: grace; interval: 400; onTriggered: if (!pillHover.hovered) win.hovered = false }
     }
 
+    // Rounded bottom screen corners. Outside the mask, so they never catch the pointer.
+    Ear { corner: "bottomLeft"; size: Theme.radius; anchors { left: parent.left; bottom: parent.bottom } }
+    Ear { corner: "bottomRight"; size: Theme.radius; anchors { right: parent.right; bottom: parent.bottom } }
+
     Rectangle {
         id: pill
         // Fits its apps; grows and shrinks smoothly as apps open, close or get pinned.
