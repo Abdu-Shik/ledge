@@ -109,7 +109,9 @@ vt = 1
 [default_session]
 # ledge-greeter: minimal Hyprland (tap-to-click works) running the Quickshell greeter.
 # Ctrl+Alt+F3 is the rescue console. Old cage setup: command = "cage -s -m last -- qs -p $share/shell.qml"
-command = "start-hyprland -- -c $share/hyprland.lua"
+# Output goes to /dev/null: otherwise Hyprland's startup banner stays on the VT and
+# flashes between the greeter exiting and the next session drawing.
+command = "start-hyprland -- -c $share/hyprland.lua >/dev/null 2>&1"
 user = "greeter"
 TOML
 
