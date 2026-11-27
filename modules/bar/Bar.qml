@@ -144,7 +144,10 @@ Scope {
                 Item { Layout.fillWidth: true }
                 Text {
                     Layout.alignment: Qt.AlignVCenter
-                    text: left.shown ? "Workspaces · " + (Hyprland.focusedMonitor?.name ?? "") : (Hyprland.focusedWorkspace?.id ?? "")
+                    // An open special workspace replaces the number with its name ("special:scratch" -> "scratch").
+                    text: left.shown ? "Workspaces · " + (Hyprland.focusedMonitor?.name ?? "")
+                        : left.special ? (Hypr.special[left.screenName] ?? "").replace(/^special:/, "")
+                        : (Hyprland.focusedWorkspace?.id ?? "")
                     color: Theme.muted
                     font { family: Theme.fontNum; pixelSize: Theme.fsBody; weight: Font.DemiBold }
                 }
