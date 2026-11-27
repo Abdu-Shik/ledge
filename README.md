@@ -67,7 +67,7 @@ Inside the nested session the modifier is **ALT** (the host keeps SUPER):
 
 | Keys        | Action                 |
 |-------------|------------------------|
-| ALT+Return  | foot terminal          |
+| ALT+Return  | kitty terminal         |
 | ALT+Q       | close window           |
 | ALT+1..5    | switch workspace       |
 | ALT+R       | restart the shell      |

@@ -27,10 +27,10 @@ hl.config({
 
 hl.on("hyprland.start", function()
     hl.exec_cmd(shell)
-    hl.exec_cmd("foot")
+    hl.exec_cmd("kitty")
 end)
 
-hl.bind("ALT + Return", hl.dsp.exec_cmd("foot"))
+hl.bind("ALT + Return", hl.dsp.exec_cmd("kitty"))
 hl.bind("ALT + Q", hl.dsp.window.close())
 -- Full restart of the shell (QML hot-reloads on save; this is for when it doesn't)
 hl.bind("ALT + R", hl.dsp.exec_cmd("pkill -f '" .. shell .. "'; sleep .2; " .. shell))
