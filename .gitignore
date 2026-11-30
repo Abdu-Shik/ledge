@@ -4,3 +4,6 @@
 .cache/
 __pycache__/
 .claude/
+dev/vptr/vptr
+dev/vptr/vp.h
+dev/vptr/vp.c

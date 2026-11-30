@@ -62,6 +62,16 @@ ColumnLayout {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
+        // Flickable's own wheel step is ~24 px per notch; use the launcher's (180 px, touchpads 2×).
+        WheelHandler {
+            target: null
+            onWheel: e => {
+                const f = parent
+                const dy = e.pixelDelta.y !== 0 ? e.pixelDelta.y * 2 : e.angleDelta.y / 120 * 180
+                f.contentY = Math.max(0, Math.min(f.contentY - dy, Math.max(0, f.contentHeight - f.height)))
+            }
+        }
+
         ColumnLayout {
             id: column
             width: parent.width
