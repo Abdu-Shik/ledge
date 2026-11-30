@@ -129,8 +129,14 @@ Scope {
                 Item {
                     id: wsBadge
                     readonly property bool icon: left.special && !left.shown
+                    // Numbers style already shows the active workspace in the row; the number on the
+                    // right only repeats it. Kept when the active workspace is past the row's count.
+                    readonly property bool repeats: !left.shown && Prefs.bar.workspaces
+                        && Prefs.bar.workspaceStyle === "numbers"
+                        && (Hyprland.focusedWorkspace?.id ?? 0) >= 1
+                        && (Hyprland.focusedWorkspace?.id ?? 0) <= Prefs.bar.workspaceCount
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: icon ? specialPill.implicitWidth : wsLabel.implicitWidth
+                    implicitWidth: icon ? specialPill.implicitWidth : repeats ? 0 : wsLabel.implicitWidth
                     implicitHeight: Math.max(specialPill.implicitHeight, wsLabel.implicitHeight)
 
                     Rectangle {
@@ -156,7 +162,7 @@ Scope {
                     Text {
                         id: wsLabel
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        opacity: wsBadge.icon ? 0 : 1
+                        opacity: wsBadge.icon || wsBadge.repeats ? 0 : 1
                         visible: opacity > 0
                         Behavior on opacity { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutCubic } }
                         text: left.shown ? "Workspaces · " + (Hyprland.focusedMonitor?.name ?? "") : (Hyprland.focusedWorkspace?.id ?? "")
