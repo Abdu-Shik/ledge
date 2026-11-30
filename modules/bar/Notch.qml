@@ -27,7 +27,7 @@ Item {
     readonly property bool leftEar: side !== "left"
     readonly property bool rightEar: side !== "right"
     readonly property real sideMargin: 16
-    readonly property real cornerMargin: 20
+    readonly property real cornerMargin: 16
     // Fillet into the screen side below a corner notch; as big as the bottom radius so it
     // reads as one smooth curve, like the top ear plus bottom radius on the inner side.
     readonly property real sideEar: Theme.radius
