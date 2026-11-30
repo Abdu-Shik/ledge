@@ -14,6 +14,7 @@ import struct
 import subprocess
 import tempfile
 import tomllib
+from io import BytesIO
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -89,9 +90,8 @@ def xcursor_file(frames: list[list[Image.Image]], hot: tuple[int, int], delay: i
     for per_size in frames:
         for img in per_size:
             w, h = img.size
-            px = bytearray()
-            for r, g, b, a in img.getdata():  # premultiplied ARGB, little endian
-                px += struct.pack("<I", (a << 24) | (r * a // 255 << 16) | (g * a // 255 << 8) | (b * a // 255))
+            # "BGRa" = premultiplied B, G, R, A bytes: XCursor's little-endian ARGB words.
+            px = img.tobytes("raw", "BGRa")
             xh, yh = round(hot[0] * w / CANVAS), round(hot[1] * h / CANVAS)
             chunks.append((w, struct.pack("<9I", 36, 0xFFFD0002, w, 1, w, h, min(xh, w - 1), min(yh, h - 1), delay) + px))
     head = 16 + 12 * len(chunks)
@@ -103,11 +103,12 @@ def xcursor_file(frames: list[list[Image.Image]], hot: tuple[int, int], delay: i
     return b"Xcur" + struct.pack("<3I", 16, 0x10000, len(chunks)) + toc + body
 
 
-def render(svg: Path, size: int) -> Image.Image:
-    png = subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size), str(svg)],
+def render(svg: Path) -> list[Image.Image]:
+    """One rsvg-convert run at the largest size; the smaller ones are scaled down from it."""
+    png = subprocess.run(["rsvg-convert", "-w", str(SIZES[-1]), "-h", str(SIZES[-1]), str(svg)],
                          check=True, capture_output=True).stdout
-    from io import BytesIO
-    return Image.open(BytesIO(png)).convert("RGBA")
+    big = Image.open(BytesIO(png)).convert("RGBA")
+    return [big if n == SIZES[-1] else big.resize((n, n), Image.LANCZOS) for n in SIZES]
 
 
 def build(fill: str, outline: str, accent: str) -> bool:
@@ -129,11 +130,12 @@ def build(fill: str, outline: str, accent: str) -> bool:
 
         xdir = tmp / "cursors"
         xdir.mkdir()
-        with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
-            jobs = {(s["name"], i, size): pool.submit(render, src / f.name, size)
-                    for s in items for i, f in enumerate(s["files"]) for size in SIZES}
+        with ThreadPoolExecutor(max(1, (os.cpu_count() or 4) // 2)) as pool:
+            jobs = {(s["name"], i): pool.submit(render, src / f.name)
+                    for s in items for i, f in enumerate(s["files"])}
             for s in items:
-                frames = [[jobs[(s["name"], i, size)].result() for i in range(len(s["files"]))] for size in SIZES]
+                imgs = [jobs[(s["name"], i)].result() for i in range(len(s["files"]))]
+                frames = [[im[k] for im in imgs] for k in range(len(SIZES))]
                 (xdir / s["name"]).write_bytes(xcursor_file(frames, s["hot"], s["delay"]))
                 for a in s["aliases"]:
                     if not (xdir / a).exists():

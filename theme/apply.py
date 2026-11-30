@@ -232,18 +232,28 @@ def hyprland(c: dict[str, str]) -> None:
 
 
 def cursor(c: dict[str, str]) -> None:
-    """Dark fill, accent outline and spinner. Open GTK / XWayland apps keep the old one until restarted."""
-    sys.path.insert(0, str(Path(__file__).resolve().parent / "cursor"))
-    import cursor as theme
+    """Dark fill, accent outline and spinner. Built by a detached, low-priority copy of this
+    script (`--cursor`), so the colours above apply at once and Hyprland reloads without waiting
+    for the cursor. Open GTK / XWayland apps keep the old one until restarted."""
     if not shutil.which("hyprcursor-util") or not shutil.which("rsvg-convert"):
         return
-    if not theme.build(c["surface"], c["primary"], c["primary"]):
-        return
+    subprocess.Popen([sys.executable, "-I", __file__, "--cursor", c["surface"], c["primary"]],
+                     start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def build_cursor(fill: str, accent: str) -> int:
+    os.nice(10)
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "cursor"))
+    import cursor as theme
+    if not theme.build(fill, accent, accent):
+        return 0
     size = os.environ.get("XCURSOR_SIZE", "24")
     subprocess.run(["hyprctl", "setcursor", theme.NAME, size], capture_output=True)
     if shutil.which("gsettings"):
         subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", theme.NAME],
                        capture_output=True)
+    return 0
 
 
 def apps(c: dict[str, str]) -> None:
@@ -300,6 +310,8 @@ def apps(c: dict[str, str]) -> None:
 
 
 def main() -> int:
+    if len(sys.argv) == 4 and sys.argv[1] == "--cursor":
+        return build_cursor(sys.argv[2], sys.argv[3])
     if len(sys.argv) != 2:
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2
