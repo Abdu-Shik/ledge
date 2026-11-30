@@ -69,7 +69,8 @@ Scope {
             // A special workspace is open on this screen (Super+S, 3-finger swipe).
             readonly property bool special: Hypr.specialOn(screenName)
             hoverOpens: Prefs.bar.workspacePreview
-            collapsedWidth: 168
+            // Closed: as wide as its content (logo, workspaces, badge), no fixed minimum.
+            collapsedWidth: 0
             expandedWidth: 520
 
             header: RowLayout {
@@ -124,10 +125,12 @@ Scope {
                         }
                     }
                 }
-                Item { Layout.fillWidth: true }
+                Item { Layout.fillWidth: true; visible: wsBadge.visible }
                 // Special workspace open on this screen: its icon crossfades with the number.
                 Item {
                     id: wsBadge
+                    // Out of the layout when it would show nothing, so it leaves no gap.
+                    visible: !repeats || icon
                     readonly property bool icon: left.special && !left.shown
                     // Numbers style already shows the active workspace in the row; the number on the
                     // right only repeats it. Kept when the active workspace is past the row's count.
@@ -136,7 +139,7 @@ Scope {
                         && (Hyprland.focusedWorkspace?.id ?? 0) >= 1
                         && (Hyprland.focusedWorkspace?.id ?? 0) <= Prefs.bar.workspaceCount
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: icon ? specialPill.implicitWidth : repeats ? 0 : wsLabel.implicitWidth
+                    implicitWidth: icon ? specialPill.implicitWidth : wsLabel.implicitWidth
                     implicitHeight: Math.max(specialPill.implicitHeight, wsLabel.implicitHeight)
 
                     Rectangle {
