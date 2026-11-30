@@ -58,8 +58,9 @@ PanelWindow {
     // Closed: only a thin strip on the screen edge catches the pointer.
     mask: Region { item: shown ? panel : (Theme.edgeOn("left") ? strip : null) }
     WlrLayershell.namespace: "ledge-launcher"
-    WlrLayershell.keyboardFocus: pinned ? WlrKeyboardFocus.Exclusive
-        : (shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+    // OnDemand, not Exclusive: the focus grab below gives it the keyboard while pinned, and an
+    // Exclusive layer ends that grab at once.
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Pinned: a click outside closes it (Esc is handled by the search field).
     HyprlandFocusGrab {

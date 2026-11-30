@@ -30,8 +30,9 @@ PanelWindow {
     implicitWidth: drawerWidth
     mask: Region { item: shown ? panel : (Theme.edgeOn("right") ? strip : null) }
     WlrLayershell.namespace: "ledge-notifs"
-    WlrLayershell.keyboardFocus: pinned ? WlrKeyboardFocus.Exclusive
-        : (shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+    // OnDemand, not Exclusive: the focus grab below gives it the keyboard while pinned, and an
+    // Exclusive layer ends that grab at once.
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     function close() {
         Popups.close()

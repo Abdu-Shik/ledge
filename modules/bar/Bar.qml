@@ -425,11 +425,14 @@ Scope {
         // which looked like the popup dropping whenever its content grew.
         implicitHeight: Math.max(right.maxHeight, root.screen?.height ?? 1080)
         mask: Region { item: right }
-        // Power page: arrow keys / Enter / Esc, and a click outside closes it.
-        WlrLayershell.keyboardFocus: Popups.detail === "power" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        // Pinned (click / keybind / IPC) or on the power page: Esc or a click outside closes it.
+        // The power page also takes arrow keys / Enter.
+        readonly property bool grabbing: (right.pinnedHere || Popups.detail === "power")
+            && Hyprland.focusedMonitor?.name === root.screen?.name
+        WlrLayershell.keyboardFocus: grabbing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         HyprlandFocusGrab {
             windows: [statusWindow]
-            active: Popups.detail === "power" && Hyprland.focusedMonitor?.name === root.screen?.name
+            active: statusWindow.grabbing
             onCleared: Popups.close()
         }
 
@@ -441,6 +444,9 @@ Scope {
             anchors.right: parent.right
             side: "right"
             popupName: "status"
+            // Esc when no control inside (e.g. the power page) handles it first.
+            focus: true
+            Keys.onEscapePressed: Popups.close()
             screenName: root.screen?.name ?? ""
             hoverOpens: Prefs.bar.statusHover
             collapsedWidth: 168
