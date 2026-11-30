@@ -14,8 +14,8 @@ writes:
                                        open terminal (fish replays the file in new shells)
   ~/.config/hypr/scheme/current.lua    Hyprland's colour table (borders, groups, shadows);
                                        prints "hypr-changed" when it changed
-  ~/.local/share/icons/ledge-cursor     cursor theme (Bibata Modern recoloured, see cursor/), applied
-                                       with hyprctl setcursor and gsettings when it changed
+  ~/.local/share/icons/ledge-cursor     link to the prebuilt cursor variant nearest the palette
+                                       (see cursor/cursor.py); `apply.py --cursor` builds them all
   templates/*                          GTK, Thunar, Qt (qtengine), btop, htop, nvtop, cava,
                                        fuzzel, Discord clients, Zed, Spotify, Warp, Pandora
 
@@ -232,27 +232,25 @@ def hyprland(c: dict[str, str]) -> None:
 
 
 def cursor(c: dict[str, str]) -> None:
-    """Dark fill, accent outline and spinner. Built by a detached, low-priority copy of this
-    script (`--cursor`), so the colours above apply at once and Hyprland reloads without waiting
-    for the cursor. Open GTK / XWayland apps keep the old one until restarted."""
-    if not shutil.which("hyprcursor-util") or not shutil.which("rsvg-convert"):
+    """Switch to the prebuilt cursor variant nearest the primary colour (theme/cursor). Variants
+    not built yet are rendered once by a detached, niced copy of this script (`--cursor`), which
+    switches as soon as the wanted one exists. Open GTK / XWayland apps keep the old cursor."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "cursor"))
+    import cursor as theme
+    if theme.apply(c["primary"], os.environ.get("XCURSOR_SIZE", "24")):
         return
-    subprocess.Popen([sys.executable, "-I", __file__, "--cursor", c["surface"], c["primary"]],
-                     start_new_session=True, stdin=subprocess.DEVNULL,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if shutil.which("hyprcursor-util") and shutil.which("rsvg-convert"):
+        subprocess.Popen([sys.executable, "-I", __file__, "--cursor"],
+                         start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def build_cursor(fill: str, accent: str) -> int:
+def build_cursors() -> int:
+    """Render every cursor variant that is missing or out of date."""
     os.nice(10)
     sys.path.insert(0, str(Path(__file__).resolve().parent / "cursor"))
     import cursor as theme
-    if not theme.build(fill, accent, accent):
-        return 0
-    size = os.environ.get("XCURSOR_SIZE", "24")
-    subprocess.run(["hyprctl", "setcursor", theme.NAME, size], capture_output=True)
-    if shutil.which("gsettings"):
-        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", theme.NAME],
-                       capture_output=True)
+    theme.build_all(os.environ.get("XCURSOR_SIZE", "24"))
     return 0
 
 
@@ -310,8 +308,8 @@ def apps(c: dict[str, str]) -> None:
 
 
 def main() -> int:
-    if len(sys.argv) == 4 and sys.argv[1] == "--cursor":
-        return build_cursor(sys.argv[2], sys.argv[3])
+    if sys.argv[1:] == ["--cursor"]:
+        return build_cursors()
     if len(sys.argv) != 2:
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2
