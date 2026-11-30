@@ -434,9 +434,10 @@ Scope {
         // which looked like the popup dropping whenever its content grew.
         implicitHeight: Math.max(right.maxHeight, root.screen?.height ?? 1080)
         mask: Region { item: right }
-        // Pinned (click / keybind / IPC) or on the power page: Esc or a click outside closes it.
-        // The power page also takes arrow keys / Enter.
-        readonly property bool grabbing: (right.pinnedHere || Popups.detail === "power")
+        // Pinned (click / keybind / IPC), on the power page or on the Wi-Fi page: Esc or a click
+        // outside closes it. The power page also takes arrow keys / Enter, and the Wi-Fi page
+        // needs keys for its password prompt even when hover opened the popup.
+        readonly property bool grabbing: (right.pinnedHere || Popups.detail === "power" || Popups.detail === "wifi")
             && Hyprland.focusedMonitor?.name === root.screen?.name
         WlrLayershell.keyboardFocus: grabbing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         HyprlandFocusGrab {
