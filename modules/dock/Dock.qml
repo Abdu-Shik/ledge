@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
@@ -21,8 +22,22 @@ PanelWindow {
     readonly property real maxWidth: (screen?.width ?? 1920) * 0.9
     readonly property real stripHeight: 4
     property bool hovered: false
+    // Pinned (keybind / IPC) opens only on the screen under the cursor.
+    readonly property bool pinned: Popups.pinned === "dock" && Popups.pinnedScreen === (screen?.name ?? "")
     // Also stays up while its right-click menu is open (the pointer leaves the pill for it).
-    readonly property bool shown: hovered || Popups.pinned === "dock" || appMenu.visible
+    readonly property bool shown: hovered || pinned || appMenu.visible
+
+    function close() {
+        Popups.close()
+        hovered = false
+    }
+
+    // Pinned: a click outside, or Esc, closes it.
+    HyprlandFocusGrab {
+        windows: [win, appMenu]
+        active: win.pinned
+        onCleared: win.close()
+    }
     // Set when the dock hides. If the pointer is on the strip at that moment (it left the pill along
     // the bottom edge), the strip must be left before it can reopen the dock, instead of bouncing.
     property bool suppressed: false
@@ -97,6 +112,7 @@ PanelWindow {
     implicitHeight: dockHeight
     mask: Region { item: shown ? pill : (Theme.edgeOn("bottom") ? strip : null) }
     WlrLayershell.namespace: "ledge-dock"
+    WlrLayershell.keyboardFocus: pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     Item {
         id: strip
@@ -138,6 +154,9 @@ PanelWindow {
         topLeftRadius: Theme.drawerRadius
         topRightRadius: Theme.drawerRadius
         Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
+
+        focus: true
+        Keys.onEscapePressed: win.close()
 
         // Concave fillets where the dock meets the bottom edge.
         Ear { corner: "bottomRight"; anchors { right: parent.left; bottom: parent.bottom } }

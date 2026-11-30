@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import QtQuick
@@ -15,7 +16,8 @@ PanelWindow {
     readonly property real drawerWidth: 380
     readonly property real stripWidth: 4
     property bool hovered: false
-    readonly property bool pinned: Popups.pinned === "notifs"
+    // Pinned (keybind / IPC) opens only on the screen under the cursor.
+    readonly property bool pinned: Popups.pinned === "notifs" && Popups.pinnedScreen === (screen?.name ?? "")
     readonly property bool shown: hovered || pinned
 
     // Newest first.
@@ -34,6 +36,13 @@ PanelWindow {
     function close() {
         Popups.close()
         hovered = false
+    }
+
+    // Pinned: a click outside, or Esc, closes it.
+    HyprlandFocusGrab {
+        windows: [win]
+        active: win.pinned
+        onCleared: win.close()
     }
 
     // Toasts would sit on top of the drawer, so they hide while any drawer is open.
