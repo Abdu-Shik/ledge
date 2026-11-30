@@ -14,6 +14,8 @@ writes:
                                        open terminal (fish replays the file in new shells)
   ~/.config/hypr/scheme/current.lua    Hyprland's colour table (borders, groups, shadows);
                                        prints "hypr-changed" when it changed
+  ~/.local/share/icons/ledge-cursor     cursor theme (Bibata Modern recoloured, see cursor/), applied
+                                       with hyprctl setcursor and gsettings when it changed
   templates/*                          GTK, Thunar, Qt (qtengine), btop, htop, nvtop, cava,
                                        fuzzel, Discord clients, Zed, Spotify, Warp, Pandora
 
@@ -229,6 +231,21 @@ def hyprland(c: dict[str, str]) -> None:
         print("hypr-changed")
 
 
+def cursor(c: dict[str, str]) -> None:
+    """Dark fill, accent outline and spinner. Open GTK / XWayland apps keep the old one until restarted."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "cursor"))
+    import cursor as theme
+    if not shutil.which("hyprcursor-util") or not shutil.which("rsvg-convert"):
+        return
+    if not theme.build(c["surface"], c["primary"], c["primary"]):
+        return
+    size = os.environ.get("XCURSOR_SIZE", "24")
+    subprocess.run(["hyprctl", "setcursor", theme.NAME, size], capture_output=True)
+    if shutil.which("gsettings"):
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", theme.NAME],
+                       capture_output=True)
+
+
 def apps(c: dict[str, str]) -> None:
     write(CONFIG / "gtk-3.0/gtk.css", fill(c, "gtk.css"))
     write(CONFIG / "gtk-4.0/gtk.css", fill(c, "gtk.css"))
@@ -292,7 +309,7 @@ def main() -> int:
         print("apply.py: no palette given", file=sys.stderr)
         return 1
     c = build(scheme)
-    for step in terminal, hyprland, apps:
+    for step in terminal, hyprland, apps, cursor:
         try:
             step(c)
         except Exception as e:  # one broken app must not stop the others
