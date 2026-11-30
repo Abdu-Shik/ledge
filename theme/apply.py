@@ -14,8 +14,9 @@ writes:
                                        open terminal (fish replays the file in new shells)
   ~/.config/hypr/scheme/current.lua    Hyprland's colour table (borders, groups, shadows);
                                        prints "hypr-changed" when it changed
-  ~/.local/share/icons/ledge-cursor     link to the prebuilt cursor variant nearest the palette
-                                       (see cursor/cursor.py); `apply.py --cursor` builds them all
+  ~/.local/share/icons/ledge-cursor     link to the prebuilt cursor variant for the chosen style
+                                       and the palette (cursor/cursor.py); `--cursor` builds them,
+                                       `--cursor-pick <style> <size> <primary>` applies a Settings change
   templates/*                          GTK, Thunar, Qt (qtengine), btop, htop, nvtop, cava,
                                        fuzzel, Discord clients, Zed, Spotify, Warp, Pandora
 
@@ -231,13 +232,24 @@ def hyprland(c: dict[str, str]) -> None:
         print("hypr-changed")
 
 
-def cursor(c: dict[str, str]) -> None:
-    """Switch to the prebuilt cursor variant nearest the primary colour (theme/cursor). Variants
-    not built yet are rendered once by a detached, niced copy of this script (`--cursor`), which
-    switches as soon as the wanted one exists. Open GTK / XWayland apps keep the old cursor."""
+def cursor_prefs() -> tuple[str, int]:
+    """Settings › Appearance › Cursor: (style, size) from ~/.config/ledge/settings.json."""
+    try:
+        a = json.loads((CONFIG / "ledge/settings.json").read_text()).get("appearance", {})
+        return str(a.get("cursorStyle", "palette")), int(a.get("cursorSize", 24))
+    except (OSError, ValueError):
+        return "palette", 24
+
+
+def cursor(c: dict[str, str], style: str | None = None, size: int | None = None) -> None:
+    """Switch to the prebuilt cursor variant for the chosen style and this palette (theme/cursor).
+    A variant not built yet is rendered by a detached, niced copy of this script (`--cursor`),
+    which switches as soon as it exists. Open GTK / XWayland apps keep the old cursor."""
     sys.path.insert(0, str(Path(__file__).resolve().parent / "cursor"))
     import cursor as theme
-    if theme.apply(c["primary"], os.environ.get("XCURSOR_SIZE", "24")):
+    if style is None or size is None:
+        style, size = cursor_prefs()
+    if theme.apply(style, size, c["primary"]):
         return
     if shutil.which("hyprcursor-util") and shutil.which("rsvg-convert"):
         subprocess.Popen([sys.executable, "-I", __file__, "--cursor"],
@@ -246,11 +258,11 @@ def cursor(c: dict[str, str]) -> None:
 
 
 def build_cursors() -> int:
-    """Render every cursor variant that is missing or out of date."""
+    """Render the wanted cursor variant and the rest of its style."""
     os.nice(10)
     sys.path.insert(0, str(Path(__file__).resolve().parent / "cursor"))
     import cursor as theme
-    theme.build_all(os.environ.get("XCURSOR_SIZE", "24"))
+    theme.build_all()
     return 0
 
 
@@ -310,6 +322,10 @@ def apps(c: dict[str, str]) -> None:
 def main() -> int:
     if sys.argv[1:] == ["--cursor"]:
         return build_cursors()
+    # Settings › Appearance › Cursor changed: apply that style and size to the current palette.
+    if len(sys.argv) == 5 and sys.argv[1] == "--cursor-pick":
+        cursor({"primary": sys.argv[4]}, sys.argv[2], int(sys.argv[3]))
+        return 0
     if len(sys.argv) != 2:
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2

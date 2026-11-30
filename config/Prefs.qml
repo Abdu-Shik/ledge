@@ -124,6 +124,10 @@ Singleton {
                 property string tileDepth: "raised"
                 // "system": follow the desktop setting; "always": no animations.
                 property string reduceMotion: "system"
+                // Settings › Appearance › Cursor (theme/cursor/cursor.py): "palette" / "inverted"
+                // follow the palette; classic, ice, amber, graphite, rose, sky, mint, lavender are fixed.
+                property string cursorStyle: "palette"
+                property int cursorSize: 24
             }
 
             property JsonObject island: JsonObject {

@@ -74,10 +74,17 @@ Singleton {
     // Section shown in the Settings window: appearance / island / bar / launcher / notifications /
     // network / bluetooth / capture / displays / lock / power / shortcuts / about. Kept here so every screen's window opens on the same one.
     property string settingsPage: "appearance"
+    // Nested page inside the current section ("cursor" in Appearance); "" = the section itself.
+    property string settingsSub: ""
+    onSettingsPageChanged: settingsSub = ""
     // Open Settings on `page` ("" = the last one); closes it if it already shows that page.
     function toggleSettings(page) {
-        if (pinned === "settings" && (!page || page === settingsPage)) { close(); return }
+        // Nested pages: "cursor" = Appearance › Cursor.
+        const sub = page === "cursor" ? "cursor" : ""
+        if (sub) page = "appearance"
+        if (pinned === "settings" && (!page || page === settingsPage) && sub === settingsSub) { close(); return }
         if (page) settingsPage = page
+        settingsSub = sub
         pinned = "settings"
     }
 

@@ -1,21 +1,30 @@
 """Cursor themes in the palette's colours, built from Bibata Modern's SVGs (GPL-3.0, see LICENSE).
 
-Rendering a theme takes about a second of every core, too slow for each wallpaper change. So a
-fixed set of variants is built once (one per 15° of hue, plus grey) into
-~/.local/share/icons/ledge-cursor-<hue|grey>, each with
+Settings › Appearance › Cursor picks a style (Prefs.appearance.cursorStyle):
+  palette    dark fill, accent outline   } follow the palette: one variant per 15° of hue plus
+  inverted   accent fill, dark outline   } grey, the one nearest the primary colour is used
+  classic, ice, amber, graphite, rose, sky, mint, lavender: fixed colours
+and a size (cursorSize, px).
+
+Rendering a theme takes about a second of every core, too slow for each wallpaper change, so
+variants are built once, lazily: the first time a style is picked its variants are rendered in
+the background (the wanted one first) into ~/.local/share/icons/ledge-cursor-<style>[-<hue|grey>],
+each with
   hyprcursors/   SVG cursors for Hyprland (hyprcursor, sharp at any size)
   cursors/       XCursor files for GTK, Qt and XWayland apps (rendered with rsvg-convert)
-and a palette change only picks the variant nearest its primary colour (select): a symlink
-~/.local/share/icons/ledge-cursor (XCURSOR_THEME), hyprctl setcursor and gsettings.
+After that a palette change only picks a variant (select): the symlink
+~/.local/share/icons/ledge-cursor (XCURSOR_THEME at login), hyprctl setcursor, gsettings and
+Hyprland's XCURSOR_SIZE for apps it starts.
 
 The colours replace Bibata's placeholders: #00FF00 = fill, #0000FF = outline, #FF0000 = the busy
-spinner's accent. Each variant uses the dark Material tonal-spot scheme of its hue: surface fill,
-primary outline, like matugen's palette for a wallpaper of that hue.
+spinner's disc. Palette variants use the dark Material tonal-spot scheme of their hue (surface and
+primary), like matugen's palette for a wallpaper of that hue.
 """
 
 import fcntl
 import functools
 import hashlib
+import json
 import os
 import shutil
 import struct
@@ -38,15 +47,24 @@ ICONS = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "i
 LINK = ICONS / NAME
 STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "ledge"
 # XCursor sizes; apps pick the nearest one to XCURSOR_SIZE.
-SIZES = (24, 32, 48)
+SIZES = (24, 32, 48, 64)
 # XCursor animations keep every n-th frame (each shown n times as long); Hyprland gets all.
 FRAME_STEP = 2
 # Bump when a change here alters the rendered themes, so existing variants are rebuilt.
-VERSION = 1
+VERSION = 2
 CANVAS = 256  # Bibata's SVG canvas; hotspots in cursors.toml are in these units
 HUE_STEP = 15
 # Primary colours with less chroma than this get the grey variant.
 GREY_CHROMA = 12
+DEFAULT_STYLE = "palette"
+DYNAMIC = ("palette", "inverted")
+# Fixed styles: (fill, outline), the spinner disc takes the fill.
+FIXED = {
+    "classic": ("000000", "ffffff"), "ice": ("ffffff", "000000"), "amber": ("ff8300", "ffffff"),
+    "graphite": ("2a2d33", "d5d9de"), "rose": ("f2a5b8", "1a1214"), "sky": ("8ab4ff", "0b1220"),
+    "mint": ("a7d9a1", "0b120c"), "lavender": ("c8b6ff", "140f1f"),
+}
+STYLES = DYNAMIC + tuple(FIXED)
 
 
 def hct(hex_: str) -> Hct:
@@ -54,30 +72,50 @@ def hct(hex_: str) -> Hct:
 
 
 @functools.cache
-def variants() -> dict[str, tuple[str, str]]:
-    """Variant name -> (fill, outline) hex."""
-    out = {f"{NAME}-grey": ("131313", "c6c6c6")}
+def tones() -> dict[str, tuple[str, str]]:
+    """Hue key ("000".."345", "grey") -> (dark surface, primary) hex."""
+    out = {"grey": ("131313", "c6c6c6")}
     for h in range(0, 360, HUE_STEP):
         s = SchemeTonalSpot(Hct.from_hct(h, 48, 50), True, 0.0)
-        out[f"{NAME}-{h:03d}"] = tuple(f"{r.get_argb(s) & 0xFFFFFF:06x}"
-                                       for r in (MaterialDynamicColors.surface, MaterialDynamicColors.primary))
+        out[f"{h:03d}"] = tuple(f"{r.get_argb(s) & 0xFFFFFF:06x}"
+                                for r in (MaterialDynamicColors.surface, MaterialDynamicColors.primary))
     return out
 
 
-def nearest(primary: str) -> str:
-    """Variant whose primary (outline) hue is closest to `primary`'s; grey when it has little colour."""
+@functools.cache
+def variants() -> dict[str, tuple[str, str, str]]:
+    """Variant name -> (fill, outline, spinner) hex."""
+    out = {}
+    for key, (dark, primary) in tones().items():
+        out[f"{NAME}-palette-{key}"] = (dark, primary, primary)
+        out[f"{NAME}-inverted-{key}"] = (primary, dark, primary)
+    for style, (fill, outline) in FIXED.items():
+        out[f"{NAME}-{style}"] = (fill, outline, fill)
+    return out
+
+
+def style_of(name: str) -> str:
+    return name.removeprefix(NAME + "-").split("-")[0]
+
+
+def nearest(style: str, primary: str) -> str:
+    """Variant of `style` for the palette whose primary colour is `primary`."""
+    if style not in STYLES:
+        style = DEFAULT_STYLE
+    if style in FIXED:
+        return f"{NAME}-{style}"
     c = hct(primary)
     if c.chroma < GREY_CHROMA:
-        return f"{NAME}-grey"
+        return f"{NAME}-{style}-grey"
     def gap(item):
         h = hct(item[1][1]).hue
         return min(abs(h - c.hue), 360 - abs(h - c.hue))
-    return min((i for i in variants().items() if not i[0].endswith("grey")), key=gap)[0]
+    key = min(((k, v) for k, v in tones().items() if k != "grey"), key=gap)[0]
+    return f"{NAME}-{style}-{key}"
 
 
 def stamp(name: str) -> str:
-    fill, outline = variants()[name]
-    return hashlib.sha1(f"{VERSION}{fill}{outline}{SIZES}{FRAME_STEP}".encode()).hexdigest()
+    return hashlib.sha1(f"{VERSION}{variants()[name]}{SIZES}{FRAME_STEP}".encode()).hexdigest()
 
 
 def ready(name: str) -> bool:
@@ -168,7 +206,7 @@ def render(svg: Path) -> list[Image.Image]:
 
 def build(name: str) -> bool:
     """Render variant `name` unless it is up to date. True when it built it."""
-    fill, outline = variants()[name]
+    fill, outline, spin = variants()[name]
     ICONS.mkdir(parents=True, exist_ok=True)
     # One builder at a time (palette changes can start several).
     with open(ICONS / f".{NAME}.lock", "w") as lock:
@@ -182,7 +220,7 @@ def build(name: str) -> bool:
             src.mkdir()
             for s in items:
                 for f in s["files"]:
-                    (src / f.name).write_text(recolour(f.read_text(), fill, outline, outline))
+                    (src / f.name).write_text(recolour(f.read_text(), fill, outline, spin))
 
             packed = hyprcursor(name, src, items, tmp)
 
@@ -215,47 +253,60 @@ def build(name: str) -> bool:
     return True
 
 
-def select(name: str, size: str) -> None:
-    """Point ledge-cursor at `name` and switch Hyprland and GTK to it. No-op if already there."""
-    if LINK.is_symlink() and os.readlink(LINK) == name:
-        return
-    if LINK.exists() and not LINK.is_symlink():
-        shutil.rmtree(LINK)  # the single theme earlier versions wrote here
-    tmp = LINK.with_name(NAME + ".new")
-    tmp.unlink(missing_ok=True)
-    tmp.symlink_to(name)
-    tmp.rename(LINK)
-    subprocess.run(["hyprctl", "setcursor", name, size], capture_output=True)
+def select(name: str, size: int) -> None:
+    """Point ledge-cursor at `name` and switch Hyprland, GTK and new apps to it and `size`."""
+    if not (LINK.is_symlink() and os.readlink(LINK) == name):
+        if LINK.exists() and not LINK.is_symlink():
+            shutil.rmtree(LINK)  # the single theme earlier versions wrote here
+        tmp = LINK.with_name(NAME + ".new")
+        tmp.unlink(missing_ok=True)
+        tmp.symlink_to(name)
+        tmp.rename(LINK)
+    # Every time, not only on a change: after a login Hyprland starts from its own config.
+    run = lambda *cmd: subprocess.run(cmd, capture_output=True)
+    run("hyprctl", "setcursor", name, str(size))
+    run("hyprctl", "eval", f'hl.env("XCURSOR_SIZE", "{size}")')
     if shutil.which("gsettings"):
-        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", name],
-                       capture_output=True)
+        run("gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", name)
+        run("gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(size))
 
 
-def wanted() -> str:
+def wanted() -> tuple[str, int]:
+    """(variant, size) last asked for; ("", 24) when none."""
     try:
-        return (STATE / "cursor-wanted").read_text().strip()
-    except OSError:
-        return ""
+        w = json.loads((STATE / "cursor-wanted.json").read_text())
+        return w["name"], int(w["size"])
+    except (OSError, ValueError, KeyError):
+        return "", 24
 
 
-def apply(primary: str, size: str) -> bool:
-    """Select the variant for `primary`. False when it is not built yet (run build_all)."""
-    name = nearest(primary)
+def apply(style: str, size: int, primary: str) -> bool:
+    """Select the variant for `style` and the palette's `primary`. False when it is not built yet:
+    then run build_all (apply.py --cursor) to render it and switch."""
+    name = nearest(style, primary)
     STATE.mkdir(parents=True, exist_ok=True)
-    (STATE / "cursor-wanted").write_text(name + "\n")
+    (STATE / "cursor-wanted.json").write_text(json.dumps({"name": name, "size": size}) + "\n")
     if not ready(name):
         return False
     select(name, size)
     return True
 
 
-def build_all(size: str) -> None:
-    """Build the wanted variant first and select it, then every other one."""
-    first = wanted()
-    order = ([first] if first in variants() else []) + [n for n in variants() if n != first]
-    for name in order:
+def build_all() -> None:
+    """Build the wanted variant and select it, then the rest of its style (palette changes then
+    switch instantly). Variants of other versions are removed."""
+    first, _ = wanted()
+    if first not in variants():
+        return
+    same = [n for n in variants() if style_of(n) == style_of(first) and n != first]
+    for name in [first] + same:
         build(name)
-        # The palette may have changed meanwhile: switch as soon as its variant exists.
-        w = wanted()
+        # The choice may have changed meanwhile: switch as soon as its variant exists.
+        w, size = wanted()
         if w and ready(w):
             select(w, size)
+        if style_of(w) != style_of(first):
+            return  # another style was picked; its own builder renders it
+    for d in ICONS.glob(NAME + "-*"):
+        if d.is_dir() and not d.is_symlink() and d.name not in variants():
+            shutil.rmtree(d, ignore_errors=True)

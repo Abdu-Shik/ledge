@@ -158,6 +158,7 @@ PanelWindow {
                             TapHandler {
                                 onTapped: {
                                     Popups.settingsPage = navItem.modelData.id
+                                    Popups.settingsSub = ""
                                     panel.forceActiveFocus()
                                 }
                             }
@@ -185,7 +186,7 @@ PanelWindow {
                 Layout.margins: 26
                 Layout.leftMargin: 30
                 Layout.rightMargin: 30
-                sourceComponent: win.sections[win.current].page
+                sourceComponent: Popups.settingsSub === "cursor" ? cursorPage : win.sections[win.current].page
             }
         }
 
@@ -268,6 +269,7 @@ PanelWindow {
 
     Component { id: displaysPage; DisplaysPage {} }
     Component { id: appearancePage; AppearancePage {} }
+    Component { id: cursorPage; CursorPage {} }
     Component { id: barPage; BarPage {} }
     Component { id: launcherPage; LauncherPage {} }
     Component { id: lockPage; LockPage {} }

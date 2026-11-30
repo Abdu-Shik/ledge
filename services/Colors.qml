@@ -68,6 +68,24 @@ Singleton {
     // reloads when its colours changed. A newer palette while it runs queues one more run.
     readonly property string applyScript: Quickshell.shellDir + "/theme/apply.py"
     property string applyQueued: ""
+
+    // Settings › Appearance › Cursor: apply a new style or size to the current palette at once
+    // (a palette change applies them through applyTheme). Quick when the variant is built.
+    Connections {
+        target: Prefs.appearance
+        function onCursorStyleChanged() { cursorPick.restart() }
+        function onCursorSizeChanged() { cursorPick.restart() }
+    }
+    Timer {
+        id: cursorPick
+        interval: 100
+        onTriggered: {
+            const primary = root.effective.primary
+            if (!Prefs.loaded || !primary) return
+            Quickshell.execDetached(["python3", "-I", root.applyScript, "--cursor-pick",
+                Prefs.appearance.cursorStyle, String(Prefs.appearance.cursorSize), primary])
+        }
+    }
     function applyTheme(json: string) {
         if (themer.running) { applyQueued = json; return }
         themer.command = ["python3", "-I", applyScript, json]

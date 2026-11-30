@@ -3,12 +3,13 @@ import QtQuick.Layouts
 import qs.config
 import qs.services
 
-// Settings › Appearance: accent colour, tile style, reduced motion and the wallpaper.
+// Settings › Appearance: accent colour, tile style, reduced motion, the cursor (its own page,
+// CursorPage) and the wallpaper.
 SettingsPage {
     id: page
 
     title: "Appearance"
-    description: "Colour, surface style and wallpaper."
+    description: "Colour, surface style, cursor and wallpaper."
 
     readonly property var swatches: [
         { name: "Green", color: "#a7d9a1" },
@@ -91,6 +92,34 @@ SettingsPage {
             options: ["Follow system", "Always"]
             index: Prefs.appearance.reduceMotion === "always" ? 1 : 0
             onPicked: i => Prefs.appearance.reduceMotion = i === 1 ? "always" : "system"
+        }
+    }
+
+    SettingHeading { text: "Cursor" }
+
+    SettingRow {
+        label: "Cursor"
+        description: "Colours and size of the pointer."
+        CursorGlyph {
+            readonly property bool inv: Prefs.appearance.cursorStyle === "inverted"
+            readonly property color dark: Colors.get("surface", Theme.bg)
+            readonly property color primary: Colors.get("primary", Theme.accent)
+            readonly property var fixed: ({ classic: ["#000000", "#ffffff"], ice: ["#ffffff", "#000000"], amber: ["#ff8300", "#ffffff"],
+                graphite: ["#2a2d33", "#d5d9de"], rose: ["#f2a5b8", "#1a1214"], sky: ["#8ab4ff", "#0b1220"],
+                mint: ["#a7d9a1", "#0b120c"], lavender: ["#c8b6ff", "#140f1f"] })[Prefs.appearance.cursorStyle]
+            size: 26
+            fill: fixed ? fixed[0] : inv ? primary : dark
+            outline: fixed ? fixed[1] : inv ? dark : primary
+        }
+        Text {
+            text: ({ palette: "Match palette", inverted: "Palette, inverted" })[Prefs.appearance.cursorStyle]
+                ?? (Prefs.appearance.cursorStyle.charAt(0).toUpperCase() + Prefs.appearance.cursorStyle.slice(1))
+            color: Theme.textSoft
+            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
+        }
+        PillButton {
+            text: "Choose…"
+            onActivated: Popups.settingsSub = "cursor"
         }
     }
 

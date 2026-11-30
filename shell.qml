@@ -115,7 +115,7 @@ ShellRoot {
         target: "popups"
         function toggle(name: string): void { Popups.toggle(name) }
         function close(): void { Popups.close() }
-        // qs ipc call popups settings <appearance|island|bar|launcher|notifications|network|bluetooth|capture|displays|lock|power|shortcuts|about>
+        // qs ipc call popups settings <appearance|cursor|island|bar|launcher|notifications|network|bluetooth|capture|displays|lock|power|shortcuts|about>
         function settings(page: string): void { Popups.toggleSettings(page) }
         // Power page of the status popup (qs ipc call popups power)
         function power(): void { Popups.detail = "power" }
