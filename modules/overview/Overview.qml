@@ -77,7 +77,9 @@ PanelWindow {
             leftPadding: Math.max(0, (width - Math.min(win.windows.length, perRow) * (cardW + spacing) + spacing) / 2)
 
             Repeater {
-                model: win.windows
+                // Only build cards (and their live ScreencopyViews) while open: hidden, they
+                // would keep capturing every window in the background.
+                model: win.shown ? win.windows : []
 
                 Rectangle {
                     id: card
