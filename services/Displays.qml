@@ -6,7 +6,8 @@ import QtQuick
 
 // Display configuration: reads the live monitor state from Hyprland, keeps an editable draft,
 // applies it with hl.monitor{} through `hyprctl eval`, and reverts after 15 s unless kept.
-// Changes are NOT written to any config file, so they last until Hyprland restarts.
+// A kept change is also written to ~/.config/hypr/user/monitors.lua (loaded by hypr-user.lua),
+// so a config reload, a replug or a restart brings the same layout back.
 Singleton {
     id: root
 
@@ -196,7 +197,31 @@ Singleton {
     function keep() {
         confirming = false
         countdown = 0
+        save(draft)
         load(true)
+    }
+
+    // ---- saving -----------------------------------------------------------------------------
+    // One hl.monitor{} line per output. Screens are saved switched on and unmirrored, at their
+    // extend position: a saved "off" could leave no screen lit after the other one is unplugged.
+    // Lines for outputs that are not connected now are carried over from the old file.
+
+    FileView {
+        id: savedFile
+        path: Quickshell.env("HOME") + "/.config/hypr/user/monitors.lua"
+        printErrors: false
+    }
+
+    function save(cfgs) {
+        const names = cfgs.map(c => c.name)
+        const old = (savedFile.text() ?? "").split("\n").filter(l => {
+            const m = l.match(/^hl\.monitor\(\{ output = "([^"]*)"/)
+            return m && !names.includes(m[1])
+        })
+        const rules = cfgs.map(c => ruleFor(Object.assign({}, c, { disabled: false, mirror: "" }, arrangement[c.name] ?? {})))
+        savedFile.setText(["-- Written by ledge (Settings > Displays) when a display change is kept.",
+                           "-- Edits here are overwritten by the next kept change.",
+                           ...old, ...rules].join("\n") + "\n")
     }
 
     function revert() {
