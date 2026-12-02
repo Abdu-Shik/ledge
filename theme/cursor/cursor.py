@@ -26,6 +26,7 @@ import functools
 import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -51,7 +52,7 @@ SIZES = (24, 32, 48, 64)
 # XCursor animations keep every n-th frame (each shown n times as long); Hyprland gets all.
 FRAME_STEP = 2
 # Bump when a change here alters the rendered themes, so existing variants are rebuilt.
-VERSION = 2
+VERSION = 3
 CANVAS = 256  # Bibata's SVG canvas; hotspots in cursors.toml are in these units
 HUE_STEP = 15
 # Primary colours with less chroma than this get the grey variant.
@@ -147,10 +148,35 @@ def shapes() -> list[dict]:
     return out
 
 
+def luminance(hex_: str) -> float:
+    def lin(c: float) -> float:
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(int(hex_[i:i + 2], 16) / 255) for i in (0, 2, 4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a: str, b: str) -> float:
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
 def recolour(text: str, fill: str, outline: str, accent: str) -> str:
-    for match, new in ("#00FF00", fill), ("#0000FF", outline), ("#FF0000", accent):
-        text = text.replace(match, "#" + new).replace(match.lower(), "#" + new)
-    return text
+    """Replace every colour in a Bibata SVG. Besides the placeholders, Bibata hardcodes colours of
+    its own: a tint per resize corner (yellow, orange, blue, green), the busy spinner's four
+    petals, the badge discs of copy / link / pin / context-menu / ... and the red no-drop disc.
+    Those all take the accent; the white glyphs on the badges and the petals take whichever of
+    fill and outline stands out on it. X_cursor and wayland-cursor are plain black and white:
+    black = fill, white = outline."""
+    mark = fill if contrast(fill, accent) >= contrast(outline, accent) else outline
+    fallback = '"black"' in text
+    fixed = {"#00FF00": fill, "#0000FF": outline, "#FF0000": accent,
+             "BLACK": fill, "WHITE": outline if fallback else mark,
+             # spinner petals, drawn over the accent disc
+             "#F05024": mark, "#FCB813": mark, "#7EBA41": mark, "#32A0DA": mark}
+
+    def swap(m: re.Match) -> str:
+        return f'{m[1]}="#{fixed.get(m[2].upper(), accent)}"'
+    return re.sub(r'\b(fill|stroke|stop-color|flood-color)="(#[0-9A-Fa-f]{6}|white|black)"', swap, text)
 
 
 def hyprcursor(name: str, src: Path, items: list[dict], tmp: Path) -> Path:
