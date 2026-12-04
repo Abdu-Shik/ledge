@@ -59,7 +59,7 @@ Scope {
         // Fixed screen-tall surface: resizing a layer surface makes Hyprland animate it,
         // which looked like the popup dropping whenever its content grew.
         implicitHeight: Math.max(left.maxHeight, root.screen?.height ?? 1080)
-        mask: Region { item: left }
+        mask: Region { item: left.hitItem }
 
         Notch {
             id: left
@@ -188,7 +188,7 @@ Scope {
         // Big enough for the widest/tallest tab; the mask keeps everything else click-through.
         implicitWidth: 780 + 2 * Theme.ear
         implicitHeight: Theme.barHeight + 470
-        mask: Region { item: island }
+        mask: Region { item: island.hitItem }
         WlrLayershell.keyboardFocus: island.pinnedHere && Popups.islandTab === "wallpapers" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -433,7 +433,7 @@ Scope {
         // Fixed screen-tall surface: resizing a layer surface makes Hyprland animate it,
         // which looked like the popup dropping whenever its content grew.
         implicitHeight: Math.max(right.maxHeight, root.screen?.height ?? 1080)
-        mask: Region { item: right }
+        mask: Region { item: right.hitItem }
         // Pinned (click / keybind / IPC), on the power page or on the Wi-Fi page: Esc or a click
         // outside closes it. The power page also takes arrow keys / Enter, and the Wi-Fi page
         // needs keys for its password prompt even when hover opened the popup.

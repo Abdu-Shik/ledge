@@ -51,23 +51,12 @@ Item {
     readonly property bool pinnedHere: popupName !== "" && Popups.pinned === popupName
         && (Popups.pinnedScreen === "" || screenName === "" || Popups.pinnedScreen === screenName)
     readonly property bool shown: open || pinnedHere
+    // The black body only; layer windows mask input to this so the empty corners stay click-through.
+    readonly property Item hitItem: shape
 
     width: shape.width + (leftEar ? Theme.ear : 0) + (rightEar ? Theme.ear : 0)
     height: shape.height + (side === "center" ? 0 : sideEar)
 
-    HoverHandler {
-        onHoveredChanged: {
-            if (hovered) {
-                closeTimer.stop()
-                if (!root.hoverOpens) return
-                if (root.openDelay > 0) openTimer.restart()
-                else root.open = true
-            } else {
-                openTimer.stop()
-                closeTimer.restart()
-            }
-        }
-    }
     // Closes as soon as the pointer leaves (no grace period).
     Timer { id: closeTimer; interval: 0; onTriggered: root.open = false }
     Timer { id: openTimer; interval: root.openDelay; onTriggered: root.open = true }
@@ -118,6 +107,22 @@ Item {
         bottomRightRadius: root.side === "right" ? 0 : Theme.radius
 
         Behavior on height { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
+
+        // Hover only on the black shape: the root also spans the ears and the side-ear band
+        // below a corner notch, which are mostly transparent.
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) {
+                    closeTimer.stop()
+                    if (!root.hoverOpens) return
+                    if (root.openDelay > 0) openTimer.restart()
+                    else root.open = true
+                } else {
+                    openTimer.stop()
+                    closeTimer.restart()
+                }
+            }
+        }
 
         Item {
             id: headerItem
