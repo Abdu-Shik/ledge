@@ -119,9 +119,12 @@ Singleton {
         return out.primary ? out : null
     }
 
-    // Flag sets tried in order: newer matugen asks which source color to use
-    // unless given an index; older builds reject that flag.
+    // Flag sets tried in order: newer matugen asks which source color to use unless told how to
+    // pick one; older builds reject those flags. `--prefer saturation` takes the most colourful
+    // candidate rather than the most common one (index 0), so a small vivid area such as the
+    // orange disc in a dark space picture sets the accent instead of the dark background.
     readonly property var attempts: [
+        ["--dry-run", "--prefer", "saturation"],
         ["--dry-run", "--source-color-index", "0"],
         ["--dry-run"],
         []
@@ -130,10 +133,29 @@ Singleton {
     // Start (or restart) only once the previous run has fully exited.
     property bool pending: false
 
+    // A wallpaper with no colour of its own (black-and-white art) makes matugen fall back to its
+    // default blue. Then theme/grey_seed.py picks a grey seed leaning the way the image leans and
+    // matugen runs again with it as the fallback and the neutral scheme. `greySeed` is that seed
+    // while the second run is on; `blueScheme` is the first result, kept in case the second fails.
+    readonly property string matugenFallback: "#4285f4"
+    readonly property string greySeedScript: Quickshell.shellDir + "/theme/grey_seed.py"
+    property string greySeed: ""
+    property var blueScheme: null
+
     function generate() {
         if (!enabled || !Wallpapers.current) return
         attempt = 0
+        greySeed = ""
+        blueScheme = null
+        if (seeder.running) seeder.running = false
         start()
+    }
+
+    function accept(s: var, target: string): void {
+        scheme = s
+        source = target
+        Quickshell.execDetached(["mkdir", "-p", Wallpapers.stateDir])
+        cache.setText(JSON.stringify({ source: target, scheme: s }) + "\n")
     }
 
     function start() {
@@ -145,7 +167,9 @@ Singleton {
     function run() {
         pending = false
         gen.command = ["matugen", "image", Wallpapers.current, "-m", "dark", "--json", "hex"]
-            .concat(attempts[attempt])
+            .concat(greySeed
+                ? ["--dry-run", "--prefer", "saturation", "--fallback-color", greySeed, "-t", "scheme-neutral"]
+                : attempts[attempt])
         gen.target = Wallpapers.current
         gen.running = true
     }
@@ -161,15 +185,34 @@ Singleton {
                 if (root.pending || gen.target !== Wallpapers.current) return
                 let s = null
                 try { s = root.parse(out.text) } catch (e) {}
-                if (s) {
-                    root.scheme = s
-                    root.source = gen.target
-                    Quickshell.execDetached(["mkdir", "-p", Wallpapers.stateDir])
-                    cache.setText(JSON.stringify({ source: gen.target, scheme: s }) + "\n")
+                if (root.greySeed) {
+                    // The neutral run: use it, or the blue palette if it failed.
+                    if (s || root.blueScheme) root.accept(s ?? root.blueScheme, gen.target)
+                } else if (s && String(s.source_color).toLowerCase() === root.matugenFallback) {
+                    root.blueScheme = s
+                    seeder.target = gen.target
+                    seeder.command = ["python3", "-I", root.greySeedScript, gen.target]
+                    seeder.running = true
+                } else if (s) {
+                    root.accept(s, gen.target)
                 } else if (root.attempt < root.attempts.length - 1) {
                     root.attempt++
                     root.start()
                 }
+            }
+        }
+    }
+
+    Process {
+        id: seeder
+        property string target: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (seeder.target !== Wallpapers.current || !root.blueScheme) return
+                const seed = text.trim()
+                if (!/^#[0-9a-f]{6}$/i.test(seed)) { root.accept(root.blueScheme, seeder.target); return }
+                root.greySeed = seed
+                root.start()
             }
         }
     }
