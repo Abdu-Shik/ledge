@@ -18,6 +18,8 @@ ColumnLayout {
     spacing: 8
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
+    // Its tick timer is monotonic and stalls across suspend: re-read the time on wake.
+    Connections { target: Idle; function onResumed() { clock.enabled = false; clock.enabled = true } }
 
     // Month shown in the calendar, relative to this one; arrows and the wheel move it, closing
     // the popup resets it.

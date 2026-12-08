@@ -192,6 +192,8 @@ Scope {
         WlrLayershell.keyboardFocus: island.pinnedHere && Popups.islandTab === "wallpapers" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         SystemClock { id: clock; precision: SystemClock.Minutes }
+        // Its tick timer is monotonic and stalls across suspend: re-read the time on wake.
+        Connections { target: Idle; function onResumed() { clock.enabled = false; clock.enabled = true } }
 
         // Pinned (Wallpapers tab): a click outside, or Esc, closes it.
         HyprlandFocusGrab {

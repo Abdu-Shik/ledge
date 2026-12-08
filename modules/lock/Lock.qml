@@ -235,6 +235,8 @@ Scope {
                 color: Theme.bg
 
                 SystemClock { id: clock; precision: SystemClock.Minutes }
+                // Its tick timer is monotonic and stalls across suspend: re-read the time on wake.
+                Connections { target: Idle; function onResumed() { clock.enabled = false; clock.enabled = true } }
 
                 readonly property bool waiting: root.waitLeft > 0
                 // Show the password in plain text (eye button). Every submit hides it again.
