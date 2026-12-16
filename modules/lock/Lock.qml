@@ -96,8 +96,14 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    const kb = JSON.parse(text).keyboards.find(k => k.main) ?? JSON.parse(text).keyboards[0]
+                    const kbs = JSON.parse(text).keyboards
+                    const kb = kbs.find(k => k.main) ?? kbs[0]
                     const name = kb?.active_keymap ?? ""
+                    // Keyboards can drift apart (a replugged one starts at layout 0), and the badge
+                    // only shows the main one: pull every keyboard onto its layout so what the
+                    // badge says is what any keyboard types. The switch re-runs this reader once.
+                    if (kb && kbs.some(k => k.active_layout_index !== kb.active_layout_index))
+                        Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", String(kb.active_layout_index)])
                     const m = name.match(/\(([^)]+)\)/)      // "English (US)" -> "US"
                     root.layoutBadge = (m ? m[1] : name.slice(0, 2)).toUpperCase()
                 } catch (e) {
