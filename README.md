@@ -48,6 +48,10 @@ Warning, error and recording colors stay fixed.
 - apps, when installed: GTK and Thunar, Qt (qtengine, `ledge.colors`), btop (theme `ledge`),
   htop, nvtop, cava, fuzzel, Discord clients, Zed, Spotify (spicetify), Warp, Pandora.
 
+GNOME reads the same GTK files and dconf keys. To keep ledge's colours out of it, run
+`theme/session.py hyprland` in Hyprland's startup before ledge, and `theme/session.py gnome` from
+an autostart entry with `OnlyShowIn=GNOME;`. Each desktop then keeps its own set.
+
 The templates in `theme/templates` come from Caelestia's CLI (GPL-3.0, see the NOTICE there).
 
 ## Keybindings

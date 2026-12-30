@@ -292,7 +292,11 @@ def select(name: str, size: int) -> None:
     run = lambda *cmd: subprocess.run(cmd, capture_output=True)
     run("hyprctl", "setcursor", name, str(size))
     run("hyprctl", "eval", f'hl.env("XCURSOR_SIZE", "{size}")')
-    if shutil.which("gsettings"):
+    try:
+        gnome = (STATE / "session-theme/active").read_text().strip() == "gnome"
+    except OSError:
+        gnome = False
+    if shutil.which("gsettings") and not gnome:  # GNOME has its own cursor (theme/session.py)
         run("gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", name)
         run("gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(size))
 

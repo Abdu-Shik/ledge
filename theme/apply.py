@@ -266,12 +266,22 @@ def build_cursors() -> int:
     return 0
 
 
+def gnome_active() -> bool:
+    """GNOME owns the live GTK files and dconf keys now (theme/session.py)."""
+    try:
+        return (STATE / "session-theme/active").read_text().strip() == "gnome"
+    except OSError:
+        return False
+
+
 def apps(c: dict[str, str]) -> None:
-    write(CONFIG / "gtk-3.0/gtk.css", fill(c, "gtk.css"))
-    write(CONFIG / "gtk-4.0/gtk.css", fill(c, "gtk.css"))
-    write(CONFIG / "gtk-3.0/thunar.css", fill(c, "thunar.css"))
-    write(CONFIG / "gtk-4.0/thunar.css", fill(c, "thunar.css"))
-    if shutil.which("dconf"):
+    gnome = gnome_active()
+    # In GNOME: into Hyprland's stored set, which its next login brings back.
+    gtk = STATE / "session-theme/hyprland" if gnome else CONFIG
+    for d in "gtk-3.0", "gtk-4.0":
+        write(gtk / d / "gtk.css", fill(c, "gtk.css"))
+        write(gtk / d / "thunar.css", fill(c, "thunar.css"))
+    if shutil.which("dconf") and not gnome:
         subprocess.run(["dconf", "write", "/org/gnome/desktop/interface/color-scheme", "'prefer-dark'"])
 
     if has("~/.config/qtengine"):
