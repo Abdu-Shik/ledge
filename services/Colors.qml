@@ -120,10 +120,14 @@ Singleton {
     }
 
     // Flag sets tried in order: newer matugen asks which source color to use unless told how to
-    // pick one; older builds reject those flags. `--prefer saturation` takes the most colourful
-    // candidate rather than the most common one (index 0), so a small vivid area such as the
-    // orange disc in a dark space picture sets the accent instead of the dark background.
+    // pick one; older builds reject those flags. First choice: the candidate nearest to
+    // `accentSeed`, the colour theme/accent_seed.py finds by weighing area against vividness (a
+    // green sea beats a few red chairs, an orange disc beats the dark space around it). Without a
+    // seed, as for a wallpaper with next to no colour, the most saturated candidate.
+    property string accentSeed: ""
+    readonly property string accentSeedScript: Quickshell.shellDir + "/theme/accent_seed.py"
     readonly property var attempts: [
+        ...(accentSeed ? [["--dry-run", "--prefer", "closest-to-fallback", "--fallback-color", accentSeed]] : []),
         ["--dry-run", "--prefer", "saturation"],
         ["--dry-run", "--source-color-index", "0"],
         ["--dry-run"],
@@ -148,7 +152,15 @@ Singleton {
         greySeed = ""
         blueScheme = null
         if (seeder.running) seeder.running = false
-        start()
+        // A picker still busy with an older wallpaper starts over when it exits.
+        if (!picker.running) pick()
+    }
+
+    function pick() {
+        accentSeed = ""
+        picker.target = Wallpapers.current
+        picker.command = ["python3", "-I", accentSeedScript, picker.target]
+        picker.running = true
     }
 
     function accept(s: var, target: string): void {
@@ -172,6 +184,24 @@ Singleton {
                 : attempts[attempt])
         gen.target = Wallpapers.current
         gen.running = true
+    }
+
+    // Runs before matugen; if it fails, `accentSeed` stays empty and matugen runs without it.
+    Process {
+        id: picker
+        property string target: ""
+        onRunningChanged: {
+            if (running) return
+            if (target !== Wallpapers.current) root.pick()
+            else root.start()
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const seed = text.trim()
+                if (/^#[0-9a-f]{6}$/i.test(seed)) root.accentSeed = seed
+            }
+        }
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn(text.trim()) }
     }
 
     Process {
