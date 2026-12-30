@@ -208,7 +208,7 @@ def terminal(c: dict[str, str]) -> None:
     # 16-18: primary, secondary, tertiary (the fish greeting and fastfetch print in these).
     seq += osc(c["primary"], 4, 16) + osc(c["secondary"], 4, 17) + osc(c["tertiary"], 4, 18)
     write(STATE / "sequences.txt", seq)
-    if os.environ.get("LEDGE_THEME_NO_PTS"):  # tests
+    if os.environ.get("LEDGE_THEME_NO_PTS") or gnome_active():  # tests; GNOME's terminals
         return
     skip = editor_ptys()
     for pt in Path("/dev/pts").iterdir():
