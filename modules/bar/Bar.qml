@@ -436,10 +436,10 @@ Scope {
         // which looked like the popup dropping whenever its content grew.
         implicitHeight: Math.max(right.maxHeight, root.screen?.height ?? 1080)
         mask: Region { item: right.hitItem }
-        // Pinned (click / keybind / IPC), on the power page or on the Wi-Fi page: Esc or a click
-        // outside closes it. The power page also takes arrow keys / Enter, and the Wi-Fi page
-        // needs keys for its password prompt even when hover opened the popup.
-        readonly property bool grabbing: (right.pinnedHere || Popups.detail === "power" || Popups.detail === "wifi")
+        // Pinned (click / keybind / IPC) or on one of its pages: Esc goes back or closes, a click
+        // outside closes. The power page also takes arrow keys / Enter, and the Wi-Fi page needs
+        // keys for its password prompt even when hover opened the popup.
+        readonly property bool grabbing: (right.pinnedHere || Popups.detail !== "")
             && Hyprland.focusedMonitor?.name === root.screen?.name
         WlrLayershell.keyboardFocus: grabbing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         HyprlandFocusGrab {
@@ -456,13 +456,13 @@ Scope {
             anchors.right: parent.right
             side: "right"
             popupName: "status"
-            // Esc when no control inside (e.g. the power page) handles it first.
+            // Esc when no control inside (e.g. the power page) handles it first: back, then close.
             focus: true
-            Keys.onEscapePressed: Popups.close()
+            Keys.onEscapePressed: { if (Popups.detail !== "") Popups.detail = ""; else Popups.close() }
             screenName: root.screen?.name ?? ""
             hoverOpens: Prefs.bar.statusHover
             collapsedWidth: 168
-            expandedWidth: 380
+            expandedWidth: 400
             keepLaidOut: true
 
             // Pinned to the right edge at its own width: while the notch grows for a new badge
@@ -511,7 +511,11 @@ Scope {
                     }
                 }
             }
-            popup: StatusPopup { shown: right.shown; screenName: root.screen?.name ?? "" }
+            popup: StatusPopup {
+                shown: right.shown
+                screenName: root.screen?.name ?? ""
+                maxPageHeight: Math.max(300, (root.screen?.height ?? 1080) - 200)
+            }
         }
     }
 }

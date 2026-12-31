@@ -10,6 +10,7 @@ Rectangle {
     property bool confirm: false
     property bool armed: false
     property int size: 36
+    property int iconSize: Theme.fsTitle
     signal activated()
 
     Layout.preferredHeight: size
@@ -22,7 +23,7 @@ Rectangle {
     Row {
         anchors.centerIn: parent
         spacing: 6
-        Icon { name: pb.icon; color: pb.armed ? Theme.accentInk : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+        Icon { name: pb.icon; color: pb.armed ? Theme.accentInk : Theme.text; font.pixelSize: pb.iconSize; anchors.verticalCenter: parent.verticalCenter }
         Text {
             id: armedText
             visible: pb.armed

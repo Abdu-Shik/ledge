@@ -15,7 +15,7 @@ Flow {
     property var host: QsWindow.window
 
     visible: items.length > 0
-    spacing: 6
+    spacing: 8
 
     Repeater {
         model: root.items
@@ -23,14 +23,14 @@ Flow {
         Rectangle {
             id: cell
             required property var modelData
-            width: 36
-            height: 36
-            radius: 10
+            width: 44
+            height: 44
+            radius: 14
             color: hover.hovered ? Theme.surface2 : Theme.surface
 
             IconImage {
                 anchors.centerIn: parent
-                implicitSize: 20
+                implicitSize: 22
                 source: cell.modelData.icon
             }
             // Attention indicator

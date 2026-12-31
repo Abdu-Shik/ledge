@@ -105,7 +105,7 @@ Force one open without the mouse, from a terminal in the nested session:
 qs ipc -p shell.qml call popups toggle workspaces   # or: island, status
 qs ipc -p shell.qml call popups close
 qs ipc -p shell.qml call popups query "de-check"    # open the launcher with a search
-qs ipc -p shell.qml call popups detail wifi         # or: bluetooth, none (list page in status)
+qs ipc -p shell.qml call popups detail wifi         # or: bluetooth, sound, power, none (page in status)
 ```
 
 The nested window only renders while it is visible on the host. Put it on the

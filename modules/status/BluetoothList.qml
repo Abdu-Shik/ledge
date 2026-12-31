@@ -1,26 +1,26 @@
+import Quickshell
 import Quickshell.Bluetooth
 import QtQuick
 import QtQuick.Layouts
 import qs.components
 import qs.config
+import qs.services
 
-// Bluetooth device list for the quick-settings popup: tap to connect / disconnect, unpaired
-// devices pair first. Discovery runs only while visible.
+// Bluetooth devices for quick settings: own devices first, then nearby ones to pair. Click to
+// connect or disconnect. Discovery is driven by Bt while the page is open.
 ColumnLayout {
     id: root
 
     readonly property var adapter: Bluetooth.defaultAdapter
-    // Connected first, then paired, then the rest; unnamed devices are hidden.
-    readonly property var devs: {
-        if (!adapter) return []
-        return adapter.devices.values
-            .filter(d => d.name && d.name !== d.address.replace(/:/g, "-"))
-            .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name))
-    }
+    readonly property bool on: adapter?.enabled ?? false
+    // Unnamed devices (only an address) are hidden.
+    readonly property var named: !on ? [] : adapter.devices.values.filter(d => d.name && d.name !== d.address.replace(/:/g, "-"))
+    readonly property var mine: named.filter(d => d.paired || d.connected)
+        .sort((a, b) => (b.connected - a.connected) || a.name.localeCompare(b.name))
+    readonly property var nearby: named.filter(d => !d.paired && !d.connected)
+        .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8)
 
-    spacing: 4
-    onVisibleChanged: if (adapter && adapter.enabled) adapter.discovering = visible
-    Component.onDestruction: if (adapter) adapter.discovering = false
+    spacing: 12
 
     function iconFor(d) {
         const i = d.icon || ""
@@ -38,72 +38,41 @@ ColumnLayout {
         else d.pair()
     }
 
-    Text {
-        visible: !root.adapter
-        text: "No Bluetooth adapter"
+    component Device: ListRow {
+        required property var modelData
+        icon: root.iconFor(modelData)
+        title: modelData.name
+        subtitle: modelData.pairing ? "Pairing…"
+            : modelData.state === BluetoothDeviceState.Connecting ? "Connecting…"
+            : modelData.connected ? "Connected" + (modelData.batteryAvailable ? ", " + Bt.battery(modelData) + " battery" : "")
+            : modelData.paired ? "Paired" : "Click to pair"
+        mark: modelData.connected ? "check" : ""
+        removable: modelData.paired && !modelData.connected
+        onActivated: root.activate(modelData)
+        onRemoved: modelData.forget()
+    }
+    component Note: Text {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 76
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
         color: Theme.muted
         font { family: Theme.font; pixelSize: Theme.fsLabel }
     }
-    Text {
-        visible: root.adapter && !root.adapter.enabled
-        text: "Bluetooth is off"
-        color: Theme.muted
-        font { family: Theme.font; pixelSize: Theme.fsLabel }
+
+    Card {
+        visible: !root.on
+        Note { text: root.adapter ? "Turn Bluetooth on to see devices." : "No Bluetooth adapter" }
     }
-    Text {
-        visible: root.adapter && root.adapter.enabled && root.devs.length === 0
-        text: "Searching…"
-        color: Theme.muted
-        font { family: Theme.font; pixelSize: Theme.fsLabel }
+    SectionLabel { visible: root.mine.length > 0; text: "My devices" }
+    Card {
+        visible: root.mine.length > 0
+        Repeater { model: ScriptModel { values: root.mine } Device {} }
     }
-
-    Repeater {
-        model: root.adapter?.enabled ? root.devs.slice(0, 8) : []
-
-        Rectangle {
-            id: row
-            required property var modelData
-            readonly property bool busy: modelData.pairing || modelData.state === BluetoothDeviceState.Connecting
-            Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            radius: 10
-            color: hover.hovered ? Theme.surface2 : "transparent"
-
-            HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.activate(row.modelData) }
-
-            RowLayout {
-                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                spacing: 10
-                Icon {
-                    name: root.iconFor(row.modelData)
-                    color: row.modelData.connected ? Theme.accent : Theme.text
-                }
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: row.modelData.name
-                    color: row.modelData.connected ? Theme.accent : Theme.text
-                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: row.modelData.connected ? Font.DemiBold : Font.Normal }
-                }
-                Text {
-                    visible: text !== ""
-                    text: row.busy ? (row.modelData.pairing ? "Pairing…" : "Connecting…")
-                        : (row.modelData.connected
-                            ? (row.modelData.batteryAvailable ? Math.round(row.modelData.battery * (row.modelData.battery <= 1 ? 100 : 1)) + "%" : "Connected")
-                            : (row.modelData.paired ? "Paired" : ""))
-                    color: Theme.muted
-                    font { family: Theme.fontNum; pixelSize: Theme.fsCaption }
-                }
-                Icon {
-                    visible: row.modelData.paired && !row.modelData.connected
-                    name: "delete"
-                    color: forgetHover.hovered ? Theme.error : Theme.muted
-                    font.pixelSize: Theme.fsTitle
-                    HoverHandler { id: forgetHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: row.modelData.forget() }
-                }
-            }
-        }
+    SectionLabel { visible: root.on; text: "Nearby" }
+    Card {
+        visible: root.on
+        Note { visible: root.nearby.length === 0; text: "Looking for devices…" }
+        Repeater { model: ScriptModel { values: root.nearby } Device {} }
     }
 }

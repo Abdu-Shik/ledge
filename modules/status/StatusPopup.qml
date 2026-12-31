@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Networking
 import Quickshell.Bluetooth
@@ -9,93 +8,26 @@ import qs.components
 import qs.config
 import qs.services
 
+// Quick settings, one column (design: canvas page "v7 — Right island", option A). The Wi-Fi,
+// Bluetooth and Sound rows open their page in place of the column; the power button opens
+// PowerPage. Popups.detail says which page shows.
 ColumnLayout {
     id: root
     width: parent.width
     spacing: 12
 
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
-    readonly property var source: Pipewire.defaultAudioSource
-    readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream)
-    PwObjectTracker { objects: [root.sink, root.source].concat(root.sinks, root.sources) }
-    readonly property bool listPage: ["wifi", "bluetooth", "apps"].includes(Popups.detail)
-    readonly property bool pageOpen: listPage || Popups.detail === "power"
-    readonly property var appStreams: Pipewire.nodes.values.filter(n => n.isStream && n.audio && n.properties["media.class"] === "Stream/Output/Audio")
+    readonly property string page: ["wifi", "bluetooth", "sound", "power"].includes(Popups.detail) ? Popups.detail : ""
+    readonly property bool listPage: page !== "" && page !== "power"
     // Whether the popup is open. It stays laid out (just transparent) while closed, so its own
     // `visible` does not change.
     property bool shown: true
     // Output this popup belongs to; the brightness slider acts on it.
     property string screenName: ""
-    // Back to the tile grid whenever the popup closes; this also stops Wi-Fi scans and Bluetooth
-    // discovery, which follow the detail pages' visibility.
+    // Tallest a list page may get before it scrolls.
+    property real maxPageHeight: 800
+    // Back to the main column whenever the popup closes; this also stops Wi-Fi scans and Bluetooth
+    // discovery, which run only while their page is open.
     onShownChanged: if (!shown) Popups.detail = ""
-
-    component Toggle: Tile {
-        id: t
-        property string icon
-        property string title
-        property string subtitle
-        property bool on: false
-        property bool tappable: true
-        property bool expandable: false
-        property bool expanded: false
-        signal toggled()
-        signal expandToggled()
-
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        Layout.preferredHeight: 52
-        radius: 14
-        fill: on ? Theme.accent : Theme.surface
-        raised: Theme.raisedTiles && !on
-        opacity: enabled ? 1 : 0.4
-
-        RowLayout {
-            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-            spacing: 10
-            Icon { name: t.icon; color: t.on ? Theme.accentInk : Theme.text; font.pixelSize: Theme.fsIcon }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: t.title
-                    color: t.on ? Theme.accentInk : Theme.text
-                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
-                }
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: t.subtitle
-                    color: t.on ? Theme.accentInkMuted : Theme.muted
-                    font { family: Theme.font; pixelSize: Theme.fsBody }
-                }
-            }
-        }
-        // Chevron opens the detail list; the rest of the tile toggles.
-        Rectangle {
-            visible: t.expandable
-            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-            width: 36
-            radius: 14
-            color: chevHover.hovered ? Qt.rgba(0, 0, 0, 0.12) : "transparent"
-            Icon {
-                anchors.centerIn: parent
-                name: "chevron_right"
-                color: t.on ? Theme.accentInk : Theme.muted
-                font.pixelSize: Theme.fsTitle
-            }
-            HoverHandler { id: chevHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: t.expandToggled() }
-        }
-        HoverHandler { cursorShape: (t.tappable) ? Qt.PointingHandCursor : Qt.ArrowCursor }
-        TapHandler {
-            enabled: t.tappable
-            onTapped: (p) => { if (!t.expandable || p.position.x < t.width - 36) t.toggled() }
-        }
-    }
 
     readonly property var wifiNet: {
         for (const d of Networking.devices.values) {
@@ -105,277 +37,229 @@ ColumnLayout {
         }
         return null
     }
-    readonly property int btConnected: Bluetooth.devices.values.filter(d => d.connected).length
-
-    readonly property string profileName: {
-        switch (PowerProfiles.profile) {
-        case PowerProfile.Performance: return "Performance"
-        case PowerProfile.PowerSaver: return "Power saver"
-        default: return "Balanced"
-        }
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property string btText: {
+        if (!adapter) return "No adapter"
+        if (!adapter.enabled) return "Off"
+        const c = Bt.connected
+        if (c.length === 0) return "Nothing connected"
+        if (c.length > 1) return c.length + " connected"
+        return c[0].name + (c[0].batteryAvailable ? ", " + Bt.battery(c[0]) : "")
     }
 
-    // Quick toggles
-    GridLayout {
-        visible: !root.pageOpen
-        Layout.fillWidth: true
-        columns: 2
-        columnSpacing: 8
-        rowSpacing: 8
-
-        Toggle {
-            icon: Networking.wifiEnabled ? "wifi" : "wifi_off"
-            title: "Wi-Fi"
-            subtitle: !Networking.wifiEnabled ? "Off" : (root.wifiNet ? root.wifiNet.name : "Not connected")
-            on: Networking.wifiEnabled
-            expandable: true
-            expanded: Popups.detail === "wifi"
-            onExpandToggled: Popups.detail = expanded ? "" : "wifi"
-            onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
-        }
-        Toggle {
-            readonly property var adapter: Bluetooth.defaultAdapter
-            icon: !adapter?.enabled ? "bluetooth_disabled" : (root.btConnected > 0 ? "bluetooth_connected" : "bluetooth")
-            title: "Bluetooth"
-            subtitle: !adapter ? "No adapter" : (!adapter.enabled ? "Off" : (root.btConnected > 0 ? root.btConnected + " connected" : "On"))
-            on: adapter?.enabled ?? false
-            enabled: adapter !== null
-            expandable: true
-            expanded: Popups.detail === "bluetooth"
-            onExpandToggled: Popups.detail = expanded ? "" : "bluetooth"
-            onToggled: adapter.enabled = !adapter.enabled
-        }
-        Toggle {
-            icon: Notifs.quiet ? "notifications_off" : "notifications"
-            title: "Do not disturb"
-            subtitle: Notifs.dnd ? "On" : (Notifs.quietForShare ? "Auto while sharing" : "Off")
-            on: Notifs.quiet
-            onToggled: Notifs.dnd = !Notifs.dnd
-        }
-        Toggle {
-            icon: NightLight.on ? "nightlight" : "light_mode"
-            title: "Night light"
-            subtitle: NightLight.on ? "On · " + NightLight.temperature + " K" : "Off"
-            on: NightLight.on
-            onToggled: NightLight.toggle()
-        }
-        Toggle {
-            readonly property bool hasPerf: PowerProfiles.hasPerformanceProfile
-            icon: "speed"
-            title: "Power profile"
-            subtitle: root.profileName
-            on: PowerProfiles.profile !== PowerProfile.Balanced
-            onToggled: {
-                const p = PowerProfiles.profile
-                if (p === PowerProfile.PowerSaver) PowerProfiles.profile = PowerProfile.Balanced
-                else if (p === PowerProfile.Balanced) PowerProfiles.profile = hasPerf ? PowerProfile.Performance : PowerProfile.PowerSaver
-                else PowerProfiles.profile = PowerProfile.PowerSaver
-            }
-        }
-        Toggle {
-            icon: "coffee"
-            title: "Keep awake"
-            subtitle: Idle.keepAwake ? "On"
-                : Idle.paused ? "Auto · " + Idle.pausedBy
-                : "Off · sleeps after " + Idle.span(Idle.times.suspend)
-            on: Idle.paused
-            onToggled: Idle.toggle()
-        }
+    component Divider: Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: 1
+        height: 26
+        color: Theme.track
     }
+    component Gap: Item { width: 12; height: 1 }
 
-    TrayRow {
-        visible: !root.pageOpen && items.length > 0
-        Layout.fillWidth: true
-    }
-
-    // Drill-down page for Wi-Fi / Bluetooth: replaces the tiles until Back is pressed.
+    // Main column ------------------------------------------------------------------------------
     ColumnLayout {
-        visible: root.listPage
+        visible: root.page === ""
         Layout.fillWidth: true
         spacing: 8
+
+        VolumeSlider { Layout.fillWidth: true; node: Sound.sink }
+        FillSlider {
+            readonly property real now: Brightness.levels[root.screenName] ?? 0
+            visible: Brightness.outputs[root.screenName] !== undefined
+            Layout.fillWidth: true
+            icon: now < 0.5 ? "brightness_5" : "brightness_7"
+            value: now
+            onMoved: v => Brightness.set(root.screenName, v)
+            onScrolled: d => Brightness.set(root.screenName, now + d * 0.05)
+        }
+    }
+
+    Card {
+        visible: root.page === ""
+        ListRow {
+            icon: Networking.wifiEnabled ? "wifi" : "wifi_off"
+            title: "Wi-Fi"
+            subtitle: !Networking.wifiEnabled ? "Off" : (root.wifiNet?.name ?? "Not connected")
+            chevron: true
+            onActivated: Popups.detail = "wifi"
+            Divider {}
+            Gap {}
+            PageSwitch { on: Networking.wifiEnabled; onToggled: Networking.wifiEnabled = !Networking.wifiEnabled }
+            Gap { width: 14 }
+        }
+        ListRow {
+            icon: !root.adapter?.enabled ? "bluetooth_disabled" : Bt.connected.length > 0 ? "bluetooth_connected" : "bluetooth"
+            title: "Bluetooth"
+            subtitle: root.btText
+            chevron: true
+            onActivated: Popups.detail = "bluetooth"
+            Divider {}
+            Gap {}
+            PageSwitch {
+                enabled: root.adapter !== null
+                on: root.adapter?.enabled ?? false
+                onToggled: root.adapter.enabled = !root.adapter.enabled
+            }
+            Gap { width: 14 }
+        }
+        ListRow {
+            icon: Sound.icon(Sound.sink)
+            title: "Sound"
+            subtitle: Sound.label(Sound.sink) + (Sound.streams.length > 0 ? " · " + Sound.streams.length + " playing" : "")
+            chevron: true
+            onActivated: Popups.detail = "sound"
+        }
+    }
+
+    Card {
+        visible: root.page === ""
+        pad: 14
+        spacing: 14
 
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-
-            Rectangle {
-                Layout.preferredHeight: 36
-                Layout.preferredWidth: backRow.implicitWidth + 20
-                radius: 18
-                color: backHover.hovered ? Theme.surface2 : Theme.surface
-                RowLayout {
-                    id: backRow
-                    anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
-                    spacing: 4
-                    Icon { name: "chevron_left"; font.pixelSize: Theme.fsIcon }
-                    Text {
-                        text: ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", apps: "App volume" })[Popups.detail] ?? ""
-                        color: Theme.text
-                        font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
-                    }
-                }
-                HoverHandler { id: backHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: Popups.detail = "" }
+            QuickToggle {
+                icon: Notifs.quiet ? "notifications_off" : "notifications"
+                label: "Quiet"
+                on: Notifs.quiet
+                onToggled: Notifs.dnd = !Notifs.dnd
             }
-
-            Item { Layout.fillWidth: true }
-
-            // On/off switch for the radio
-            Rectangle {
-                id: sw
-                visible: Popups.detail !== "apps"
-                readonly property bool isWifi: Popups.detail === "wifi"
-                readonly property bool on: isWifi ? Networking.wifiEnabled : (Bluetooth.defaultAdapter?.enabled ?? false)
-                enabled: isWifi || Bluetooth.defaultAdapter !== null
-                opacity: enabled ? 1 : 0.4
-                Layout.preferredWidth: 44
-                Layout.preferredHeight: 26
-                radius: 13
-                color: on ? Theme.accent : Theme.track
-                Behavior on color { ColorAnimation { duration: Theme.ms(120) } }
-
-                Rectangle {
-                    width: 20; height: 20; radius: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: sw.on ? parent.width - width - 3 : 3
-                    color: sw.on ? Theme.accentInk : Theme.text
-                    Behavior on x { NumberAnimation { duration: Theme.ms(120); easing.type: Easing.OutCubic } }
-                }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    onTapped: {
-                        if (sw.isWifi) Networking.wifiEnabled = !Networking.wifiEnabled
-                        else Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled
-                    }
-                }
+            QuickToggle {
+                icon: "nightlight"
+                label: "Night light"
+                on: NightLight.on
+                onToggled: NightLight.toggle()
+            }
+            QuickToggle {
+                icon: "coffee"
+                label: "Stay awake"
+                on: Idle.paused
+                onToggled: Idle.toggle()
+            }
+            QuickToggle {
+                readonly property int profile: PowerProfiles.profile
+                icon: "speed"
+                label: profile === PowerProfile.Performance ? "Fast" : profile === PowerProfile.PowerSaver ? "Saver" : "Balanced"
+                on: profile !== PowerProfile.Balanced
+                onToggled: PowerProfiles.profile = profile === PowerProfile.PowerSaver ? PowerProfile.Balanced
+                    : profile === PowerProfile.Balanced && PowerProfiles.hasPerformanceProfile ? PowerProfile.Performance
+                    : PowerProfile.PowerSaver
             }
         }
 
-        Tile {
+        // Warmth, only while night light is on
+        FillSlider {
+            visible: NightLight.on
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.max(detailBody.implicitHeight, 150) + 16
-            radius: 14
-            clip: true
-
-            Item {
-                id: detailBody
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                implicitHeight: Popups.detail === "wifi" ? wifi.implicitHeight : (Popups.detail === "apps" ? apps.implicitHeight : bt.implicitHeight)
-                WifiList { id: wifi; width: parent.width; visible: Popups.detail === "wifi" }
-                AppVolumeList { id: apps; width: parent.width; visible: Popups.detail === "apps" }
-                BluetoothList { id: bt; width: parent.width; visible: Popups.detail === "bluetooth" }
-            }
+            icon: "nightlight"
+            fill: "#f2b46a"
+            ink: Theme.attentionInk
+            // Right = warmer; the same 2500–6000 K range as Settings › Appearance.
+            value: (6000 - NightLight.temperature) / 3500
+            text: NightLight.temperature + " K"
+            function put(v) { Prefs.nightLight.temperature = Math.max(2500, Math.min(6000, Math.round((6000 - v * 3500) / 100) * 100)) }
+            onMoved: v => put(v)
+            onScrolled: d => put(value + d / 35)
         }
-    }
-
-    // Volume + brightness
-    Tile {
-        visible: !root.pageOpen
-        Layout.fillWidth: true
-        Layout.preferredHeight: levels.implicitHeight + 24
-        radius: 14
-        clip: true
-        Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.ms(160); easing.type: Easing.OutCubic } }
-
-        ColumnLayout {
-            id: levels
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
-            spacing: 12
-
-            AudioRow {
-                node: root.sink
-                nodes: root.sinks
-                emptyLabel: "No output"
-                onPicked: n => Pipewire.preferredDefaultAudioSink = n
-            }
-
-            AudioRow {
-                visible: root.sources.length > 0
-                node: root.source
-                nodes: root.sources
-                iconOn: "mic"
-                iconMuted: "mic_off"
-                emptyLabel: "No input"
-                onPicked: n => Pipewire.preferredDefaultAudioSource = n
-            }
-
-            // Brightness
-            RowLayout {
-                readonly property real level: Brightness.levels[root.screenName] ?? 0
-                visible: Brightness.outputs[root.screenName] !== undefined
-                Layout.fillWidth: true
-                spacing: 10
-                Icon { name: parent.level < 0.5 ? "brightness_5" : "brightness_7" }
-                LevelBar {
-                    Layout.fillWidth: true
-                    value: parent.level
-                    onMoved: v => Brightness.set(root.screenName, v)
-                    onScrolled: d => Brightness.set(root.screenName, parent.level + d * 0.05)
-                }
-                Text {
-                    text: Brightness.outputs[root.screenName]?.kind === "ddc" ? "External" : "Built-in"
-                    color: Theme.muted
-                    font { family: Theme.font; pixelSize: Theme.fsBody }
-                }
-            }
-        }
-    }
-
-    // App volume entry (only while something is playing)
-    Tile {
-        visible: !root.pageOpen && root.appStreams.length > 0
-        Layout.fillWidth: true
-        Layout.preferredHeight: 40
-        radius: 14
-        fill: appsHover.hovered ? Theme.surface2 : Theme.surface
-        RowLayout {
-            anchors { fill: parent; leftMargin: 12; rightMargin: 8 }
-            spacing: 10
-            Icon { name: "graphic_eq" }
-            Text {
-                Layout.fillWidth: true
-                text: "App volume · " + root.appStreams.length + " playing"
-                color: Theme.text
-                font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium }
-            }
-            Icon { name: "chevron_right"; color: Theme.muted }
-        }
-        HoverHandler { id: appsHover; cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: Popups.detail = "apps" }
-    }
-
-    // Footer: battery · profile, settings, lock, power
-    RowLayout {
-        visible: !root.pageOpen
-        Layout.fillWidth: true
-        spacing: 6
-
+        // Why something is on, or until when, if the icons above cannot say it.
         Text {
+            id: why
             Layout.fillWidth: true
-            elide: Text.ElideRight
+            leftPadding: 4
+            visible: text !== ""
+            wrapMode: Text.WordWrap
             text: {
-                const d = UPower.displayDevice
-                const parts = []
-                if (d?.isPresent) {
-                    const pct = Math.round(d.percentage <= 1 ? d.percentage * 100 : d.percentage)
-                    parts.push(pct + "%")
-                    const secs = UPower.onBattery ? d.timeToEmpty : d.timeToFull
-                    if (secs > 0) {
-                        const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60)
-                        parts.push((h > 0 ? h + " h " : "") + m + " min")
-                    }
-                }
-                parts.push(root.profileName)
-                return parts.join(" · ")
+                const out = []
+                if (NightLight.on) out.push("Warmth" + (NightLight.scheduled ? " · on until " + NightLight.clock(NightLight.to) : ""))
+                if (Notifs.dnd && Notifs.dndUntil > 0) out.push("Quiet until " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm"))
+                else if (!Notifs.dnd && Notifs.quietForShare) out.push("Quiet while you share the screen")
+                else if (!Notifs.dnd && Notifs.quietForFullscreen) out.push("Quiet while an app is fullscreen")
+                if (Idle.paused && !Idle.keepAwake) out.push("Staying awake: " + Idle.pausedBy)
+                return out.join("\n")
             }
             color: Theme.muted
-            font { family: Theme.font; pixelSize: Theme.fsBody }
+            font { family: Theme.font; pixelSize: Theme.fsLabel }
         }
-        SessionButton { icon: "settings"; label: "Settings"; onActivated: Popups.toggleSettings("") }
-        SessionButton { icon: "lock"; label: "Lock"; onActivated: Session.lock() }
-        SessionButton { icon: "power_settings_new"; label: "Power menu"; onActivated: Popups.detail = "power" }
     }
 
-    // Power page: suspend / log out / restart / shut down, with countdown and blockers.
-    PowerPage { visible: Popups.detail === "power" }
+    TrayRow {
+        visible: root.page === "" && items.length > 0
+        Layout.fillWidth: true
+    }
+
+    // Footer: battery, settings, lock, power
+    RowLayout {
+        id: footer
+        visible: root.page === ""
+        Layout.fillWidth: true
+        spacing: 8
+
+        readonly property var bat: UPower.displayDevice
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 4
+            spacing: 1
+            Text {
+                visible: footer.bat?.isPresent ?? false
+                text: Math.round(footer.bat?.percentage <= 1 ? footer.bat.percentage * 100 : (footer.bat?.percentage ?? 0)) + "%"
+                color: Theme.text
+                font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
+            }
+            Text {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: {
+                    if (!footer.bat?.isPresent) return ""
+                    const secs = UPower.onBattery ? footer.bat.timeToEmpty : footer.bat.timeToFull
+                    if (!(secs > 0)) return UPower.onBattery ? "On battery" : "Plugged in"
+                    const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60)
+                    return (h > 0 ? h + " h " : "") + m + " min " + (UPower.onBattery ? "left" : "to full")
+                }
+                color: Theme.muted
+                font { family: Theme.font; pixelSize: Theme.fsLabel }
+            }
+        }
+        SessionButton { size: 44; iconSize: 20; icon: "settings"; label: "Settings"; onActivated: Popups.toggleSettings("") }
+        SessionButton { size: 44; iconSize: 20; icon: "lock"; label: "Lock"; onActivated: Session.lock() }
+        SessionButton { size: 44; iconSize: 20; icon: "power_settings_new"; label: "Power menu"; onActivated: Popups.detail = "power" }
+    }
+
+    // Wi-Fi / Bluetooth / Sound page -------------------------------------------------------------
+    PageHeader {
+        visible: root.listPage
+        title: ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", sound: "Sound" })[root.page] ?? ""
+        switchable: root.page !== "sound"
+        switchEnabled: root.page === "wifi" || root.adapter !== null
+        on: root.page === "wifi" ? Networking.wifiEnabled : (root.adapter?.enabled ?? false)
+        onBack: Popups.detail = ""
+        onToggled: {
+            if (root.page === "wifi") Networking.wifiEnabled = !Networking.wifiEnabled
+            else root.adapter.enabled = !root.adapter.enabled
+        }
+    }
+    Flickable {
+        id: scroll
+        visible: root.listPage
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, root.maxPageHeight)
+        contentHeight: pages.implicitHeight
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        onVisibleChanged: contentY = 0
+
+        ColumnLayout {
+            id: pages
+            width: scroll.width
+            spacing: 12
+            WifiList { visible: root.page === "wifi" }
+            BluetoothList { visible: root.page === "bluetooth"; Layout.fillWidth: true }
+            SoundPage { visible: root.page === "sound"; Layout.fillWidth: true }
+            MoreButton { visible: root.page === "wifi"; label: "Hidden networks, VPN and more"; page: "network" }
+            MoreButton { visible: root.page === "bluetooth"; label: "Bluetooth settings"; page: "bluetooth" }
+        }
+    }
+
+    // Suspend / log out / restart / shut down, with countdown and blockers.
+    PowerPage { visible: root.page === "power" }
 }

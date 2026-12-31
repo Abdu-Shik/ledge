@@ -137,9 +137,9 @@ FocusScope {
         property string label
         property bool warn: false
         signal tapped()
-        Layout.preferredHeight: 34
-        Layout.preferredWidth: pillText.implicitWidth + 28
-        radius: 17
+        Layout.preferredHeight: 44
+        Layout.preferredWidth: pillText.implicitWidth + 36
+        radius: 22
         color: warn ? (pillHover.hovered ? "#3a2c1e" : Theme.attentionSurface)
                     : (pillHover.hovered ? Theme.dim : Theme.surface3)
         Text {
@@ -147,7 +147,7 @@ FocusScope {
             anchors.centerIn: parent
             text: pill.label
             color: pill.warn ? Theme.attentionText : Theme.text
-            font { family: Theme.font; pixelSize: Theme.fsBody; weight: pill.warn ? Font.DemiBold : Font.Medium }
+            font { family: Theme.font; pixelSize: Theme.fsLabel; weight: pill.warn ? Font.DemiBold : Font.Medium }
         }
         HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: pill.tapped() }
@@ -158,25 +158,10 @@ FocusScope {
         width: parent.width
         spacing: 6
 
-        // Header: back + page title
-        Rectangle {
-            Layout.preferredHeight: 36
-            Layout.preferredWidth: backRow.implicitWidth + 20
-            radius: 18
-            color: backHover.hovered ? Theme.surface2 : Theme.surface
-            RowLayout {
-                id: backRow
-                anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
-                spacing: 4
-                Icon { name: "chevron_left"; font.pixelSize: Theme.fsIcon }
-                Text {
-                    text: page.stage === "menu" ? "Power" : page.current.title
-                    color: Theme.text
-                    font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
-                }
-            }
-            HoverHandler { id: backHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: page.stage === "menu" ? Popups.detail = "" : page.cancel() }
+        PageHeader {
+            Layout.bottomMargin: 6
+            title: page.stage === "menu" ? "Power" : page.current.title
+            onBack: { if (page.stage === "menu") Popups.detail = ""; else page.cancel() }
         }
 
         // Menu
@@ -188,21 +173,21 @@ FocusScope {
                 required property int index
                 readonly property bool selected: page.index === index
                 Layout.fillWidth: true
-                Layout.preferredHeight: 48
-                radius: 14
+                Layout.preferredHeight: 60
+                radius: 18
                 fill: rowHover.hovered || selected ? Theme.surface2 : Theme.surface
                 border.width: selected ? 2 : 0
                 border.color: Theme.text
 
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                    anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
                     spacing: 12
                     Rectangle {
-                        Layout.preferredWidth: 32
-                        Layout.preferredHeight: 32
-                        radius: 10
+                        Layout.preferredWidth: 36
+                        Layout.preferredHeight: 36
+                        radius: 12
                         color: Theme.surface3
-                        Icon { anchors.centerIn: parent; name: row.modelData.icon; font.pixelSize: 18 }
+                        Icon { anchors.centerIn: parent; name: row.modelData.icon; font.pixelSize: 20 }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -210,14 +195,14 @@ FocusScope {
                         Text {
                             text: row.modelData.title
                             color: Theme.text
-                            font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
+                            font { family: Theme.font; pixelSize: Theme.fsLead; weight: Font.DemiBold }
                         }
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: row.modelData.sub
                             color: Theme.muted
-                            font { family: Theme.font; pixelSize: Theme.fsBody }
+                            font { family: Theme.font; pixelSize: Theme.fsLabel }
                         }
                     }
                     Text {
@@ -240,7 +225,7 @@ FocusScope {
             visible: page.stage !== "menu"
             Layout.fillWidth: true
             Layout.preferredHeight: card.implicitHeight + 34
-            radius: 14
+            radius: 20
 
             ColumnLayout {
                 id: card
