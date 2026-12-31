@@ -17,6 +17,11 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.workspace.toggle_special('scratch'))"])
     }
 
+    // Command that turns every screen on or off.
+    function dpmsCommand(on) {
+        return ["hyprctl", "eval", `hl.dispatch(hl.dsp.dpms({ action = "${on ? "on" : "off"}" }))`]
+    }
+
     // Open special workspace per monitor: { "eDP-1": "special:special" }. A special workspace is an
     // overlay on one monitor only; a monitor without one is left out.
     property var special: ({})

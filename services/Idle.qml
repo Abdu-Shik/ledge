@@ -75,8 +75,8 @@ Singleton {
         enabled: !root.paused
         timeout: root.times.off
         onIsIdleChanged: {
-            if (isIdle) { root.screensOff = true; Session.run("dpms off", ["hyprctl", "dispatch", "dpms", "off"]) }
-            else if (root.screensOff) { root.screensOff = false; Session.run("dpms on", ["hyprctl", "dispatch", "dpms", "on"]) }
+            if (isIdle) { root.screensOff = true; Session.run("dpms off", Hypr.dpmsCommand(false)) }
+            else if (root.screensOff) { root.screensOff = false; Session.run("dpms on", Hypr.dpmsCommand(true)) }
         }
     }
 
@@ -126,7 +126,7 @@ Singleton {
                     if (root.lockBeforeSleep) Session.lock()
                     releaseDelay.restart()
                 } else if (l === "boolean false") {
-                    Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "on"])
+                    Quickshell.execDetached(Hypr.dpmsCommand(true))
                     root.screensOff = false
                     sleepDelay.take()
                     root.resumed()
