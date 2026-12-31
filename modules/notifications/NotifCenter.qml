@@ -274,7 +274,9 @@ PanelWindow {
                     }
                 }
 
+                // Centred in the visible area: the list content has no height while it is empty.
                 Text {
+                    parent: scroller
                     anchors.centerIn: parent
                     visible: win.items.length === 0
                     text: "No notifications"
