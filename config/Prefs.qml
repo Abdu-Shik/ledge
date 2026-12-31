@@ -181,6 +181,7 @@ Singleton {
                 property int toastTimeout: 6000 // ms, normal toasts only
                 property int maxToasts: 4
                 property bool pauseOnHover: true
+                property bool keepHistory: true // on disk, for the drawer after a restart
             }
 
             property JsonObject capture: JsonObject {

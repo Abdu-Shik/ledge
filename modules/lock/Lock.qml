@@ -952,9 +952,9 @@ Scope {
                                 readonly property var groups: {
                                     const now = clock.date.getTime()
                                     const by = {}
-                                    for (const n of Notifs.all.values) {
+                                    for (const n of Notifs.items) {
                                         const k = n.appName || "Unknown"
-                                        const t = Notifs.arrived[n.id] ?? 0
+                                        const t = Notifs.timeOf(n)
                                         if (!by[k]) by[k] = { app: k, count: 0, last: t, n: n }
                                         by[k].count += 1
                                         if (t >= by[k].last) { by[k].last = t; by[k].n = n }

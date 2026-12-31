@@ -28,6 +28,17 @@ SettingsPage {
         }
     }
 
+    SettingHeading { text: "History" }
+
+    SettingRow {
+        label: "Keep history after restart"
+        description: "Saves notification text on this computer, unencrypted, for up to 7 days. Off deletes it."
+        Switch {
+            on: Prefs.notifications.keepHistory
+            onToggled: Prefs.notifications.keepHistory = !on
+        }
+    }
+
     SettingHeading { text: "Toasts" }
 
     SettingRow {

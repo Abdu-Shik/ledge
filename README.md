@@ -181,6 +181,10 @@ qs ipc -p shell.qml call notifs dnd true
 `LEDGE_DEV=1` (set by `dev/run-nested.sh`) makes the lock/suspend/restart/shut down
 buttons only log, so testing can never act on the real machine.
 
+The drawer groups notifications by app. The newest 100, up to 7 days old, are kept across restarts in
+`~/.local/state/ledge/notifications.json` (mode 600, not encrypted); Settings › Notifications › Keep
+history after restart turns that off and deletes the file. Set `XDG_STATE_HOME` to test without it.
+
 ### Fake monitor hotplug
 
 From the host session, while the nested one is running:

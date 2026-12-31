@@ -691,8 +691,8 @@ ColumnLayout {
             // Notifications: count, the two newest, and a way into the drawer.
             Tile {
                 id: notifTile
-                readonly property var all: Notifs.all.values
-                readonly property var latest: Array.from(all).slice(-2).reverse()
+                readonly property var all: Notifs.items
+                readonly property var latest: all.slice(0, 2)
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -806,7 +806,7 @@ ColumnLayout {
                                         color: xHover.hovered ? Theme.dim : Theme.surface3
                                         Icon { anchors.centerIn: parent; name: "close"; font.pixelSize: Theme.fsLead }
                                         HoverHandler { id: xHover; cursorShape: Qt.PointingHandCursor }
-                                        TapHandler { onTapped: row.modelData.dismiss() }
+                                        TapHandler { onTapped: Notifs.dismiss(row.modelData) }
                                     }
                                 }
                             }

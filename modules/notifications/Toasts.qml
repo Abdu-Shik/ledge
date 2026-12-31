@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import QtQuick
@@ -22,6 +23,15 @@ PanelWindow {
     implicitHeight: Math.max(1, stack.implicitHeight)
     mask: Region { item: stack }
     WlrLayershell.namespace: "ledge-toasts"
+
+    // Id of the notification being replied to, -1 = none. Toasts take the keyboard only then.
+    property int replyId: -1
+    WlrLayershell.keyboardFocus: replyId >= 0 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    HyprlandFocusGrab {
+        windows: [win]
+        active: win.replyId >= 0 && win.visible
+        onCleared: win.replyId = -1
+    }
 
     // Settings › Notifications › Visible at once
     readonly property int maxVisible: Prefs.notifications.maxToasts
@@ -62,7 +72,8 @@ PanelWindow {
                 // Assigned in onCompleted, not bound: a binding would re-run on every later
                 // notification or when quiet ends, and pop old toasts up again.
                 property bool shown: false
-                readonly property bool onScreen: shown && win.rankOf(n.id) < win.maxVisible
+                readonly property bool onScreen: shown && (replying || win.rankOf(n.id) < win.maxVisible)
+                readonly property bool replying: win.replyId === n.id
                 property real progress: 1       // time left, 1 → 0
 
                 // Layout kinds
@@ -76,7 +87,16 @@ PanelWindow {
                     const out = []
                     const a = n?.actions
                     if (a) for (let i = 0; i < a.length; i++) if (a[i].text !== "") out.push(a[i])
+                    if ((n?.hasInlineReply ?? false) && !replying) out.push({ text: "Reply", invoke: () => win.replyId = n.id })
                     return out
+                }
+
+                // Sending comes last: it usually closes the notification, which destroys this toast.
+                function reply(text) {
+                    const target = n
+                    win.replyId = -1
+                    shown = false
+                    target.sendInlineReply(text)
                 }
 
                 Component.onCompleted: {
@@ -84,11 +104,11 @@ PanelWindow {
                     win.setLive(n.id, shown)
                 }
                 onShownChanged: win.setLive(n.id, shown)
-                Component.onDestruction: win.setLive(n.id, false)
+                Component.onDestruction: { win.setLive(n.id, false); if (replying) win.replyId = -1 }
 
                 visible: onScreen
                 Layout.fillWidth: true
-                Layout.row: Notifs.count - 1 - index          // newest on top
+                Layout.row: Notifs.all.values.length - 1 - index          // newest on top
                 Layout.column: 0
                 Layout.preferredHeight: onScreen ? body.implicitHeight + (compact || critical ? 28 : 36) : 0
                 radius: compact ? height / 2 : 20
@@ -104,7 +124,7 @@ PanelWindow {
                     from: 1; to: 0
                     duration: toast.n.expireTimeout > 0 ? toast.n.expireTimeout * 1000 : Prefs.notifications.toastTimeout
                     running: toast.onScreen && !toast.critical
-                    paused: hover.hovered && Prefs.notifications.pauseOnHover
+                    paused: toast.replying || (hover.hovered && Prefs.notifications.pauseOnHover)
                     onFinished: toast.shown = false
                 }
 
@@ -227,6 +247,13 @@ PanelWindow {
                             }
                             CloseButton { onTapped: toast.n.dismiss() }
                         }
+                        ReplyField {
+                            Layout.fillWidth: true
+                            n: toast.n
+                            open: toast.replying
+                            onClosed: win.replyId = -1
+                            onSent: text => toast.reply(text)
+                        }
                     }
 
                     // Everything else: icon tile + text + actions.
@@ -336,6 +363,14 @@ PanelWindow {
                                         TapHandler { onTapped: parent.modelData.invoke() }
                                     }
                                 }
+                            }
+                            ReplyField {
+                                Layout.fillWidth: true
+                                Layout.topMargin: 6
+                                n: toast.n
+                                open: toast.replying
+                                onClosed: win.replyId = -1
+                                onSent: text => toast.reply(text)
                             }
                         }
                     }

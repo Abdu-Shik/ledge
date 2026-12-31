@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
-import Quickshell.Services.Notifications
 import QtQuick
 import QtQuick.Layouts
 import qs.components
@@ -18,10 +17,11 @@ PanelWindow {
     property bool hovered: false
     // Pinned (keybind / IPC) opens only on the screen under the cursor.
     readonly property bool pinned: Popups.pinned === "notifs" && Popups.pinnedScreen === (screen?.name ?? "")
-    readonly property bool shown: hovered || pinned
+    readonly property bool shown: hovered || pinned || replyKey !== ""
 
-    // Newest first.
-    readonly property var items: [...Notifs.all.values].reverse()
+    // Notifs key of the notification being replied to; keeps the drawer open and focused.
+    property string replyKey: ""
+    readonly property real nowMs: clock.date.getTime()
 
     anchors { top: true; bottom: true; right: true }
     margins { top: Theme.drawerInset - Theme.ear; bottom: Theme.drawerInset - Theme.ear }
@@ -37,12 +37,13 @@ PanelWindow {
     function close() {
         Popups.close()
         hovered = false
+        replyKey = ""
     }
 
-    // Pinned: a click outside, or Esc, closes it.
+    // Pinned or replying: a click outside, or Esc, closes it.
     HyprlandFocusGrab {
         windows: [win]
-        active: win.pinned
+        active: win.pinned || win.replyKey !== ""
         onCleared: win.close()
     }
 
@@ -180,103 +181,13 @@ PanelWindow {
                     spacing: 12
 
                     Repeater {
-                        model: win.items
+                        model: ScriptModel { values: Notifs.apps }
 
-                        Rectangle {
-                            id: card
-                            required property var modelData
-                            readonly property var n: modelData
-                            readonly property bool critical: n.urgency === NotificationUrgency.Critical
-                            readonly property string shot: Capture.shotPath(n)
-                            // The app's actions, plus Edit on our own screenshots.
-                            readonly property var buttons: {
-                                const out = [...n.actions].map(a => ({ text: a.text, run: () => a.invoke() }))
-                                if (shot !== "") out.push({ text: "Edit", run: () => { win.close(); Capture.edit(shot) } })
-                                return out
-                            }
-
+                        NotifGroup {
+                            required property string modelData
+                            app: modelData
+                            drawer: win
                             Layout.fillWidth: true
-                            Layout.preferredHeight: cardCol.implicitHeight + 24
-                            radius: 14
-                            color: Theme.surface
-                            border.width: critical ? 2 : 0
-                            border.color: Theme.attention
-
-                            HoverHandler { id: cardHover }
-
-                            ColumnLayout {
-                                id: cardCol
-                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
-                                spacing: 4
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Text {
-                                        Layout.fillWidth: true
-                                        elide: Text.ElideRight
-                                        text: card.n.appName
-                                        color: Theme.muted
-                                        font { family: Theme.font; pixelSize: Theme.fsBody }
-                                    }
-                                    Text {
-                                        visible: !cardHover.hovered
-                                        text: Notifs.ago(card.n, clock.date.getTime())
-                                        color: Theme.muted
-                                        font { family: Theme.font; pixelSize: Theme.fsCaption }
-                                    }
-                                    // Dismiss replaces the time while hovering.
-                                    Icon {
-                                        visible: cardHover.hovered
-                                        name: "close"
-                                        color: Theme.muted
-                                        font.pixelSize: Theme.fsLead
-                                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                        TapHandler { onTapped: card.n.dismiss() }
-                                    }
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                    text: card.n.summary
-                                    color: Theme.text
-                                    font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.DemiBold }
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    visible: text !== ""
-                                    text: card.n.body
-                                    textFormat: Text.StyledText
-                                    wrapMode: Text.Wrap
-                                    maximumLineCount: 4
-                                    elide: Text.ElideRight
-                                    color: Theme.textSoft
-                                    font { family: Theme.font; pixelSize: Theme.fsBody }
-                                }
-                                RowLayout {
-                                    Layout.topMargin: 4
-                                    visible: card.buttons.length > 0
-                                    spacing: 8
-                                    Repeater {
-                                        model: card.buttons
-                                        Rectangle {
-                                            required property var modelData
-                                            Layout.preferredHeight: 26
-                                            Layout.preferredWidth: actionLabel.implicitWidth + 22
-                                            radius: 13
-                                            color: Theme.bg
-                                            Text {
-                                                id: actionLabel
-                                                anchors.centerIn: parent
-                                                text: parent.modelData.text
-                                                color: Theme.text
-                                                font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
-                                            }
-                                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                            TapHandler { onTapped: parent.modelData.run() }
-                                        }
-                                    }
-                                }
-                            }
                         }
                     }
                 }
@@ -285,7 +196,7 @@ PanelWindow {
                 Text {
                     parent: scroller
                     anchors.centerIn: parent
-                    visible: win.items.length === 0
+                    visible: Notifs.count === 0
                     text: "No notifications"
                     color: Theme.muted
                     font { family: Theme.font; pixelSize: Theme.fsLabel }
