@@ -1,17 +1,25 @@
 [Unit]
 Description=ledge desktop shell (Quickshell)
 PartOf=graphical-session.target
-After=graphical-session.target
-ConditionEnvironment=WAYLAND_DISPLAY
 # Stop retrying a shell that crashes on startup instead of looping forever.
 StartLimitBurst=5
 StartLimitIntervalSec=30
 
 [Service]
+# Written by dist/start-ledge.sh, which Hyprland runs at startup. There is no [Install] section:
+# enabling the unit would start ledge in other desktops (GNOME) too.
+EnvironmentFile=%t/ledge.env
+# Skip the start, without retrying, once the Hyprland session it belongs to is gone.
+ExecCondition=/bin/sh -c 'test -S "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock"'
+# systemd does the restarting; Quickshell's own crash relaunch would compete with it.
+Environment=QS_DISABLE_CRASH_HANDLER=1
 ExecStart=/usr/bin/qs -p %h/Projects/ledge/shell.qml
-Restart=on-failure
+ExecStopPost=%h/Projects/ledge/dist/stop-helpers.sh
+# always, not on-failure: a shell that dies with exit code 0 must come back too.
+Restart=always
 RestartSec=1
+# Apps opened from the launcher and dock live in this unit's cgroup. Restarting the shell, or
+# one of them running out of memory, must not take the others down.
+KillMode=process
+OOMPolicy=continue
 Slice=session.slice
-
-[Install]
-WantedBy=graphical-session.target

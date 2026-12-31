@@ -192,23 +192,25 @@ Not testable nested: real DPMS, brightness, lid switch, suspend, the GPU/HDMI pa
 
 ## Autostart (systemd user service)
 
-`dist/ledge.service` runs the shell under systemd with `Restart=on-failure`
-(max 5 restarts per 30 s). It is **not** installed by anything in this repo.
-Only one shell should own the notification service and the bar, so stop any
+`dist/ledge.service` runs the shell under systemd, which restarts it whenever it dies (max 5
+restarts per 30 s). Only one shell should own the notification service and the bar, so stop any
 other shell first.
 
 ```sh
 mkdir -p ~/.config/systemd/user
 ln -sf "$PWD/dist/ledge.service" ~/.config/systemd/user/ledge.service
 systemctl --user daemon-reload
-systemctl --user enable --now ledge.service     # start now and at every login
-journalctl --user -u ledge -f                   # logs
-systemctl --user disable --now ledge.service    # back out
+dist/start-ledge.sh                        # start now, from inside Hyprland
+systemctl --user restart ledge             # or: stop
+journalctl --user -u ledge -f              # logs, including Qt's own errors
 ```
 
-The unit assumes the repo is at `~/Projects/ledge`; edit `ExecStart` otherwise. It needs
-`WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP` in the systemd user environment (Hyprland's
-`exec-once = systemctl --user import-environment` or `dbus-update-activation-environment --systemd`).
+Run `dist/start-ledge.sh restart` from Hyprland's startup (`hl.on("hyprland.start", ...)`) instead of
+enabling the unit, which would start ledge in every desktop. The script hands Hyprland's environment
+to the service. Apps opened from ledge keep running when it restarts. `qs kill` only restarts the
+shell; use `systemctl --user stop ledge` to stop it.
+
+The unit assumes the repo is at `~/Projects/ledge`; edit `ExecStart` otherwise.
 
 ## Lockscreen
 
