@@ -58,8 +58,13 @@ Scope {
         Osd.showBrightnessLevel(Brightness.levelOf(name))
     }
 
-    // Media (first MPRIS player)
-    readonly property var player: Mpris.players.values[0] ?? null
+    // Media keys act on the player that is playing, else the one that played last, else the first.
+    readonly property var playing: Mpris.players.values.find(p => p.isPlaying) ?? null
+    property var lastPlayed: null
+    onPlayingChanged: if (playing) lastPlayed = playing
+    readonly property var player: playing
+        ?? Mpris.players.values.find(p => p === lastPlayed)
+        ?? Mpris.players.values[0] ?? null
     Shortcut { name: "mediaToggle"; description: "Play or pause"; onPressed: root.player?.togglePlaying() }
     Shortcut { name: "mediaNext"; description: "Next track"; onPressed: root.player?.next() }
     Shortcut { name: "mediaPrev"; description: "Previous track"; onPressed: root.player?.previous() }
