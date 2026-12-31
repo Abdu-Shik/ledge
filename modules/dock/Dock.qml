@@ -71,10 +71,10 @@ PanelWindow {
             const actions = e.actions ?? []
             // Skip our "New window" when the app has its own action for it.
             const ownNew = actions.some(a => a.name.toLowerCase() === "new window")
-            if (!wins.length) items.push({ text: "Open", icon: "open_in_new", action: () => e.execute() })
-            else if (!ownNew) items.push({ text: "New window", icon: "add", action: () => e.execute() })
+            if (!wins.length) items.push({ text: "Open", icon: "open_in_new", action: () => Launches.launch(e) })
+            else if (!ownNew) items.push({ text: "New window", icon: "add", action: () => Launches.launch(e) })
             for (const a of actions)
-                items.push({ text: a.name, icon: "subdirectory_arrow_right", action: () => a.execute() })
+                items.push({ text: a.name, icon: "subdirectory_arrow_right", action: () => Launches.launch(e, a) })
             items.push({ separator: true })
             if (Apps.isPinned(e.id)) {
                 const i = Apps.pinned.findIndex(p => p.id === e.id)
@@ -269,13 +269,13 @@ PanelWindow {
                         const i = app.windows.findIndex(w => w.activated)
                         app.windows[(i + 1) % app.windows.length].activate()
                     } else if (app.modelData.entry) {
-                        app.modelData.entry.execute()
+                        Launches.launch(app.modelData.entry)
                     }
                 }
             }
             TapHandler {
                 acceptedButtons: Qt.MiddleButton
-                onTapped: if (app.modelData.entry) app.modelData.entry.execute()
+                onTapped: if (app.modelData.entry) Launches.launch(app.modelData.entry)
             }
             TapHandler {
                 acceptedButtons: Qt.RightButton

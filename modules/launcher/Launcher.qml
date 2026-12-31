@@ -95,6 +95,8 @@ PanelWindow {
             .filter(e => !e.noDisplay)
             .map(e => ({ e, s: Math.max(score(q, e.name), score(q, e.genericName || "") - 2, score(q, e.id || "") - 4) }))
             .filter(r => r.s >= 0)
+            // Usage only decides between close matches (see Launches.maxBonus).
+            .map(r => ({ e: r.e, s: r.s + Launches.bonus(r.e.id) }))
             .sort((a, b) => b.s - a.s)
             .map(r => r.e)
         // Apps first, then up to 6 matching files (queries of 2+ characters only).
@@ -169,7 +171,7 @@ PanelWindow {
     function launch(entry) {
         if (!entry) return
         if (entry.isFile) Quickshell.execDetached(["xdg-open", entry.path])
-        else entry.execute()
+        else Launches.launch(entry)
         close()
     }
 
@@ -218,7 +220,7 @@ PanelWindow {
         if (!entry || entry.isFile) return
         const items = [{ text: "Open", icon: "open_in_new", action: () => launch(entry) }]
         for (const a of entry.actions ?? [])
-            items.push({ text: a.name, icon: "subdirectory_arrow_right", action: () => { a.execute(); close() } })
+            items.push({ text: a.name, icon: "subdirectory_arrow_right", action: () => { Launches.launch(entry, a); close() } })
         items.push({ separator: true })
         if (Apps.isPinned(entry.id)) items.push({ text: "Unpin", icon: "keep_off", action: () => Apps.unpin(entry.id) })
         else items.push({ text: "Pin", icon: "keep", action: () => Apps.pin(entry.id) })
