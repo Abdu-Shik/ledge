@@ -213,6 +213,18 @@ PanelWindow {
                                     TapHandler { onTapped: parent.modelData.invoke() }
                                 }
                             }
+                            // Our own screenshots: annotate. The notification stays in the drawer.
+                            Rectangle {
+                                readonly property string shot: Capture.shotPath(toast.n)
+                                visible: shot !== ""
+                                Layout.preferredHeight: 30
+                                Layout.preferredWidth: eLabel.implicitWidth + 28
+                                radius: 15
+                                color: eHover.hovered ? Theme.surface3 : Theme.surface
+                                Text { id: eLabel; anchors.centerIn: parent; text: "Edit"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium } }
+                                HoverHandler { id: eHover; cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: { Capture.edit(parent.shot); toast.shown = false } }
+                            }
                             CloseButton { onTapped: toast.n.dismiss() }
                         }
                     }

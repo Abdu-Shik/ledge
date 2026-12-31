@@ -153,7 +153,10 @@ qs ipc -p shell.qml call capture record region       # or: screen; run again (or
 qs ipc -p shell.qml call capture pick                # hyprpicker, copies the hex colour
 ```
 
-Needs `grim`, `slurp`, `wl-clipboard`, `wf-recorder`, `hyprpicker`, `jq`. A red dot in the status
+"Edit" on a screenshot notification opens it in `swappy`; closing swappy saves `<name>_edited.png` next
+to the original and copies it to the clipboard.
+
+Needs `grim`, `slurp`, `swappy`, `wl-clipboard`, `wf-recorder`, `hyprpicker`, `jq`. A red dot in the status
 notch shows while recording; click it to stop.
 
 ### Notifications

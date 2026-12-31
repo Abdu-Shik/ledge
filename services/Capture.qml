@@ -52,6 +52,23 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'd="$1"; f="$2"; c="$3"; mkdir -p "$d"; ' + geom + '; grim $c "$@" "$f" && wl-copy < "$f" && notify-send -a Screenshot -i "$f" "Screenshot saved" "$f"', "_", dir, file, Prefs.capture.includeCursor ? "-c" : ""])
     }
 
+    // The image behind one of our screenshot notifications, "" for any other notification.
+    function shotPath(n) { return n?.appName === "Screenshot" && n.body.startsWith("/") ? n.body : "" }
+
+    // Annotate a screenshot in swappy. Closing it saves <name>_edited.png (then _edited-2, ...) next
+    // to the original, which stays as it was, and copies the result to the clipboard.
+    function edit(path) {
+        Quickshell.execDetached(["sh", "-c",
+            'f="$1"; fail() { notify-send -a "Screenshot editor" -u normal "Could not edit the screenshot" "$1"; exit 1; }\n'
+            + 'command -v swappy >/dev/null || fail "swappy is not installed"\n'
+            + '[ -f "$f" ] || fail "The file is gone: $f"\n'
+            + 'b=$(printf %s "${f%.png}" | sed -E "s/_edited(-[0-9]+)?$//"); o="${b}_edited.png"; i=2\n'
+            + 'while [ -e "$o" ]; do o="${b}_edited-$i.png"; i=$((i + 1)); done\n'
+            + 'swappy -f "$f" -o "$o"; [ -s "$o" ] || fail "swappy did not save an image"\n'
+            + 'wl-copy < "$o"; notify-send -a Screenshot -i "$o" "Edited screenshot saved" "$o"',
+            "_", path])
+    }
+
     function pickColor() {
         Quickshell.execDetached(["sh", "-c",
             'c=$(hyprpicker -a -n) && [ -n "$c" ] && notify-send -a "Color picker" "Copied $c" "Color copied to the clipboard"'])

@@ -187,6 +187,13 @@ PanelWindow {
                             required property var modelData
                             readonly property var n: modelData
                             readonly property bool critical: n.urgency === NotificationUrgency.Critical
+                            readonly property string shot: Capture.shotPath(n)
+                            // The app's actions, plus Edit on our own screenshots.
+                            readonly property var buttons: {
+                                const out = [...n.actions].map(a => ({ text: a.text, run: () => a.invoke() }))
+                                if (shot !== "") out.push({ text: "Edit", run: () => { win.close(); Capture.edit(shot) } })
+                                return out
+                            }
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: cardCol.implicitHeight + 24
@@ -247,10 +254,10 @@ PanelWindow {
                                 }
                                 RowLayout {
                                     Layout.topMargin: 4
-                                    visible: card.n.actions.length > 0
+                                    visible: card.buttons.length > 0
                                     spacing: 8
                                     Repeater {
-                                        model: card.n.actions
+                                        model: card.buttons
                                         Rectangle {
                                             required property var modelData
                                             Layout.preferredHeight: 26
@@ -265,7 +272,7 @@ PanelWindow {
                                                 font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
                                             }
                                             HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                            TapHandler { onTapped: parent.modelData.invoke() }
+                                            TapHandler { onTapped: parent.modelData.run() }
                                         }
                                     }
                                 }
