@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import qs.components
 import qs.config
 import qs.services
 
@@ -9,7 +10,7 @@ SettingsPage {
     id: page
 
     title: "Appearance"
-    description: "Colour, surface style, cursor and wallpaper."
+    description: "Colour, surface style, cursor, wallpaper and night light."
 
     readonly property var swatches: [
         { name: "Green", color: "#a7d9a1" },
@@ -149,5 +150,41 @@ SettingsPage {
             // The island's Wallpapers tab is the picker; opening it closes this window.
             onActivated: { Popups.setIslandTab("wallpapers"); Popups.pinned = "island" }
         }
+    }
+
+    SettingHeading { text: "Night light" }
+
+    SettingRow {
+        label: "Night light"
+        description: !NightLight.scheduled ? "Warmer colours, easier on the eyes in the evening."
+            : (NightLight.on ? "On until " + NightLight.clock(NightLight.to) : "Off until " + NightLight.clock(NightLight.from))
+              + ". Switching it by hand lasts until then."
+        Switch { on: NightLight.on; onToggled: NightLight.toggle() }
+    }
+    SettingRow {
+        id: warmth
+        label: "Warmth"
+        description: NightLight.temperature + " K" + (NightLight.on ? "" : ". Turn night light on to see it.")
+        // 6000 K (left, slightly warm) to 2500 K (right, very warm), in steps of 100.
+        function put(k) { Prefs.nightLight.temperature = Math.max(2500, Math.min(6000, Math.round(k / 100) * 100)) }
+        LevelBar {
+            Layout.preferredWidth: 220
+            value: (6000 - NightLight.temperature) / 3500
+            onMoved: v => warmth.put(6000 - v * 3500)
+            onScrolled: d => warmth.put(NightLight.temperature - d * 100)
+        }
+    }
+    SettingRow {
+        label: "Schedule"
+        description: "Turns night light on and off at set times."
+        Switch { on: Prefs.nightLight.schedule; onToggled: Prefs.nightLight.schedule = !on }
+    }
+    SettingRow {
+        visible: Prefs.nightLight.schedule
+        label: "On from"
+        description: NightLight.from === NightLight.to ? "Both times are the same, so the schedule does nothing." : ""
+        Stepper { text: NightLight.clock(NightLight.from); onStepped: d => Prefs.nightLight.from = (NightLight.from + d * 30 + 1440) % 1440 }
+        Text { text: "to"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fsBody } }
+        Stepper { text: NightLight.clock(NightLight.to); onStepped: d => Prefs.nightLight.to = (NightLight.to + d * 30 + 1440) % 1440 }
     }
 }

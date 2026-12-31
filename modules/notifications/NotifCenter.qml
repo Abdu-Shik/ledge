@@ -140,9 +140,26 @@ PanelWindow {
                     anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
                     Text {
                         Layout.fillWidth: true
-                        text: "Do not disturb"
+                        text: "Do not disturb" + (Notifs.dndUntil > 0 ? " · until " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") : "")
                         color: Theme.text
                         font { family: Theme.font; pixelSize: Theme.fsLabel; weight: Font.Medium }
+                    }
+                    Rectangle {
+                        visible: Notifs.dndUntil === 0
+                        Layout.preferredHeight: 26
+                        Layout.preferredWidth: hourLabel.implicitWidth + 22
+                        Layout.rightMargin: 8
+                        radius: 13
+                        color: hourHover.hovered ? Theme.surface3 : Theme.surface2
+                        Text {
+                            id: hourLabel
+                            anchors.centerIn: parent
+                            text: "1 hour"
+                            color: Theme.text
+                            font { family: Theme.font; pixelSize: Theme.fsBody; weight: Font.Medium }
+                        }
+                        HoverHandler { id: hourHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: Notifs.dndFor(60) }
                     }
                     Rectangle {
                         Layout.preferredWidth: 36
@@ -162,7 +179,8 @@ PanelWindow {
                     }
                 }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: Notifs.dnd = !Notifs.dnd }
+                // The card is the switch, except for the "1 hour" button on it.
+                TapHandler { onTapped: if (!hourHover.hovered) Notifs.dnd = !Notifs.dnd }
             }
 
             // History

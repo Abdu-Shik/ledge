@@ -18,10 +18,21 @@ Singleton {
     function toggle(): void { keepAwake = !keepAwake }
 
     readonly property bool onBattery: UPower.onBattery
-    // Seconds of no input before each step.
-    readonly property var times: onBattery
-        ? { dim: 120, lock: 180, off: 210, suspend: 600 }
-        : { dim: 300, lock: 330, off: 600, suspend: 1800 }
+    // Seconds of no input before each step ("Auto" in Settings › Power and session).
+    readonly property var autoAc: ({ dim: 300, lock: 330, off: 600, suspend: 1800 })
+    readonly property var autoBattery: ({ dim: 120, lock: 180, off: 210, suspend: 600 })
+    // Setting (-1 = auto, 0 = never, else minutes) to seconds; 0 = never.
+    function pick(minutes, auto) { return minutes < 0 ? auto : minutes * 60 }
+    readonly property var times: onBattery ? {
+        dim: pick(Prefs.power.batDim, autoBattery.dim), lock: autoBattery.lock,
+        off: pick(Prefs.power.batOff, autoBattery.off), suspend: pick(Prefs.power.batSuspend, autoBattery.suspend)
+    } : {
+        dim: pick(Prefs.power.acDim, autoAc.dim), lock: autoAc.lock,
+        off: pick(Prefs.power.acOff, autoAc.off), suspend: pick(Prefs.power.acSuspend, autoAc.suspend)
+    }
+    // "Never" switches the monitor off. Its timeout still must not become 0, which would mean "idle
+    // at once" if it were read before `enabled` changes.
+    function timeout(s) { return s > 0 ? s : 3600 }
 
     // Why idling is paused, for the quick settings tile ("" = not paused).
     readonly property string pausedBy: keepAwake ? "keep awake"
@@ -32,8 +43,10 @@ Singleton {
     readonly property bool paused: pausedBy !== ""
     readonly property bool mediaPlaying: Mpris.players.values.some(p => p.isPlaying)
 
-    // "10 min", "1 h", "30 s"
+    // "10 min", "1 h", "30 s", "3 min 30 s"
     function span(s) {
+        if (s === 0) return "never"
+        if (s > 60 && s < 600 && s % 60) return Math.floor(s / 60) + " min " + (s % 60) + " s"
         return s >= 3600 && s % 3600 === 0 ? (s / 3600) + " h"
             : s >= 60 ? Math.round(s / 60) + " min" : s + " s"
     }
@@ -42,8 +55,8 @@ Singleton {
     // brightnessctl -s saves the level, -r restores it.
     property bool dimmed: false
     IdleMonitor {
-        enabled: !root.paused && Brightness.hasBacklight
-        timeout: root.times.dim
+        enabled: !root.paused && Brightness.hasBacklight && root.times.dim > 0
+        timeout: root.timeout(root.times.dim)
         onIsIdleChanged: {
             if (isIdle && !root.dimmed) {
                 root.dimmed = true
@@ -65,15 +78,15 @@ Singleton {
     readonly property int lockAfter: Prefs.power.idleLock < 0 ? times.lock : Prefs.power.idleLock * 60
     IdleMonitor {
         enabled: !root.paused && Prefs.power.idleLock !== 0
-        timeout: root.lockAfter
+        timeout: root.timeout(root.lockAfter)
         onIsIdleChanged: if (isIdle) Session.lock()
     }
 
     // --- Screen off ----------------------------------------------------------------------
     property bool screensOff: false
     IdleMonitor {
-        enabled: !root.paused
-        timeout: root.times.off
+        enabled: !root.paused && root.times.off > 0
+        timeout: root.timeout(root.times.off)
         onIsIdleChanged: {
             if (isIdle) { root.screensOff = true; Session.run("dpms off", Hypr.dpmsCommand(false)) }
             else if (root.screensOff) { root.screensOff = false; Session.run("dpms on", Hypr.dpmsCommand(true)) }
@@ -82,8 +95,8 @@ Singleton {
 
     // --- Suspend -------------------------------------------------------------------------
     IdleMonitor {
-        enabled: !root.paused && !root.mediaPlaying
-        timeout: root.times.suspend
+        enabled: !root.paused && !root.mediaPlaying && root.times.suspend > 0
+        timeout: root.timeout(root.times.suspend)
         onIsIdleChanged: if (isIdle) Session.suspend()
     }
 

@@ -12,7 +12,8 @@ SettingsPage {
 
     SettingRow {
         label: "Do Not Disturb"
-        description: "Toasts go straight to the drawer."
+        description: Notifs.dndUntil > 0 ? "On until " + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") + "." : "Toasts go straight to the drawer."
+        PillButton { text: "For 1 hour"; visible: Notifs.dndUntil === 0; onActivated: Notifs.dndFor(60) }
         Switch {
             on: Notifs.dnd
             onToggled: Notifs.dnd = !Notifs.dnd
@@ -25,6 +26,15 @@ SettingsPage {
         Switch {
             on: Prefs.notifications.silenceWhileSharing
             onToggled: Prefs.notifications.silenceWhileSharing = !on
+        }
+    }
+
+    SettingRow {
+        label: "Silence in fullscreen"
+        description: "Keeps toasts off videos and games. Critical ones still show."
+        Switch {
+            on: Prefs.notifications.silenceInFullscreen
+            onToggled: Prefs.notifications.silenceInFullscreen = !on
         }
     }
 

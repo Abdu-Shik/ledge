@@ -3,10 +3,10 @@ import QtQuick.Layouts
 import qs.config
 import qs.services
 
-// Settings › Power and session: which actions ask first, the countdown, and locking.
+// Settings › Power and session: which actions ask first, the countdown, locking, and idle times.
 SettingsPage {
     title: "Power and session"
-    description: "Confirmations, countdown and locking. Suspend never asks."
+    description: "Confirmations, locking and what happens when idle. Suspend never asks."
 
     SettingHeading { text: "Ask before" }
 
@@ -53,5 +53,45 @@ SettingsPage {
             index: values.indexOf(Prefs.power.idleLock)
             onPicked: i => Prefs.power.idleLock = values[i]
         }
+    }
+
+    SettingHeading { text: "When idle, plugged in" }
+    IdleRow {
+        label: "Dim the screen"
+        key: "acDim"
+        auto: Idle.autoAc.dim
+        minutes: [1, 2, 5, 10]
+    }
+    IdleRow {
+        label: "Turn the screen off"
+        key: "acOff"
+        auto: Idle.autoAc.off
+        minutes: [2, 5, 10, 30]
+    }
+    IdleRow {
+        label: "Suspend"
+        key: "acSuspend"
+        auto: Idle.autoAc.suspend
+        minutes: [10, 30, 60, 120]
+    }
+
+    SettingHeading { text: "When idle, on battery" }
+    IdleRow {
+        label: "Dim the screen"
+        key: "batDim"
+        auto: Idle.autoBattery.dim
+        minutes: [1, 2, 5, 10]
+    }
+    IdleRow {
+        label: "Turn the screen off"
+        key: "batOff"
+        auto: Idle.autoBattery.off
+        minutes: [2, 5, 10, 30]
+    }
+    IdleRow {
+        label: "Suspend"
+        key: "batSuspend"
+        auto: Idle.autoBattery.suspend
+        minutes: [10, 30, 60, 120]
     }
 }

@@ -24,10 +24,11 @@ Singleton {
     readonly property alias capture: adapter.capture
     readonly property alias lock: adapter.lock
     readonly property alias power: adapter.power
+    readonly property alias nightLight: adapter.nightLight
     readonly property alias network: adapter.network
     readonly property alias bluetooth: adapter.bluetooth
 
-    readonly property var sections: ["appearance", "island", "bar", "launcher", "notifications", "capture", "lock", "power", "network", "bluetooth"]
+    readonly property var sections: ["appearance", "island", "bar", "launcher", "notifications", "capture", "lock", "power", "nightLight", "network", "bluetooth"]
 
     // JsonAdapter leaves a key that is missing from the file at whatever value it had (a new
     // setting, or one deleted by hand), not at its declared default. So the defaults are copied
@@ -178,6 +179,7 @@ Singleton {
 
             property JsonObject notifications: JsonObject {
                 property bool silenceWhileSharing: true
+                property bool silenceInFullscreen: true
                 property int toastTimeout: 6000 // ms, normal toasts only
                 property int maxToasts: 4
                 property bool pauseOnHover: true
@@ -211,6 +213,20 @@ Singleton {
                 property bool lockBeforeSuspend: true
                 // Minutes of idle before locking; -1 = built-in chain (shorter on battery), 0 = never.
                 property int idleLock: -1
+                // Same values for the other idle steps, on mains power (ac) and on battery (bat).
+                property int acDim: -1
+                property int acOff: -1
+                property int acSuspend: -1
+                property int batDim: -1
+                property int batOff: -1
+                property int batSuspend: -1
+            }
+
+            property JsonObject nightLight: JsonObject {
+                property int temperature: 4500 // K, lower = warmer
+                property bool schedule: false
+                property int from: 1200 // minutes after midnight
+                property int to: 420
             }
 
             property JsonObject network: JsonObject {

@@ -12,11 +12,35 @@ import qs.config
 Singleton {
     id: root
 
+    // Do not disturb, kept across restarts in ~/.local/state/ledge/dnd.json.
     property bool dnd: false
+    property real dndUntil: 0   // when it ends by itself, ms since epoch; 0 = stays on
+    function dndFor(minutes) { dndUntil = Date.now() + minutes * 60000; dnd = true; saveDnd() }
+    onDndChanged: { if (!dnd) dndUntil = 0; saveDnd() }
+    function saveDnd() { if (dndRead) dndFile.setText(JSON.stringify({ on: dnd, until: dndUntil }) + "\n") }
+    property bool dndRead: false
+    function readDnd() {
+        try {
+            const s = JSON.parse(dndFile.text())
+            const on = s.on === true && (!(s.until > 0) || s.until > Date.now())
+            dndUntil = on && s.until > 0 ? s.until : 0
+            dnd = on
+        } catch (e) {}   // never saved, or not valid JSON: off
+        dndRead = true
+    }
+    FileView { id: dndFile; path: root.stateDir + "/dnd.json"; blockLoading: true; printErrors: false }
+    // Checks the clock instead of counting down, so time asleep counts.
+    Timer {
+        interval: 5000; repeat: true
+        running: root.dnd && root.dndUntil > 0
+        onTriggered: if (Date.now() >= root.dndUntil) root.dnd = false
+    }
+
     // Toasts stay silent for manual DND and, unless turned off in Settings › Notifications,
-    // automatically while a screen is being shared.
+    // automatically while a screen is being shared or a fullscreen window is focused.
     readonly property bool quietForShare: Share.active && Prefs.notifications.silenceWhileSharing
-    readonly property bool quiet: dnd || quietForShare
+    readonly property bool quietForFullscreen: Fullscreen.active && Prefs.notifications.silenceInFullscreen
+    readonly property bool quiet: dnd || quietForShare || quietForFullscreen
     // Arrival time (ms since epoch) per notification id; the server does not provide one.
     // Kept across reloads, like the notifications themselves (keepOnReload).
     // Stored as JSON text: a JS object cannot move to the new engine on reload.
@@ -98,6 +122,7 @@ Singleton {
     readonly property var restored: saved.filter(e => arrived[e.id] !== e.time)
 
     Component.onCompleted: {
+        readDnd()
         try {
             const oldest = Date.now() - maxAge
             saved = JSON.parse(historyFile.text())
